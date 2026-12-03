@@ -1,0 +1,162 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Apply · The Collabist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--ink:#6a0d12;--deep:#4e0a0e;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pinktext:#ecc9cb;--sage:#e6ece3;--ok:#3d6050;--sand:#eed4d5;--warn:#8a3a2a;--shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}p,li,td,span,div,label,button{text-wrap:pretty}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1180px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 18px)}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
+h1 em,h2 em{font-style:italic}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
+h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:64ch}
+nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0 12px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}
+nav button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
+nav button[aria-current=true]{background:var(--ink);color:#fffdfb}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}
+main{padding-block:26px 72px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between;align-items:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi:first-child{background:var(--deep);border-color:transparent}.kpi:first-child b{color:#fff}.kpi:first-child span{color:var(--pinktext)}
+.kpi b{display:block;font:400 40px/1 "Instrument Serif",serif;color:var(--ink);margin-bottom:6px}.kpi span{color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0;padding-top:2px}
+.who{font-weight:600;color:var(--ink)}.meta{color:var(--mute);font-size:13px}.meta a{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--sage);color:var(--ok)}.pill.warn{background:var(--sand);color:var(--warn)}
+button.b{font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;min-height:40px}
+button.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}button.b.sm{padding:5px 12px;min-height:32px;font-size:13px}button.b:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;width:100%}
+textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:5px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}th{font-size:12px;color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board{display:grid;gap:12px}.bar{display:grid;grid-template-columns:minmax(7em,13em) 1fr 7.5em;gap:14px;align-items:center}
+.track{position:relative;height:14px;background:var(--card2);border:1px solid var(--line);border-radius:99px;overflow:hidden}.fill{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.5}
+.empty{text-align:center;padding:48px 20px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}.empty p{color:var(--mute);max-width:46ch;margin:8px auto 16px}
+.signin{max-width:440px;margin:8vh auto 0}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
+#toast[hidden]{display:none}
+.mt{margin-top:18px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+@media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
+</style>
+<style>.opt{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}.opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}.q{margin:18px 0 6px;font-weight:500;color:var(--text)}.narrow{max-width:620px;margin:0 auto}</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><div class="top"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="15.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></div>
+<div><h1>The <em>Collabist</em></h1><p class="sub" id="sub">Rep application</p></div></div></div><div style="height:14px"></div></div></header>
+<main class="band"><div class="wrap narrow" id="view"><p class="lead">Loading…</p></div></main>
+<div id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + '\u00a0' + s.slice(i + 1) : s; };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); };
+const qs = new URLSearchParams(location.search);
+const formId = qs.get('form') || '';
+const ref = /^[0-9a-f-]{36}$/i.test(qs.get('ref') || '') ? qs.get('ref') : (() => { try { return localStorage.getItem('collabist-ref') || null; } catch { return null; } })();
+try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); } catch {}
+let user = null, form = null, brand = '', rep = null, answers = {};
+
+function signIn(msg) {
+  const email = (() => { try { return localStorage.getItem('collabist-apply-email') || ''; } catch { return ''; } })();
+  $('#view').innerHTML = `<section class="panel"><h2>Apply to <em>rep</em></h2><p class="lead">${kept('First, confirm your email. We\'ll send you a 6-digit code. No password needed.')}</p>
+  <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
+  <form id="f2" class="mt" hidden><label>6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="b">Continue</button></form>
+  <p class="meta mt" id="msg">${h(msg || '')}</p></section>`;
+  $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-apply-email', em); } catch {}
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.href, shouldCreateUser: true } });
+    $('#msg').textContent = error ? error.message : kept('Check your email and type the code here.'); if (!error) $('#f2').hidden = false; };
+  $('#f2').onsubmit = async e => { e.preventDefault();
+    const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
+    if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
+}
+
+function msg(title, body) { $('#view').innerHTML = `<section class="empty"><h2>${title}</h2><p>${h(kept(body))}</p></section>`; }
+
+async function start(session) {
+  if (!formId) return msg('No form <em>found</em>', 'This link is missing its form. Ask the brand for the full link.');
+  if (!session) return signIn();
+  user = session.user;
+  const [f, dir, me, mine] = await Promise.all([
+    sb.from('application_forms').select('*').eq('id', formId).maybeSingle(),
+    sb.from('brand_directory').select('id,name'),
+    sb.from('reps').select('id,first_name,last_initial,handle').eq('id', user.id).maybeSingle(),
+    sb.from('applications').select('id,status').eq('form_id', formId).eq('user_id', user.id)
+  ]);
+  form = f.data; rep = me.data;
+  if (!form) return msg('This form is <em>closed</em>', 'It may have closed or moved. Ask the brand for a new link.');
+  if (form.closes_on && form.closes_on < new Date().toISOString().slice(0, 10)) return msg('This form is <em>closed</em>', 'Applications for this form have closed.');
+  brand = (dir.data || []).find(b => b.id === form.program_id)?.name || 'the brand';
+  $('#sub').textContent = brand + ' · ' + form.name;
+  if ((mine.data || []).length) return msg('You already <em>applied</em>', `${brand} has your application. They'll be in touch once they've reviewed it.`);
+  render();
+}
+
+function opts(q) {
+  const items = q.type === 'scale' ? Array.from({ length: q.max === 10 ? 11 : q.max }, (_, i) => String((q.max === 10 ? 0 : 1) + i)) : q.options;
+  const ends = q.type === 'scale' && q.options?.[0] ? `<div class="row sp meta" style="margin-top:4px"><span>${h(q.options[0])}</span><span>${h(q.options[1] || '')}</span></div>` : '';
+  return `<div class="chips">${items.map(o => `<button type="button" class="opt" data-q="${h(q.id)}" data-o="${h(o)}" aria-pressed="${(answers[q.id] || []).includes(o)}">${h(o)}</button>`).join('')}</div>${ends}`;
+}
+function render() {
+  const basics = rep ? '' : `<div class="f2"><label>First name<input id="fn" required autocomplete="given-name"></label><label>Last initial<input id="li" maxlength="1"></label>
+    <label>Instagram handle<input id="ig" autocapitalize="none" placeholder="@yourdog"></label><label>Dog's name<input id="dn"></label><label>Breed<input id="br"></label></div>`;
+  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${h(form.name)}</h2>${form.intro ? `<p class="lead">${h(kept(form.intro))}</p>` : ''}
+  <form id="af">${basics}${(form.questions || []).map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
+  <p class="meta mt">${kept('Skip anything you\'d rather not answer. Your answers go only to ' + brand + '.')}</p><button class="b mt">Send application</button></form></section>`;
+}
+document.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return;
+  const q = (form.questions || []).find(x => x.id === b.dataset.q); const o = b.dataset.o; let cur = answers[q.id] || [];
+  cur = q.type === 'multi' ? (cur.includes(o) ? cur.filter(x => x !== o) : [...cur, o]) : [o]; answers[q.id] = cur;
+  b.parentElement.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', cur.includes(x.dataset.o))); });
+document.addEventListener('input', e => { if (e.target.dataset.t) answers[e.target.dataset.t] = [e.target.value]; });
+document.addEventListener('submit', async e => { if (e.target.id !== 'af') return; e.preventDefault();
+  const btn = e.target.querySelector('button.b'); btn.disabled = true;
+  try {
+    let name, handle = rep?.handle || '', dog = '', breed = '';
+    if (!rep) {
+      const fn = $('#fn').value.trim(); if (!fn) { btn.disabled = false; return toast('Add your first name'); }
+      const li = $('#li').value.trim().toUpperCase().slice(0, 1); handle = $('#ig').value.trim(); dog = $('#dn').value.trim(); breed = $('#br').value.trim();
+      let r = await sb.from('reps').insert({ id: user.id, first_name: fn, last_initial: li || null, handle: handle || null }); if (r.error) throw r.error;
+      await sb.from('rep_private').insert({ rep_id: user.id, email: user.email });
+      if (dog) await sb.from('dogs').insert({ rep_id: user.id, name: dog, breed: breed || null });
+      name = li ? `${fn} ${li}.` : fn;
+    } else name = rep.last_initial ? `${rep.first_name} ${rep.last_initial}.` : rep.first_name;
+    const a = { handle, dog, breed };
+    for (const q of form.questions || []) { const v = (answers[q.id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
+    for (const k of Object.keys(a)) if (!a[k]) delete a[k];
+    const row = { program_id: form.program_id, email: user.email, name, answers: a, form_id: form.id };
+    if (ref && ref !== user.id) row.referred_by = ref;
+    let r = await sb.from('applications').insert(row);
+    if (r.error && row.referred_by) { delete row.referred_by; r = await sb.from('applications').insert(row); }
+    if (r.error) throw r.error;
+    msg('You\'re on <em>the list</em>', `Thanks for applying to ${brand}. Once you're approved, sign in to the Collabist app with this same email to join the team.`);
+  } catch (err) { btn.disabled = false; toast("Couldn't send: " + (err.message || 'try again')); }
+});
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !user) start(session); });
+sb.auth.getSession().then(({ data }) => start(data.session));
+})();
+</script>
+</body>
+</html>

@@ -55,6 +55,8 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
 </head>
@@ -84,9 +86,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['challenges','Challenges'],['reps','Reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard']];
+const TABS = [['today','Today'],['challenges','Challenges'],['reps','Reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
 
-const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[] };
+const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -102,12 +104,12 @@ const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.pr
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a 6-digit code.</p>
+  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a 6&#8209;digit&nbsp;code.</p>
   <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
   <form id="f2" class="mt" hidden><label>6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="b">Sign in</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p></div>`;
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
-    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
     $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) $('#f2').hidden = false; };
   $('#f2').onsubmit = async e => { e.preventDefault();
     const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
@@ -127,15 +129,17 @@ async function load() {
   if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>This email isn't an owner of any brand on the Collabist.</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
   if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
   const ids = S.programs.map(p => p.id);
-  const [mem, subs, pts, ch, apps, seas] = await Promise.all([
-    sb.from('memberships').select('rep_id,program_id,status,joined_on,discount_code').in('program_id', ids),
+  const [mem, subs, pts, ch, apps, seas, forms] = await Promise.all([
+    sb.from('memberships').select('rep_id,program_id,status,joined_on,discount_code,referral_link,code_status,requested_code,link_slug').in('program_id', ids),
     sb.from('submissions').select('id,rep_id,program_id,type,link,points,status,source,posted_on,created_at,challenge_id').in('program_id', ids).order('created_at', { ascending: false }).limit(1000),
     sb.from('rep_points').select('rep_id,program_id,points,posts').in('program_id', ids),
     sb.from('challenges').select('*').in('program_id', ids).order('due_on', { ascending: true, nullsFirst: false }),
     sb.from('applications').select('*').in('program_id', ids).order('created_at', { ascending: false }),
-    sb.from('seasons').select('*').in('program_id', ids).order('starts_on', { ascending: false })
+    sb.from('seasons').select('*').in('program_id', ids).order('starts_on', { ascending: false }),
+    sb.from('application_forms').select('*').in('program_id', ids).order('created_at')
   ]);
-  for (const r of [mem, subs, pts, ch, apps, seas]) if (r.error) throw r.error;
+  for (const r of [mem, subs, pts, ch, apps, seas, forms]) if (r.error) throw r.error;
+  S.forms = forms.data || [];
   S.members = mem.data; S.subs = subs.data; S.points = pts.data; S.challenges = ch.data; S.apps = apps.data; S.seasons = seas.data;
   const repIds = [...new Set(S.members.map(m => m.rep_id))];
   if (repIds.length) {
@@ -161,7 +165,7 @@ function renderChrome() {
   const season = S.seasons.find(s => inBrand(s.program_id));
   $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
 }
-function render() { renderChrome(); $('#view').innerHTML = ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard }[S.tab] || vToday)(); }
+function render() { renderChrome(); $('#view').innerHTML = ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -188,10 +192,10 @@ function vToday() {
 function vChallenges() {
   const list = S.challenges.filter(c => inBrand(c.program_id));
   const row = c => { const joined = S.subs.filter(s => s.challenge_id === c.id).length; return `<li><div><div class="who">${h(c.title)} <span class="meta">· ${h(progName(c.program_id))}</span></div><div class="meta">${h(KIND[c.kind] || c.kind)} · ${c.points} pts · ${c.due_on ? 'due ' + h(fmt(c.due_on)) : 'no due date'}${c.spots ? ' · ' + c.spots + ' spots' : ''}${c.min_tier ? ' · ' + h(c.min_tier) + ' and up' : ''}</div>${c.brief ? `<div class="meta">${h(kept(c.brief))}</div>` : ''}</div>
-  <div class="row"><span class="pill ${c.status === 'open' ? 'ok' : 'warn'}">${h(c.status)}</span>${c.status === 'open' ? `<button class="b sm ghost" data-act="closeChallenge" data-id="${c.id}">Close</button>` : `<button class="b sm ghost" data-act="openChallenge" data-id="${c.id}">Reopen</button>`}</div></li>`; };
+  <div class="row">${["survey", "product_test"].includes(c.kind) && (c.questions || []).length ? `<button class="b sm" data-act="results" data-id="${c.id}">Results</button>` : ""}<span class="pill ${c.status === 'open' ? 'ok' : 'warn'}">${h(c.status)}</span>${c.status === 'open' ? `<button class="b sm ghost" data-act="closeChallenge" data-id="${c.id}">Close</button>` : `<button class="b sm ghost" data-act="openChallenge" data-id="${c.id}">Reopen</button>`}</div></li>`; };
   return `<div class="row sp"><div><h2>Challenges</h2><p class="lead">${kept('Reps see every open challenge in the app and pick the ones they want.')}</p></div></div>
   <div class="grid2"><section class="panel"><h3>All challenges</h3>${list.length ? `<ul class="list">${list.map(row).join('')}</ul>` : '<p class="meta">No challenges yet.</p>'}</section>
-  <section class="panel"><h3>New challenge</h3>${challengeForm()}</section></div>`;
+  <section class="panel"><h3>New challenge</h3>${studio()}</section></div><div id="resultsBox"></div>`;
 }
 function challengeForm() {
   return `<form id="chForm"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
@@ -207,21 +211,26 @@ function challengeForm() {
 function vReps() {
   const mem = S.members.filter(m => inBrand(m.program_id));
   const ids = [...new Set(mem.map(m => m.rep_id))];
-  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Reps download the Collabist, sign in and apply. Approve them under Applications.')}</p></div>`;
+  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Reps download the Collabist, sign in, and apply. Approve them under Applications.')}</p></div>`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
-  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>`;
+  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
+    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}`;
 }
 function vApps() {
-  const list = S.apps.filter(a => inBrand(a.program_id));
-  if (!list.length) return `<div class="empty"><h2>No applications <em>yet</em></h2><p>${kept('When someone signs in to the Collabist app and applies to one of your brands, they show up here.')}</p></div>`;
-  return `<h2>Applications</h2><p class="lead">${kept('Approving adds the rep to that brand right away and sends them a welcome notification.')}</p><section class="panel"><ul class="list">${list.map(a => { const ans = a.answers || {}; return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span></div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + h(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${ans.why ? `<div class="meta">${h(kept(ans.why))}</div>` : ''}</div>
-    <div class="row">${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul></section>`;
+  const forms = S.forms.filter(f => inBrand(f.program_id));
+  const list = S.apps.filter(a => inBrand(a.program_id) && (!S.formFilter || a.form_id === S.formFilter));
+  const fname = id => S.forms.find(f => f.id === id)?.name;
+  const basics = ['handle', 'dog', 'breed', 'name'];
+  const filter = forms.length > 1 ? `<div class="chips" style="margin-bottom:10px">${[['', 'All forms'], ...forms.map(f => [f.id, f.name])].map(([k, l]) => `<button class="chip" data-act="formFilter" data-id="${k}" aria-pressed="${S.formFilter === k}">${h(l)}</button>`).join('')}</div>` : '';
+  const apps = list.length ? `<ul class="list">${list.map(a => { const ans = a.answers || {}; const extra = Object.entries(ans).filter(([k]) => !basics.includes(k)); return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span> ${a.form_id && fname(a.form_id) ? `<span class="pill">${h(fname(a.form_id))}</span>` : ''}</div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + h(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${extra.map(([k, v]) => `<div class="meta" style="margin-top:6px"><b style="color:var(--text)">${h(k)}</b><br>${h(kept(v))}</div>`).join('')}</div>
+    <div class="row">${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul>` : `<p class="meta">${kept('No applications here yet. Share a form\'s link, or reps can apply from the app.')}</p>`;
+  return `<h2>Applications</h2><p class="lead">${kept('Approving adds the rep to that brand right away and sends them a welcome notification.')}</p>
+  <div class="grid2"><section class="panel"><h3>Applicants</h3>${filter}${apps}</section>${formsPanel()}</div>`;
 }
 function vActivity() {
   const list = S.subs.filter(s => inBrand(s.program_id)).slice(0, 300);
-  return `<div class="row sp"><div><h2>Activity <em>log</em></h2><p class="lead">${kept('Every post, story and bonus, with the points it earned.')}</p></div><button class="b ghost" data-act="bonus">Give bonus points</button></div>
+  return `<div class="row sp"><div><h2>Activity <em>log</em></h2><p class="lead">${kept('Every post, story, and bonus, with the points it earned.')}</p></div><button class="b ghost" data-act="bonus">Give bonus points</button></div>
   <section class="panel">${list.length ? `<ul class="list">${list.map(subRow).join('')}</ul>` : '<p class="meta">No activity yet.</p>'}</section><div id="bonusBox"></div>`;
 }
 function bars(n) {
@@ -234,6 +243,184 @@ function bars(n) {
 }
 function vBoard() { return `<h2>Season <em>standings</em></h2><p class="lead">${kept(S.brand === 'all' ? 'Points across all your brands. Pick one brand above to see its own tiers.' : 'Approved points this season. Ticks mark each tier.')}</p><section class="panel">${bars()}</section>`; }
 
+/* ---------- question bank, templates (same as the iPhone app) ---------- */
+const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).toUpperCase();
+const Q = (text, type, options = [], max = 5) => ({ id: uid(), text, type, options, max });
+const BANK = [
+  ['Product', [Q('How would you rate the overall quality of {product}?', 'scale', ['Very poor', 'Excellent']),
+    Q('How often has your dog worn or used {product} in the past two weeks?', 'single', ['Not at all', 'Once or twice', 'A few times a week', 'Most days']),
+    Q('Which of these describe {product}? Pick any that apply.', 'multi', ['Comfortable', 'Stylish', 'Durable', 'Easy to put on', 'Easy to clean', 'Good value', 'None of these']),
+    Q('What, if anything, would you change about {product}?', 'text'),
+    Q('How likely are you to recommend {product} to a friend?', 'scale', ['Not at all likely', 'Extremely likely'], 10),
+    Q('Compared with similar products you\'ve tried, {product} is…', 'single', ['Much worse', 'A little worse', 'About the same', 'A little better', 'Much better', 'I haven\'t tried similar products'])]],
+  ['Fit and sizing', [Q('How did {product} fit your dog?', 'single', ['Too small', 'A little small', 'Just right', 'A little big', 'Too big']),
+    Q('Which size did you get?', 'single', ['XS', 'S', 'M', 'L', 'XL', 'Not sure']),
+    Q('What did you use to choose a size?', 'single', ['Neck', 'Chest', 'Back length', 'Weight', 'Breed', 'I guessed']),
+    Q('How easy was it to put on and take off?', 'scale', ['Very hard', 'Very easy'])]],
+  ['Price and shopping', [Q('What price would you expect to pay for {product}?', 'single', ['Under $20', '$20–$34', '$35–$49', '$50–$74', '$75 or more', 'Not sure']),
+    Q('Where do you usually shop for pet products? Pick any.', 'multi', ['Brand websites', 'Amazon', 'Chewy', 'Pet stores', 'Instagram or TikTok shops', 'Other']),
+    Q('How did you first hear about {brand}?', 'single', ['Instagram', 'TikTok', 'A friend', 'A rep', 'Search', 'Other'])]],
+  ['New product ideas', [Q('Which of these would you be most interested in next?', 'single', ['Matching owner pieces', 'Cold-weather layers', 'Rain gear', 'Accessories', 'Grooming', 'None of these']),
+    Q('What\'s one thing you wish existed for your dog?', 'text'),
+    Q('Which colors would you pick for your dog? Pick any.', 'multi', ['Neutrals', 'Pastels', 'Brights', 'Darks', 'Patterns', 'No preference'])]],
+  ['The rep program', [Q('How easy is it to submit posts in the app?', 'scale', ['Very hard', 'Very easy']),
+    Q('Which kinds of challenges do you enjoy? Pick any.', 'multi', ['Seasonal posts', 'Product spotlights', 'Story sets', 'Product tests', 'Surveys', 'Meetups', 'None of these']),
+    Q('What would help you post more often? Pick any.', 'multi', ['Clearer briefs', 'Shoot ideas', 'More product to feature', 'More time to post', 'Different rewards', 'Other']),
+    Q('How do the rewards compare with the effort?', 'scale', ['Not worth it', 'Very worth it']),
+    Q('Anything else you\'d like us to know?', 'text')]]
+];
+const APPQ = [Q('Why would you like to rep for {brand}?', 'text'),
+  Q('How often do you post on Instagram?', 'single', ['Daily', 'A few times a week', 'Weekly', 'A few times a month', 'Rarely']),
+  Q('About how many followers do you have?', 'single', ['Under 1,000', '1,000–5,000', '5,000–20,000', '20,000–100,000', 'Over 100,000']),
+  Q('What size does your dog usually wear?', 'single', ['XS', 'S', 'M', 'L', 'XL', 'Not sure']),
+  Q('Which city are you in?', 'text'), Q('Link two posts you\'re proud of.', 'text'),
+  Q('Which kinds of content do you like making? Pick any.', 'multi', ['Reels', 'Carousels', 'Stories', 'Photos', 'TikTok videos', 'Other']),
+  Q('Do you already own anything from {brand}?', 'single', ['Yes', 'No', 'Not sure']),
+  Q('Do you work with other pet brands right now?', 'single', ['No', 'Yes, one', 'Yes, a few', 'Prefer not to say'])];
+const RETQ = [Q('What did you enjoy most about last season?', 'text'), Q('What would make the program better for you?', 'text'),
+  Q('How many posts a month can you share next season?', 'single', ['1–2', '3–4', '5 or more', 'Not sure yet']),
+  Q('Has your dog\'s size changed since last season?', 'single', ['No', 'Yes, sized up', 'Yes, sized down', 'Not sure']),
+  Q('Anything new we should know, like a move, a new pup, or a new account?', 'text')];
+const CASTQ = [Q('Which dates are you free to shoot?', 'text'),
+  Q('Where could you shoot? Pick any.', 'multi', ['At home', 'Park or trail', 'City streets', 'Studio', 'Other']), APPQ[3],
+  Q('Has your dog done a photo shoot before?', 'single', ['Yes', 'No', 'Not sure'])];
+const AUD = { new: ['New reps', 'People who have never been on this brand\'s team.'], returning: ['Past reps', 'Only reps who were on this brand\'s team before.'],
+  everyone: ['Anyone', 'Everyone who isn\'t on the team right now.'], invite: ['Invite link only', 'Hidden. Only people you send the link to can open it.'] };
+const FORM_TPL = [
+  ['new', 'New reps', 'new', 'Tell us about you and your pup. It takes about 3 minutes.', [0, 1, 2, 3, 4, 6].map(i => APPQ[i])],
+  ['returning', 'Returning reps', 'returning', 'Welcome back! A few quick questions before next season.', RETQ],
+  ['sister', 'Reps from our other brand', 'everyone', 'You already know us. Tell us how you\'d rep {brand}.', [Q('Which {brand} products would you feature first?', 'text'), Q('How would your {brand} posts differ from what you post now?', 'text'), APPQ[1]]],
+  ['creator', 'Creator invite', 'invite', 'Thanks for your interest in working with {brand}. Share a bit about your account.', [APPQ[0], APPQ[2], Q('Link your media kit, if you have one.', 'text'), APPQ[6], APPQ[8]]],
+  ['casting', 'Campaign casting', 'everyone', 'We\'re casting pups for an upcoming campaign. Tell us when and where you can shoot.', CASTQ],
+  ['blank', 'Blank form', 'new', '', []]];
+const REQS = ['Tag @{handle}', 'Use your code in the caption', 'Show {product} clearly', 'Add #gifted if it was gifted', 'Vertical video (9:16)', '15–30 seconds', 'Natural light', 'Raw clips, no text or filters', 'No music with lyrics', 'Post to your feed, not just stories', 'Keep it up for at least 30 days'];
+function seasonal() { const m = new Date().getMonth() + 1;
+  const [n, sc] = m >= 11 ? ['Holiday walk', 'a holiday scene, indoors or out'] : m <= 2 ? ['Cozy winter day', 'a cozy winter moment at home or on a snowy walk'] : m <= 5 ? ['Spring stroll', 'a spring walk with flowers or fresh greenery'] : m <= 8 ? ['Summer day out', 'a sunny day out: patio, beach, or park'] : ['Fall walk', 'fall leaves, layers, and golden light'];
+  return ['seasonal', n, 'post', 'Style your ' + n.toLowerCase(), 'Post a reel or carousel of your dog in {product}, set in ' + sc + '.', 25, 10, [0, 2, 1, 3], []]; }
+const CH_TPL = () => [seasonal(),
+  ['spotlight', 'Product spotlight', 'post', 'Spotlight: {product}', 'Show {product} on your dog and one thing you like about it, in your own words.', 25, 7, [0, 2, 1, 3], []],
+  ['unboxing', 'Unboxing', 'post', 'Unbox {product}', 'Film opening your package and your dog\'s first try of {product}.', 25, 5, [0, 4, 5, 3], []],
+  ['stories', 'Story set', 'story_set', 'A day with {product}', 'Share three stories in one day: putting on {product}, out on a walk, and your code with a link.', 15, 7, [0, 1], []],
+  ['test', 'Product test', 'product_test', 'Test {product}', 'Use {product} for two weeks, then answer a two-minute survey. Honest answers help most.', 40, 16, [2], [...BANK[0][1].slice(0, 4), BANK[1][1][0]]],
+  ['survey', 'Feedback survey', 'survey', 'Quick feedback: {product}', 'Two minutes, no right answers. Your honest take shapes what we make next.', 15, 7, [], [BANK[0][1][0], BANK[0][1][2], BANK[1][1][0], BANK[0][1][3]]],
+  ['program', 'Season check-in', 'survey', 'Season check-in', 'Tell us what\'s working and what isn\'t. Answers go only to the brand.', 15, 10, [], BANK[4][1]],
+  ['ads', 'Clips for ads', 'post', 'Raw clips of {product}', 'Send 3–5 short raw clips of your dog in {product}. No posting needed.', 30, 10, [4, 7, 8, 6], []],
+  ['meetup', 'Meetup', 'event', 'Rep meetup', 'Join us for a walk and photos together. Bring your pup in your favorite piece.', 50, 14, [0], []],
+  ['refer', 'Refer a rep', 'refer_rep', 'Bring a friend onto the team', 'Invite a friend to apply. You earn points when they\'re approved.', 50, 30, [], []]];
+const fill = (s, pid, product) => { const p = S.programs.find(x => x.id === pid) || {};
+  return String(s).replaceAll('{product}', product || 'the product').replaceAll('{brand}', p.name || 'the brand').replaceAll('{handle}', p.instagram_handle || 'brand'); };
+const fillQ = (q, pid, product) => ({ ...q, id: uid(), text: fill(q.text, pid, product), options: (q.options || []).map(o => fill(o, pid, product)) });
+function warnings(q) { const t = q.text.toLowerCase(), w = [];
+  const hit = ['love', 'amazing', 'great', 'awesome', 'favorite', 'best', "don't you", "wouldn't you", 'how much do you like', 'agree that'].find(x => t.includes(x));
+  if (hit) w.push(`“${hit}” may nudge people toward an answer. Try neutral wording.`);
+  if (t.includes(' and ') && q.type !== 'text' && t.split(' ').length > 8) w.push('Asks about two things at once? Split it.');
+  if ((q.type === 'single' || q.type === 'multi') && !q.options.some(o => ['none of these', 'other', 'not sure', 'no preference', 'prefer not to say'].includes(o.toLowerCase()))) w.push('Add “None of these”, “Other”, or “Not sure”.');
+  return w; }
+const qMeta = q => q.type === 'scale' ? `Rating ${q.max === 10 ? 0 : 1}–${q.max}` : q.type === 'text' ? 'Short answer' : (q.type === 'single' ? 'Pick one' : 'Pick any') + ' · ' + q.options.join(', ');
+function qList(qs, act) { return qs.length ? `<ul class="list">${qs.map((q, i) => `<li><div><div>${h(kept(q.text))}</div><div class="meta">${h(qMeta(q))}</div>${warnings(q).map(w => `<div class="meta" style="color:var(--warn)">${h(kept(w))}</div>`).join('')}</div><div class="row"><button type="button" class="b sm ghost" data-act="${act}Up" data-i="${i}" aria-label="Move up">↑</button><button type="button" class="b sm ghost" data-act="${act}Del" data-i="${i}">Remove</button></div></li>`).join('')}</ul>` : '<p class="meta">No questions yet.</p>'; }
+function bankPicker(groups, act, pid, product, existing) { const have = new Set(existing.map(q => q.text));
+  return `<details class="mt"><summary class="b sm ghost" style="display:inline-block">Add from question bank</summary><p class="meta">${kept('Each one is worded neutrally, asks one thing, and gives a way out like “Not sure.”')}</p>
+  ${groups.map(([g, qs], gi) => `<h3 class="mt">${h(g)}</h3>${qs.map((q, qi) => { const f = fillQ(q, pid, product); return `<label style="display:flex;gap:8px;align-items:flex-start;color:var(--text)"><input type="checkbox" style="width:auto;margin-top:4px" data-bank="${gi}.${qi}" ${have.has(f.text) ? 'checked disabled' : ''}><span>${h(f.text)}<br><span class="meta">${h(qMeta(f))}</span></span></label>`; }).join('')}`).join('')}
+  <button type="button" class="b sm" data-act="${act}">Add selected</button>
+  <h3 class="mt">Or write your own</h3><label>Question<input id="${act}_text" placeholder="Ask one thing, neutrally"></label>
+  <div class="f2"><label>Answer type<select id="${act}_type"><option value="single">Pick one</option><option value="multi">Pick any</option><option value="scale">Rating 1–5</option><option value="text">Short answer</option></select></label>
+  <label>Choices, comma separated<input id="${act}_opts" placeholder="Yes, No, Not sure"></label></div><button type="button" class="b sm ghost" data-act="${act}Own">Add my question</button></details>`; }
+function takeBank(groups, pid, product) { const out = [];
+  document.querySelectorAll('[data-bank]:checked:not(:disabled)').forEach(el => { const [g, q] = el.dataset.bank.split('.').map(Number); out.push(fillQ(groups[g][1][q], pid, product)); });
+  return out; }
+function ownQ(act) { const text = $('#' + act + '_text').value.trim(); if (!text) { toast('Type a question first'); return null; }
+  const type = $('#' + act + '_type').value; const options = type === 'single' || type === 'multi' ? $('#' + act + '_opts').value.split(',').map(s => s.trim()).filter(Boolean) : type === 'scale' ? ['', ''] : [];
+  return { id: uid(), text, type, options, max: 5 }; }
+
+/* ---------- challenge studio ---------- */
+S.ch = null; // draft
+function chStart(t) { const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.id; const due = new Date(Date.now() + t[6] * 864e5).toISOString().slice(0, 10);
+  S.ch = { tpl: t, pid, product: '', title: fill(t[3], pid), brief: fill(t[4], pid), kind: t[2], points: t[5], due, spots: '', tier: '', reqs: new Set(t[7].map(i => fill(REQS[i], pid))), qs: t[8].map(q => fillQ(q, pid)), dirty: {} }; }
+function chRefill() { const c = S.ch, t = c.tpl; if (!c.dirty.title) c.title = fill(t[3], c.pid, c.product); if (!c.dirty.brief) c.brief = fill(t[4], c.pid, c.product);
+  c.reqs = new Set(t[7].map(i => fill(REQS[i], c.pid, c.product))); if (!c.dirty.qs) c.qs = t[8].map(q => fillQ(q, c.pid, c.product)); }
+function studio() {
+  if (!S.ch) return `<p class="meta">${kept('Pick a starting point. Everything is filled in for you, and you can change any of it.')}</p><div class="tpls">${CH_TPL().map(t => `<button type="button" class="tpl" data-act="chTpl" data-id="${t[0]}"><b>${h(t[1])}</b></button>`).join('')}<button type="button" class="tpl" data-act="chTpl" data-id="blank"><b>Start from scratch</b></button></div>`;
+  const c = S.ch, survey = ['survey', 'product_test'].includes(c.kind);
+  return `<form id="chForm"><div class="row sp"><span class="pill">${h(c.tpl[1])}</span><button type="button" class="b sm ghost" data-act="chBack">Change template</button></div>
+  <div class="f2 mt"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${c.pid === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+  <label>Product<input id="c_product" value="${h(c.product)}" placeholder="e.g. Mock neck sweater"></label></div>
+  <label>Title<input id="c_title" required value="${h(c.title)}"></label>
+  <label>What to post<textarea id="c_brief">${h(c.brief)}</textarea></label>
+  ${c.kind === 'survey' ? '' : `<p class="meta">Checklist for reps</p><div class="chips">${REQS.map(r => fill(r, c.pid, c.product)).map(r => `<button type="button" class="chip" data-act="chReq" data-r="${h(r)}" aria-pressed="${c.reqs.has(r)}">${h(r)}</button>`).join('')}</div>`}
+  ${survey ? `<h3 class="mt">Questions <span class="meta">· ${c.qs.length} · about ${Math.max(1, Math.ceil(c.qs.length * 15 / 60))} min</span></h3>${c.qs.length > 10 ? `<p class="meta" style="color:var(--warn)">${kept('Long surveys get rushed answers. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(c.qs, 'chQ')}${bankPicker(BANK, 'chBank', c.pid, c.product, c.qs)}` : ''}
+  <p class="meta mt">Bonus points</p><div class="chips">${[10, 15, 25, 40, 50, 100].map(n => `<button type="button" class="chip" data-act="chPts" data-n="${n}" aria-pressed="${c.points === n}">${n}</button>`).join('')}</div>
+  <div class="f2 mt"><label>Due<input id="c_due" type="date" value="${h(c.due)}"></label>
+  <label>Spots (blank = unlimited)<input id="c_spots" type="number" min="1" value="${h(c.spots)}"></label>
+  <label>Who can join<select id="c_tier"><option value="">Everyone</option>${tiersFor(c.pid).slice(1).map(t => `<option ${c.tier === t.name ? 'selected' : ''}>${h(t.name)}</option>`).join('')}</select></label></div>
+  <button class="b">Post challenge</button></form>`;
+}
+function chSync() { const c = S.ch; if (!c || !$('#c_title')) return; const v = k => $('#' + k).value;
+  if (v('c_title') !== c.title) c.dirty.title = true; if (v('c_brief') !== c.brief) c.dirty.brief = true;
+  Object.assign(c, { title: v('c_title'), brief: v('c_brief'), due: v('c_due'), spots: v('c_spots'), tier: v('c_tier') }); }
+async function showResults(id) { const c = S.challenges.find(x => x.id === id); if (!c) return;
+  const { data, error } = await sb.from('survey_responses').select('answers').eq('challenge_id', id); if (error) return toast(error.message);
+  const rows = data || [];
+  const sum = q => { const all = rows.map(r => r.answers?.[q.id]).filter(Boolean);
+    if (q.type === 'text') { const t = all.map(a => a[0]).filter(Boolean); return t.length ? t.map(x => `<p class="meta">“${h(x)}”</p>`).join('') : '<p class="meta">No answers yet.</p>'; }
+    const items = q.type === 'scale' ? Array.from({ length: q.max - (q.max === 10 ? -1 : 0) }, (_, i) => String((q.max === 10 ? 0 : 1) + i)) : q.options;
+    const nums = q.type === 'scale' ? all.map(a => +a[0]).filter(n => !isNaN(n)) : [];
+    return (nums.length ? `<p class="meta"><b>Average ${(nums.reduce((a, b) => a + b, 0) / nums.length).toFixed(1)}</b> out of ${q.max}</p>` : '') + items.map(o => { const n = all.filter(a => a.includes(o)).length; const pct = all.length ? n / all.length * 100 : 0;
+      return `<div class="bar" style="grid-template-columns:minmax(6em,12em) 1fr 3em"><span class="meta">${h(o)}</span><div class="track"><div class="fill" style="width:${pct}%"></div></div><span class="meta" style="text-align:right">${n}</span></div>`; }).join(''); };
+  $('#resultsBox').innerHTML = `<section class="panel mt"><div class="row sp"><h3>Results: ${h(c.title)} <span class="meta">· ${rows.length} responses</span></h3><button class="b sm ghost" data-act="closeResults">Close</button></div>
+  ${(c.questions || []).map(q => `<div class="mt"><div class="who">${h(q.text)}</div><div class="board mt">${sum(q)}</div></div>`).join('')}</section>`;
+  $('#resultsBox').scrollIntoView({ behavior: 'smooth' }); }
+
+/* ---------- application forms ---------- */
+S.fd = null; S.formFilter = '';
+const formLink = f => location.origin + location.pathname.replace(/[^/]*$/, '') + 'apply.html?form=' + f.id;
+function fdStart(t) { const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.id;
+  S.fd = { id: crypto.randomUUID ? crypto.randomUUID() : uid().toLowerCase(), program_id: pid, name: t[0] === 'blank' ? '' : t[1], audience: t[2], intro: fill(t[3], pid), questions: t[4].map(q => fillQ(q, pid)), status: 'open', closes_on: null, isNew: true }; }
+function formsPanel() {
+  const list = S.forms.filter(f => inBrand(f.program_id));
+  if (S.fd) { const f = S.fd; const pname = progName(f.program_id);
+    return `<section class="panel"><form id="fdForm"><div class="row sp"><h3>${f.isNew ? 'New form' : 'Edit form'}</h3><button type="button" class="b sm ghost" data-act="fdCancel">Cancel</button></div>
+    <div class="f2"><label>Form name<input id="fd_name" required value="${h(f.name)}" placeholder="e.g. Returning reps, Spring 2027"></label>
+    <label>Brand<select id="fd_prog">${S.programs.map(p => `<option value="${p.id}" ${f.program_id === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+    <label>Who sees it<select id="fd_aud">${Object.entries(AUD).map(([k, [l]]) => `<option value="${k}" ${f.audience === k ? 'selected' : ''}>${h(l)}</option>`).join('')}</select></label>
+    <label>Closes (optional)<input id="fd_close" type="date" value="${h(f.closes_on || '')}"></label></div>
+    <p class="meta">${h(kept(AUD[f.audience]?.[1] || ''))}</p>
+    <label>Welcome note<textarea id="fd_intro">${h(f.intro || '')}</textarea></label>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input id="fd_open" type="checkbox" style="width:auto" ${f.status === 'open' ? 'checked' : ''}> Open for applications</label>
+    <h3 class="mt">Questions <span class="meta">· ${f.questions.length}</span></h3><p class="meta">${kept('Always asked: name, Instagram, dog\'s name, and breed.')}</p>
+    ${f.questions.length > 8 ? `<p class="meta" style="color:var(--warn)">${kept('Long forms lose applicants. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(f.questions, 'fdQ')}
+    ${bankPicker([['For applications', APPQ], ['For returning reps', RETQ], ['For campaigns and shoots', CASTQ]], 'fdBank', f.program_id, '', f.questions)}
+    <div class="row mt"><button class="b">Save form</button>${!f.isNew ? `<button type="button" class="b ghost" data-act="fdLink" data-id="${f.id}">Copy link</button>` : ''}</div></form></section>`; }
+  return `<section class="panel"><div class="row sp"><h3>Application forms</h3></div>
+  <p class="meta">${kept('Make a different form for each kind of applicant. Share a form\'s link anywhere: it works in any browser.')}</p>
+  ${list.length ? `<ul class="list">${list.map(f => `<li><div><div class="who">${h(f.name)} <span class="meta">· ${h(progName(f.program_id))}</span></div><div class="meta"><span class="pill">${h(AUD[f.audience]?.[0] || f.audience)}</span> ${f.questions.length} questions · ${f.status === 'open' ? 'open' : 'closed'}${f.closes_on ? ' · closes ' + h(fmt(f.closes_on)) : ''}</div></div>
+    <div class="row"><button class="b sm ghost" data-act="fdEdit" data-id="${f.id}">Edit</button><button class="b sm ghost" data-act="fdLink" data-id="${f.id}">Copy link</button><button class="b sm ghost" data-act="fdDup" data-id="${f.id}">Duplicate</button><button class="b sm ghost" data-act="fdDel" data-id="${f.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="meta">No forms yet.</p>'}
+  <h3 class="mt">New form</h3><div class="tpls">${FORM_TPL.map(t => `<button type="button" class="tpl" data-act="fdTpl" data-id="${t[0]}"><b>${h(t[1])}</b><span>${h(AUD[t[2]][0])}</span></button>`).join('')}</div></section>`;
+}
+function fdSync() { const f = S.fd; if (!f || !$('#fd_name')) return; const v = k => $('#' + k).value;
+  Object.assign(f, { name: v('fd_name'), program_id: v('fd_prog'), audience: v('fd_aud'), closes_on: v('fd_close') || null, intro: v('fd_intro'), status: $('#fd_open').checked ? 'open' : 'closed' }); }
+
+/* ---------- settings ---------- */
+function vSettings() {
+  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, and the Shopify connection for each brand.')}</p>
+  <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; const connected = st.shop_domain && st.shop_secret;
+    return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
+    <label>Contact name<input name="cn" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
+    <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
+    <label>Points per invite who joins<input name="ip" type="number" min="0" value="${h(rw.invite_points ?? 50)}"></label>
+    <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
+    <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
+    <h3 class="mt">Shopify</h3><p class="meta">${connected ? `Connected to ${h(st.shop_domain)}.` : kept('Not connected yet. Add the store address here, then save its key in Supabase under Edge Functions → Secrets.')}</p>
+    <div class="f2"><label>Store address (.myshopify.com)<input name="dom" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
+    <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://furelisepets.com"></label>
+    <label>Key name in Supabase<input name="sec" value="${h(st.shop_secret || '')}" placeholder="SHOPIFY_TOKEN_FE"></label></div>
+    <button class="b">Save</button></form></section>`; }).join('')}</div>`;
+}
+function codesPanel() {
+  const pend = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id));
+  return `<section class="panel mt"><h3>Custom code requests</h3>${pend.length ? `<ul class="list">${pend.map(m => `<li><div><div class="who">${h(repName(m.rep_id))} <span class="meta">· ${h(progName(m.program_id))}</span></div><div class="meta">Wants <b>${h(m.requested_code)}</b> · link /${h(m.link_slug)}${m.discount_code ? ' · now ' + h(m.discount_code) : ''}</div></div>
+    <div class="row"><button class="b sm" data-act="codeOk" data-id="${m.rep_id}" data-p="${m.program_id}">Approve</button><button class="b sm ghost" data-act="codeNo" data-id="${m.rep_id}" data-p="${m.program_id}">Ask for another</button></div></li>`).join('')}</ul>` : '<p class="meta">None waiting.</p>'}</section>`;
+}
 /* ---------- actions ---------- */
 async function act(fn, ok) { try { const r = await fn(); if (r && r.error) throw r.error; ok && toast(ok); await load(); render(); } catch (e) { toast("Couldn't save: " + (e.message || 'try again')); } }
 document.addEventListener('click', e => {
@@ -248,11 +435,62 @@ document.addEventListener('click', e => {
   if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
   if (a === 'declineApp') return act(() => sb.from('applications').update({ status: 'declined' }).eq('id', id), 'Declined');
   if (a === 'newChallenge') { S.tab = 'challenges'; render(); setTimeout(() => $('#c_title')?.focus(), 0); return; }
+  const rer = () => { const y = scrollY; render(); scrollTo(0, y); };
+  if (a === 'chTpl') { const tp = id === 'blank' ? ['blank', 'Custom', 'post', '', '', 25, 10, [0], []] : CH_TPL().find(x => x[0] === id); chStart(tp); return rer(); }
+  if (a === 'chBack') { S.ch = null; return rer(); }
+  if (a === 'chReq') { chSync(); const r = t.dataset.r; S.ch.reqs.has(r) ? S.ch.reqs.delete(r) : S.ch.reqs.add(r); return rer(); }
+  if (a === 'chPts') { chSync(); S.ch.points = +t.dataset.n; return rer(); }
+  if (a === 'chQUp') { chSync(); const i = +t.dataset.i, q = S.ch.qs; if (i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]]; S.ch.dirty.qs = true; return rer(); }
+  if (a === 'chQDel') { chSync(); S.ch.qs.splice(+t.dataset.i, 1); S.ch.dirty.qs = true; return rer(); }
+  if (a === 'chBank') { chSync(); S.ch.qs.push(...takeBank(BANK, S.ch.pid, S.ch.product)); S.ch.dirty.qs = true; return rer(); }
+  if (a === 'chBankOwn') { chSync(); const q = ownQ('chBank'); if (q) { S.ch.qs.push(q); S.ch.dirty.qs = true; rer(); } return; }
+  if (a === 'results') return showResults(id);
+  if (a === 'closeResults') { $('#resultsBox').innerHTML = ''; return; }
+  if (a === 'codeOk' || a === 'codeNo') { const ok = a === 'codeOk', p = t.dataset.p;
+    return act(async () => { const r = await sb.rpc('review_code', { p, rep: id, ok, note: ok ? null : 'Please pick a different code' }); if (r.error || !ok) return r;
+      const f = await sb.functions.invoke('shopify', { body: { action: 'sync_code', program_id: p, rep_id: id } });
+      if (f.error) { let m = f.error.message; try { m = (await f.error.context.json()).error || m; } catch {} return { error: { message: 'Approved, but Shopify said: ' + m } }; } return f; }, ok ? 'Approved. The code is live.' : 'Asked them to pick another'); }
+  if (a === 'formFilter') { S.formFilter = id; return rer(); }
+  if (a === 'fdTpl') { fdStart(FORM_TPL.find(x => x[0] === id)); return rer(); }
+  if (a === 'fdEdit') { const f = S.forms.find(x => x.id === id); S.fd = { ...f, questions: [...(f.questions || [])] }; return rer(); }
+  if (a === 'fdCancel') { S.fd = null; return rer(); }
+  if (a === 'fdQUp') { fdSync(); const i = +t.dataset.i, q = S.fd.questions; if (i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]]; return rer(); }
+  if (a === 'fdQDel') { fdSync(); S.fd.questions.splice(+t.dataset.i, 1); return rer(); }
+  if (a === 'fdBank') { fdSync(); S.fd.questions.push(...takeBank([['', APPQ], ['', RETQ], ['', CASTQ]], S.fd.program_id, '')); return rer(); }
+  if (a === 'fdBankOwn') { fdSync(); const q = ownQ('fdBank'); if (q) { S.fd.questions.push(q); rer(); } return; }
+  if (a === 'fdLink') { const f = S.forms.find(x => x.id === id); if (!f) return; const link = formLink(f);
+    navigator.clipboard?.writeText(link).then(() => toast('Link copied'), () => toast(link)) ?? toast(link); return; }
+  if (a === 'fdDup') { const f = S.forms.find(x => x.id === id); const { id: _i, created_at: _c, ...rest } = f; return act(() => sb.from('application_forms').insert({ ...rest, name: f.name + ' (copy)' }), 'Form duplicated'); }
+  if (a === 'fdDel') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Delete for good?'; return; }
+    return act(() => sb.from('application_forms').delete().eq('id', id), 'Form deleted'); }
+
   if (a === 'bonus') { const reps = [...new Set(activeMembers().map(m => m.rep_id))];
     $('#bonusBox').innerHTML = `<section class="panel mt"><h3>Give bonus points</h3><form id="bForm"><div class="f2"><label>Rep<select id="b_rep">${reps.map(r => `<option value="${r}">${h(repName(r))}</option>`).join('')}</select></label><label>Brand<select id="b_prog">${S.programs.filter(p => inBrand(p.id)).map(p => `<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></label><label>Points<input id="b_pts" type="number" min="1" value="50"></label><label>Link (optional)<input id="b_link" placeholder="https://"></label></div><button class="b">Add points</button></form></section>`; return; }
 });
+document.addEventListener('change', e => {
+  const id = e.target.id;
+  if (S.ch && (id === 'c_product' || id === 'c_prog')) { chSync(); if (id === 'c_product') S.ch.product = e.target.value.trim(); else S.ch.pid = e.target.value; chRefill(); const y = scrollY; render(); scrollTo(0, y); }
+  if (S.fd && (id === 'fd_aud' || id === 'fd_prog')) { fdSync(); const y = scrollY; render(); scrollTo(0, y); }
+});
 document.addEventListener('submit', e => {
-  if (e.target.id === 'chForm') { e.preventDefault(); const v = k => $('#' + k).value.trim();
+  if (e.target.id === 'chForm' && S.ch) { e.preventDefault(); chSync(); const c = S.ch;
+    if (!c.title.trim()) return toast('Add a title first');
+    const survey = ['survey', 'product_test'].includes(c.kind);
+    return act(async () => { const r = await sb.from('challenges').insert({ program_id: c.pid, title: c.title.trim(), brief: c.brief.trim() || null, kind: c.kind, points: c.points, opens_on: today(), due_on: c.due || null, spots: c.spots ? +c.spots : null, min_tier: c.tier || null, product: c.product || null, requirements: [...c.reqs].sort(), questions: survey ? c.qs : [], status: 'open' }); if (!r.error) S.ch = null; return r; }, 'Challenge posted'); }
+  if (e.target.id === 'fdForm') { e.preventDefault(); fdSync(); const f = S.fd; if (!f.name.trim()) return toast('Name the form first');
+    const row = { id: f.id, program_id: f.program_id, name: f.name.trim(), audience: f.audience, intro: f.intro || null, questions: f.questions, status: f.status, closes_on: f.closes_on };
+    return act(async () => { const r = await sb.from('application_forms').upsert(row); if (!r.error) S.fd = null; return r; }, 'Form saved'); }
+  if (e.target.dataset.form === 'settings') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id), st = p.settings || {};
+    const sec = f.sec.value.trim().toUpperCase(); if (sec && !sec.startsWith('SHOPIFY_TOKEN_')) return toast('Key names start with SHOPIFY_TOKEN_');
+    const dom = f.dom.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (dom && !dom.endsWith('.myshopify.com')) return toast('Use the .myshopify.com address');
+    const web = f.web.value.trim().replace(/\/$/, ''); if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
+    const next = { ...st, contact_name: f.cn.value.trim() || null,
+      code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
+      rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
+      shop_domain: dom || null, storefront_url: web || null, shop_secret: sec || null };
+    return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
+
+  if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();
     if (!v('c_title')) return toast('Add a title first');
     return act(() => sb.from('challenges').insert({ program_id: v('c_prog'), title: v('c_title'), brief: v('c_brief') || null, kind: v('c_kind'), points: +v('c_pts') || 0, opens_on: v('c_open') || today(), due_on: v('c_due') || null, spots: v('c_spots') ? +v('c_spots') : null, min_tier: v('c_tier') || null, status: 'open' }), 'Challenge posted'); }
   if (e.target.id === 'bForm') { e.preventDefault(); const link = $('#b_link').value.trim();
