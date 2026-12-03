@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>The Collabist</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--ink:#6a0d12;--deep:#4e0a0e;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pinktext:#ecc9cb;--sage:#e6ece3;--ok:#3d6050;--sand:#eed4d5;--warn:#8a3a2a;--shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}p,li,td,span,div,label,button{text-wrap:pretty}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1180px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 18px)}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
+h1 em,h2 em{font-style:italic}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
+h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:64ch}
+nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0 12px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}
+nav button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
+nav button[aria-current=true]{background:var(--ink);color:#fffdfb}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}
+main{padding-block:26px 72px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between;align-items:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi:first-child{background:var(--deep);border-color:transparent}.kpi:first-child b{color:#fff}.kpi:first-child span{color:var(--pinktext)}
+.kpi b{display:block;font:400 40px/1 "Instrument Serif",serif;color:var(--ink);margin-bottom:6px}.kpi span{color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0;padding-top:2px}
+.who{font-weight:600;color:var(--ink)}.meta{color:var(--mute);font-size:13px}.meta a{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--sage);color:var(--ok)}.pill.warn{background:var(--sand);color:var(--warn)}
+button.b{font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;min-height:40px}
+button.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}button.b.sm{padding:5px 12px;min-height:32px;font-size:13px}button.b:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;width:100%}
+textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:5px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}th{font-size:12px;color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board{display:grid;gap:12px}.bar{display:grid;grid-template-columns:minmax(7em,13em) 1fr 7.5em;gap:14px;align-items:center}
+.track{position:relative;height:14px;background:var(--card2);border:1px solid var(--line);border-radius:99px;overflow:hidden}.fill{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.5}
+.empty{text-align:center;padding:48px 20px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}.empty p{color:var(--mute);max-width:46ch;margin:8px auto 16px}
+.signin{max-width:440px;margin:8vh auto 0}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
+#toast[hidden]{display:none}
+.mt{margin-top:18px}
+@media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="top">
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="15.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></div>
+      <div><h1>The <em>Collabist</em></h1><p class="sub" id="acct">Brand dashboard</p></div></div>
+    <div class="row" id="topRight"></div>
+  </div>
+  <nav id="tabs" aria-label="Sections" hidden></nav>
+</div></header>
+<main class="band"><div class="wrap" id="view"><p class="lead">Loading…</p></div></main>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
+const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG'; // publishable: safe in a web page; row level security decides what each person sees
+const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
+const today = () => new Date().toISOString().slice(0, 10);
+const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
+const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
+const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
+const TABS = [['today','Today'],['challenges','Challenges'],['reps','Reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard']];
+
+const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[] };
+try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+const progName = id => S.programs.find(p => p.id === id)?.name || '';
+const inBrand = pid => S.brand === 'all' || pid === S.brand;
+const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : 'Rep'; };
+const dogOf = id => S.dogs.find(d => d.rep_id === id);
+const tiersFor = pid => (S.programs.find(p => p.id === pid)?.settings?.tiers) || [{name:'Rising',min:0},{name:'Insider',min:600},{name:'Icon',min:1500}];
+const tierOf = (pid, pts) => { let t = tiersFor(pid)[0]; for (const x of tiersFor(pid)) if (pts >= x.min) t = x; return t; };
+const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.program_id === pid : inBrand(p.program_id))).reduce((a, p) => a + p.points, 0);
+
+/* ---------- sign in ---------- */
+function signInView(msg) {
+  $('#tabs').hidden = true; $('#topRight').innerHTML = '';
+  const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
+  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a 6-digit code.</p>
+  <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
+  <form id="f2" class="mt" hidden><label>6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="b">Sign in</button></form>
+  <p class="meta mt" id="msg">${h(msg || '')}</p></div>`;
+  $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: false } });
+    $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) $('#f2').hidden = false; };
+  $('#f2').onsubmit = async e => { e.preventDefault();
+    const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
+    if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
+}
+
+/* ---------- load ---------- */
+async function load() {
+  const uid = S.user.id;
+  const [pr, ad] = await Promise.all([
+    sb.from('programs').select('id,account_id,name,instagram_handle,open_to_sister_reps,settings').order('name'),
+    sb.from('account_admins').select('account_id').eq('user_id', uid)
+  ]);
+  if (pr.error) throw pr.error;
+  const adminAccts = new Set((ad.data || []).map(a => a.account_id));
+  S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id));
+  if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>This email isn't an owner of any brand on the Collabist.</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
+  if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
+  const ids = S.programs.map(p => p.id);
+  const [mem, subs, pts, ch, apps, seas] = await Promise.all([
+    sb.from('memberships').select('rep_id,program_id,status,joined_on,discount_code').in('program_id', ids),
+    sb.from('submissions').select('id,rep_id,program_id,type,link,points,status,source,posted_on,created_at,challenge_id').in('program_id', ids).order('created_at', { ascending: false }).limit(1000),
+    sb.from('rep_points').select('rep_id,program_id,points,posts').in('program_id', ids),
+    sb.from('challenges').select('*').in('program_id', ids).order('due_on', { ascending: true, nullsFirst: false }),
+    sb.from('applications').select('*').in('program_id', ids).order('created_at', { ascending: false }),
+    sb.from('seasons').select('*').in('program_id', ids).order('starts_on', { ascending: false })
+  ]);
+  for (const r of [mem, subs, pts, ch, apps, seas]) if (r.error) throw r.error;
+  S.members = mem.data; S.subs = subs.data; S.points = pts.data; S.challenges = ch.data; S.apps = apps.data; S.seasons = seas.data;
+  const repIds = [...new Set(S.members.map(m => m.rep_id))];
+  if (repIds.length) {
+    const [reps, priv, dogs] = await Promise.all([
+      sb.from('reps').select('*').in('id', repIds),
+      sb.from('rep_private').select('rep_id,email,address,payout_method,payout_handle,content_consent').in('rep_id', repIds),
+      sb.from('dogs').select('rep_id,name,breed,size,neck_in,chest_in,back_in').in('rep_id', repIds)
+    ]);
+    S.reps = Object.fromEntries((reps.data || []).map(r => [r.id, r]));
+    S.priv = Object.fromEntries((priv.data || []).map(r => [r.rep_id, r]));
+    S.dogs = dogs.data || [];
+  }
+  return true;
+}
+
+/* ---------- render ---------- */
+function renderChrome() {
+  $('#tabs').hidden = false;
+  $('#tabs').innerHTML = TABS.map(([k, l]) => { const n = k === 'applications' ? S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length : 0; return `<button data-tab="${k}" aria-current="${S.tab === k}">${l}${n ? ` (${n})` : ''}</button>`; }).join('');
+  const chips = [['all', 'All brands'], ...S.programs.map(p => [p.id, p.name])];
+  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" id="so">Sign out</button>`;
+  $('#so').onclick = signOut;
+  const season = S.seasons.find(s => inBrand(s.program_id));
+  $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
+}
+function render() { renderChrome(); $('#view').innerHTML = ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard }[S.tab] || vToday)(); }
+
+const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
+function subRow(s) {
+  return `<li><div><div class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(TYPE[s.type] || s.type)}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></div>
+  <div class="meta">${h(fmt(s.posted_on))} · ${s.points} pts${s.link && /^https:\/\//.test(s.link) ? ` · <a href="${h(s.link)}" target="_blank" rel="noopener">view post</a>` : ''}</div></div>
+  <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Reject</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status)}</span>`}</div></li>`;
+}
+function vToday() {
+  const act = activeMembers(); const month = today().slice(0, 7);
+  const subs = S.subs.filter(s => inBrand(s.program_id));
+  const pend = subs.filter(s => s.status === 'pending');
+  const posts = subs.filter(s => s.status === 'approved' && ['reel', 'carousel'].includes(s.type) && (s.posted_on || '').startsWith(month));
+  const posters = new Set(posts.map(s => s.rep_id));
+  const quiet = [...new Set(act.map(m => m.rep_id))].filter(r => !posters.has(r));
+  const open = S.challenges.filter(c => c.status === 'open' && inBrand(c.program_id));
+  const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id));
+  return `<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row"><button class="b" data-act="newChallenge">New challenge</button></div></div>
+  <div class="kpis"><div class="kpi"><b>${new Set(act.map(m => m.rep_id)).size}</b><span>active reps</span></div><div class="kpi"><b>${pend.length}</b><span>waiting for approval</span></div><div class="kpi"><b>${posts.length}</b><span>posts this month</span></div><div class="kpi"><b>${open.length}</b><span>open challenges</span></div></div>
+  <div class="grid2"><section class="panel"><h3>Waiting for your approval</h3>${pend.length ? `<ul class="list">${pend.slice(0, 30).map(subRow).join('')}</ul>` : `<p class="meta">${kept('Nothing to approve. Posts reps submit in the app land here.')}</p>`}</section>
+  <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
+  ${newApps.length ? `<h3 class="mt">New applications</h3><p class="meta">${newApps.length} waiting. <button class="b sm ghost" data-tab="applications">Review</button></p>` : ''}</section></div>
+  <section class="panel mt"><div class="row sp"><h3>Season standings</h3><button class="b sm ghost" data-tab="board">Full leaderboard</button></div>${bars(5)}</section>`;
+}
+function vChallenges() {
+  const list = S.challenges.filter(c => inBrand(c.program_id));
+  const row = c => { const joined = S.subs.filter(s => s.challenge_id === c.id).length; return `<li><div><div class="who">${h(c.title)} <span class="meta">· ${h(progName(c.program_id))}</span></div><div class="meta">${h(KIND[c.kind] || c.kind)} · ${c.points} pts · ${c.due_on ? 'due ' + h(fmt(c.due_on)) : 'no due date'}${c.spots ? ' · ' + c.spots + ' spots' : ''}${c.min_tier ? ' · ' + h(c.min_tier) + ' and up' : ''}</div>${c.brief ? `<div class="meta">${h(kept(c.brief))}</div>` : ''}</div>
+  <div class="row"><span class="pill ${c.status === 'open' ? 'ok' : 'warn'}">${h(c.status)}</span>${c.status === 'open' ? `<button class="b sm ghost" data-act="closeChallenge" data-id="${c.id}">Close</button>` : `<button class="b sm ghost" data-act="openChallenge" data-id="${c.id}">Reopen</button>`}</div></li>`; };
+  return `<div class="row sp"><div><h2>Challenges</h2><p class="lead">${kept('Reps see every open challenge in the app and pick the ones they want.')}</p></div></div>
+  <div class="grid2"><section class="panel"><h3>All challenges</h3>${list.length ? `<ul class="list">${list.map(row).join('')}</ul>` : '<p class="meta">No challenges yet.</p>'}</section>
+  <section class="panel"><h3>New challenge</h3>${challengeForm()}</section></div>`;
+}
+function challengeForm() {
+  return `<form id="chForm"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+  <label>Title<input id="c_title" required placeholder="Style your holiday walk"></label>
+  <label>What to post<textarea id="c_brief" placeholder="A reel or carousel of your walk set in a holiday scene. Tag @furelisepets."></textarea></label>
+  <div class="f2"><label>Type<select id="c_kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${h(v)}</option>`).join('')}</select></label>
+  <label>Bonus points<input id="c_pts" type="number" min="0" value="25"></label>
+  <label>Opens<input id="c_open" type="date" value="${today()}"></label><label>Due<input id="c_due" type="date"></label>
+  <label>Spots (blank = unlimited)<input id="c_spots" type="number" min="1"></label>
+  <label>Who can join<select id="c_tier"><option value="">Everyone</option>${tiersFor(S.programs[0]?.id).slice(1).map(t => `<option>${h(t.name)}</option>`).join('')}</select></label></div>
+  <button class="b">Post challenge</button></form>`;
+}
+function vReps() {
+  const mem = S.members.filter(m => inBrand(m.program_id));
+  const ids = [...new Set(mem.map(m => m.rep_id))];
+  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Reps download the Collabist, sign in and apply. Approve them under Applications.')}</p></div>`;
+  const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
+  return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
+  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
+    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>`;
+}
+function vApps() {
+  const list = S.apps.filter(a => inBrand(a.program_id));
+  if (!list.length) return `<div class="empty"><h2>No applications <em>yet</em></h2><p>${kept('When someone signs in to the Collabist app and applies to one of your brands, they show up here.')}</p></div>`;
+  return `<h2>Applications</h2><p class="lead">${kept('Approving adds the rep to that brand right away and sends them a welcome notification.')}</p><section class="panel"><ul class="list">${list.map(a => { const ans = a.answers || {}; return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span></div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + h(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${ans.why ? `<div class="meta">${h(kept(ans.why))}</div>` : ''}</div>
+    <div class="row">${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul></section>`;
+}
+function vActivity() {
+  const list = S.subs.filter(s => inBrand(s.program_id)).slice(0, 300);
+  return `<div class="row sp"><div><h2>Activity <em>log</em></h2><p class="lead">${kept('Every post, story and bonus, with the points it earned.')}</p></div><button class="b ghost" data-act="bonus">Give bonus points</button></div>
+  <section class="panel">${list.length ? `<ul class="list">${list.map(subRow).join('')}</ul>` : '<p class="meta">No activity yet.</p>'}</section><div id="bonusBox"></div>`;
+}
+function bars(n) {
+  const pid = S.brand === 'all' ? null : S.brand;
+  const ids = [...new Set(activeMembers().map(m => m.rep_id))];
+  const rows = ids.map(id => ({ id, p: ptsOf(id, pid) })).sort((a, b) => b.p - a.p).slice(0, n || 999);
+  if (!rows.length) return '<p class="meta">No active reps yet.</p>';
+  const tiers = tiersFor(pid || S.programs[0]?.id); const top = Math.max(tiers[tiers.length - 1].min * 1.15, ...rows.map(r => r.p), 1);
+  return `<div class="board">${rows.map(({ id, p }, i) => `<div class="bar"><span class="who">${i + 1}. ${h(repName(id))}</span><div class="track"><div class="fill" style="width:${Math.max(p / top * 100, p ? 1.5 : 0)}%"></div>${tiers.filter(t => t.min).map(t => `<div class="tick" style="left:${t.min / top * 100}%" title="${h(t.name)}"></div>`).join('')}</div><div class="n"><b>${p}</b> <span class="meta">${h(tierOf(pid || S.programs[0]?.id, p).name)}</span></div></div>`).join('')}</div>`;
+}
+function vBoard() { return `<h2>Season <em>standings</em></h2><p class="lead">${kept(S.brand === 'all' ? 'Points across all your brands. Pick one brand above to see its own tiers.' : 'Approved points this season. Ticks mark each tier.')}</p><section class="panel">${bars()}</section>`; }
+
+/* ---------- actions ---------- */
+async function act(fn, ok) { try { const r = await fn(); if (r && r.error) throw r.error; ok && toast(ok); await load(); render(); } catch (e) { toast("Couldn't save: " + (e.message || 'try again')); } }
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tab],[data-brand],[data-act]'); if (!t) return;
+  if (t.dataset.tab) { S.tab = t.dataset.tab; try { localStorage.setItem('collabist-web-tab', S.tab); } catch {} render(); scrollTo(0, 0); return; }
+  if (t.dataset.brand) { S.brand = t.dataset.brand; try { localStorage.setItem('collabist-web-brand', S.brand); } catch {} render(); return; }
+  const id = t.dataset.id, a = t.dataset.act;
+  if (a === 'approve') return act(() => sb.from('submissions').update({ status: 'approved' }).eq('id', id), 'Approved');
+  if (a === 'reject') return act(() => sb.from('submissions').update({ status: 'rejected' }).eq('id', id), 'Rejected');
+  if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
+  if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge reopened');
+  if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
+  if (a === 'declineApp') return act(() => sb.from('applications').update({ status: 'declined' }).eq('id', id), 'Declined');
+  if (a === 'newChallenge') { S.tab = 'challenges'; render(); setTimeout(() => $('#c_title')?.focus(), 0); return; }
+  if (a === 'bonus') { const reps = [...new Set(activeMembers().map(m => m.rep_id))];
+    $('#bonusBox').innerHTML = `<section class="panel mt"><h3>Give bonus points</h3><form id="bForm"><div class="f2"><label>Rep<select id="b_rep">${reps.map(r => `<option value="${r}">${h(repName(r))}</option>`).join('')}</select></label><label>Brand<select id="b_prog">${S.programs.filter(p => inBrand(p.id)).map(p => `<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></label><label>Points<input id="b_pts" type="number" min="1" value="50"></label><label>Link (optional)<input id="b_link" placeholder="https://"></label></div><button class="b">Add points</button></form></section>`; return; }
+});
+document.addEventListener('submit', e => {
+  if (e.target.id === 'chForm') { e.preventDefault(); const v = k => $('#' + k).value.trim();
+    if (!v('c_title')) return toast('Add a title first');
+    return act(() => sb.from('challenges').insert({ program_id: v('c_prog'), title: v('c_title'), brief: v('c_brief') || null, kind: v('c_kind'), points: +v('c_pts') || 0, opens_on: v('c_open') || today(), due_on: v('c_due') || null, spots: v('c_spots') ? +v('c_spots') : null, min_tier: v('c_tier') || null, status: 'open' }), 'Challenge posted'); }
+  if (e.target.id === 'bForm') { e.preventDefault(); const link = $('#b_link').value.trim();
+    return act(() => sb.from('submissions').insert({ rep_id: $('#b_rep').value, program_id: $('#b_prog').value, type: 'bonus', points: +$('#b_pts').value || 0, status: 'approved', source: 'admin', link: /^https:\/\//.test(link) ? link : null }), 'Bonus added'); }
+});
+
+async function signOut() { await sb.auth.signOut(); S.user = null; signInView(); }
+async function start(session) {
+  if (!session) return signInView();
+  S.user = session.user;
+  try { if (await load()) render(); } catch (e) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>load</em></h2><p>${h(e.message || 'Try again in a moment.')}</p><button class="b ghost" onclick="location.reload()">Try again</button></div>`; }
+}
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) start(session); if (ev === 'SIGNED_OUT') signInView(); });
+sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
+})();
+</script>
+</body>
+</html>
