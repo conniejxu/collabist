@@ -20,10 +20,13 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .brand{display:flex;gap:12px;align-items:center}
 .mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
 h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
-h1 em,h2 em{font-style:italic}
+h1 em,h2 em,h3 em{font-style:italic}
 .sub{color:var(--mute);font-size:13px;margin:2px 0 0}
 h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
-h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+h3{font:400 25px/1.1 "Instrument Serif",serif;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}h3 em{font-style:italic}
+#view a:not(.tpl):not(.b):not(.chip){color:var(--ink);font-weight:500;text-decoration:none;background:linear-gradient(var(--rose,#d9a5a8),var(--rose,#d9a5a8)) 0 100%/100% 1px no-repeat;padding-bottom:1px;transition:background-size .2s,color .2s}
+#view a:not(.tpl):not(.b):not(.chip):hover{background-size:100% 2px;color:var(--deep)}
+#view a[target=_blank]:not(.tpl):not(.b):not(.chip)::after{content:" ↗";font-size:.8em;opacity:.6}
 .lead{color:var(--mute);margin:0 0 20px;max-width:64ch}
 nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0 12px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}
 nav button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
@@ -53,6 +56,19 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 .track{position:relative;height:14px;background:var(--card2);border:1px solid var(--line);border-radius:99px;overflow:hidden}.fill{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.5}
 .empty{text-align:center;padding:48px 20px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}.empty p{color:var(--mute);max-width:46ch;margin:8px auto 16px}
 .signin{max-width:440px;margin:8vh auto 0}
+.dchips{display:flex;gap:6px;flex-wrap:wrap;margin-top:8px}.dchip{font-size:11.5px;font-weight:600;padding:2px 8px;border-radius:99px;background:var(--card2);color:var(--mute);white-space:nowrap}.dchip.up{background:var(--sage);color:var(--ok)}.dchip.down{background:var(--sand);color:var(--warn)}
+.kpi:first-child .dchip{background:rgb(255 255 255/.12);color:var(--pinktext)}.kpi small{display:block;margin-top:6px}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.grid3{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,220px),1fr));gap:14px;margin-top:10px}.grid3 ul{margin:6px 0 0;padding-left:18px}.grid3 li{margin:4px 0}
+.brief{background:var(--blush);border-color:transparent}.brief p{margin:0 0 6px;max-width:80ch}
+.hb{display:grid;gap:7px;margin-top:6px}.hbr{display:grid;grid-template-columns:minmax(70px,1.1fr) 2fr 42px;gap:8px;align-items:center;font-size:13px}.hbr .track{height:10px}.hbr b{text-align:right;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums}.hbr span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.search{display:flex;gap:8px;margin:4px 0 8px;max-width:720px}.search input{flex:1}
+.sub2{display:block;font-size:12px;font-weight:600;color:var(--mute);margin:14px 0 4px;text-transform:uppercase;letter-spacing:.05em}
+.upt{color:var(--ok);font-weight:600}.downt{color:var(--warn);font-weight:600}
+.newkey{background:var(--card2);border:1px solid var(--line);border-radius:16px;padding:14px;margin:10px 0}.newkey code{display:block;word-break:break-all;font-size:12.5px;background:var(--card);border:1px solid var(--line);border-radius:10px;padding:8px 10px}.steps{margin:10px 0 0;padding-left:18px}
+.tour{position:fixed;right:max(16px,env(safe-area-inset-right));bottom:calc(16px + env(safe-area-inset-bottom));z-index:40;width:min(380px,calc(100vw - 32px));background:var(--deep);color:#fffdfb;border-radius:22px;padding:20px;box-shadow:0 18px 50px rgb(78 10 14/.28)}
+.tour h2{color:#fffdfb;font-size:30px;margin:4px 0 8px}.tour p{color:var(--pinktext);margin:0 0 16px}.tour .eyebrow{color:var(--pinktext)}
+.tour button.b{background:#fffdfb;color:var(--deep);border-color:#fffdfb}.tour button.b.ghost{background:transparent;color:#fffdfb;border-color:rgb(255 255 255/.35)}
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
@@ -88,7 +104,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
@@ -181,7 +197,7 @@ function renderChrome() {
   $('#tabs').hidden = false;
   $('#tabs').innerHTML = TABS.map(([k, l]) => { const n = k === 'applications' ? S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length : 0; return `<button data-tab="${k}" aria-current="${S.tab === k}">${l}${n ? ` (${n})` : ''}</button>`; }).join('');
   const chips = [['all', 'All brands'], ...S.programs.map(p => [p.id, p.name])];
-  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" id="so">Sign out</button>`;
+  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" data-tour="start">Tour</button><button class="b sm ghost" id="so">Sign out</button>`;
   $('#so').onclick = signOut;
   const season = S.seasons.find(s => inBrand(s.program_id));
   $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
@@ -190,7 +206,13 @@ function nameAsk() {
   if (S.ownerName || S.nameSkipped) return '';
   return `<section class="panel" style="margin-bottom:18px"><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:1 1 220px;margin:0">${kept("What's your first name? We'll use it in emails to you and on messages reps see.")}<input id="ownerFirst" autocomplete="given-name" maxlength="40" required></label><button class="b">Save</button><button type="button" class="b ghost" data-act="nameSkip">Later</button></form></section>`;
 }
-function render() { renderChrome(); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork }[S.tab] || vToday)(); }
+function accentHeads(root) {
+  root.querySelectorAll('h3').forEach(el => { if (el.children.length || el.dataset.plain != null) return;
+    const t = el.textContent.trim(), i = t.lastIndexOf(' ');
+    el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
+}
+new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = seen ? null : 0; if (!seen) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -514,7 +536,7 @@ function vSettings() {
     <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Store address<input name="dom" id="dom_${p.id}" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
     <button type="button" class="b ${st.shop_domain ? 'ghost' : ''}" data-act="shopConnect" data-id="${p.id}">${st.shop_domain ? 'Reconnect' : 'Connect Shopify'}</button></div>
     <p class="meta">${kept('Find the address in Shopify under Settings, then Domains. It ends in .myshopify.com.')}</p>
-    <button class="b">Save</button></form></section>`; }).join('')}</div>`;
+    <button class="b">Save</button></form></section>`; }).join('')}</div>${connectorSettings()}`;
 }
 function rewardsSettings(p) {
   const st = p.settings || {}, tiers = st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}];
@@ -766,6 +788,262 @@ function vNetwork() {
   </div><button class="b">Search</button>${S.programs.length > 1 ? ` <span class="meta">Invites are for ${h(progName(prog))}. Pick another brand at the top to invite for it.</span>` : ''}</form>
   ${S.netLoading && !S.net ? '<p class="lead">Loading…</p>' : S.netErr ? `<div class="empty"><p>${h(S.netErr)}</p></div>` : (S.net || []).length ? `<p class="meta">${S.net.length} reps</p><div class="grid2">${S.net.map(card).join('')}</div>` : `<div class="empty"><h2>No one <em>yet</em></h2><p>${kept('Reps join the network from their Profile in the app. As more brands and reps come on, this fills up.')}</p></div>`}`;
 }
+
+/* ---------- brand page: the brand's own Instagram on one page ---------- */
+// Data: brand_growth(p) (refreshed by ig-sync every 6 hours), brand_search(p, q), brand-brief (AI summary).
+const BG_DAYS = ['Sun', 'Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat'];
+const bgPid = () => { const conn = S.programs.filter(p => ['connected', 'expiring'].includes(S.brandIg?.[p.id]?.status));
+  if (S.brand !== 'all' && S.programs.some(p => p.id === S.brand)) return S.brand;
+  return S.bgPick && S.programs.some(p => p.id === S.bgPick) ? S.bgPick : (conn[0] || S.programs[0])?.id; };
+S.bg = {};
+async function loadBrandGrowth(pid, force) {
+  if (!pid || (!force && S.bg[pid])) return;
+  S.bg[pid] = { loading: true };
+  const r = await sb.rpc('brand_growth', { p: pid });
+  S.bg[pid] = r.error ? { error: r.error.message } : (r.data || { connected: false });
+  if (S.tab === 'brand') { const y = scrollY; render(); scrollTo(0, y); }
+}
+const chg = (a, b) => (a == null || b == null || Number(b) === 0) ? null : (Number(a) - Number(b)) / Math.abs(Number(b)) * 100;
+const chip = (v, label, note) => { if (v == null || !isFinite(v)) return `<span class="dchip">${label} —</span>`;
+  const up = v >= 0; return `<span class="dchip ${up ? 'up' : 'down'}" title="${h(note || '')}">${label} ${up ? '▲' : '▼'} ${Math.abs(v) >= 100 ? Math.round(Math.abs(v)) : Math.abs(v).toFixed(1)}%</span>`; };
+const monthName = m => { try { return new Date(String(m).slice(0, 7) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'short', year: '2-digit' }); } catch { return m; } };
+const monthLong = m => { try { return new Date(String(m).slice(0, 7) + '-15T12:00:00').toLocaleDateString('en-US', { month: 'long', year: 'numeric' }); } catch { return m; } };
+
+// Months the brand has data for (trim empty months from the start so charts don't open on a flat line).
+function bgMonths(g) { const ms = g.months || []; const i = ms.findIndex(m => m.followers != null || m.views != null || m.posts > 0); return i < 0 ? ms.slice(-1) : ms.slice(i); }
+
+function lineChart(rows, key, label) {
+  const pts = rows.map((r, i) => [i, r[key]]).filter(p => p[1] != null);
+  if (pts.length < 2) return `<p class="meta">${kept('The follower line fills in as months are collected.')}</p>`;
+  const vals = pts.map(p => Number(p[1])), lo = Math.min(...vals), hi = Math.max(...vals), pad = Math.max(1, (hi - lo) * .12);
+  const W = 640, H = 200, L = 6, R = 6, T = 14, B = 22, n = rows.length - 1 || 1;
+  const x = i => L + i / n * (W - L - R), y = v => T + (1 - (v - (lo - pad)) / ((hi + pad) - (lo - pad))) * (H - T - B);
+  const seg = (est) => { const s = pts.filter(p => !!rows[p[0]].followers_estimated === est || (!est && p[0] === rows.length - 1));
+    return s.length > 1 ? `<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" ${est ? 'stroke-dasharray="5 5" opacity=".55"' : ''} points="${s.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>` : ''; };
+  const all = `<polyline fill="none" stroke="var(--ink)" stroke-width="2.5" stroke-dasharray="5 5" opacity=".45" points="${pts.map(p => x(p[0]).toFixed(1) + ',' + y(p[1]).toFixed(1)).join(' ')}"/>`;
+  const real = seg(false);
+  const last = pts[pts.length - 1];
+  const dots = pts.map(p => `<circle cx="${x(p[0]).toFixed(1)}" cy="${y(p[1]).toFixed(1)}" r="${p === last ? 4.5 : 2.5}" fill="var(--ink)" opacity="${rows[p[0]].followers_estimated ? .5 : 1}"><title>${monthLong(rows[p[0]].month)}: ${num(p[1])}${rows[p[0]].followers_estimated ? ' (estimated)' : ''}</title></circle>`).join('');
+  const labs = [0, Math.floor(n / 2), n].filter((v, i, a) => a.indexOf(v) === i).map(i => `<text x="${x(i).toFixed(1)}" y="${H - 4}" text-anchor="${i === 0 ? 'start' : i === n ? 'end' : 'middle'}" font-size="11" fill="var(--mute)">${monthName(rows[i].month)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${h(label)}" style="display:block;max-height:230px">${all}${real}${dots}${labs}</svg>`;
+}
+function monthBars(rows, key, fmtv, label, ly) {
+  if (!rows.some(r => Number(r[key] || 0) > 0)) return `<p class="meta">No ${h(label.toLowerCase())} yet.</p>`;
+  const max = Math.max(1, ...rows.map(r => Number(r[key] || 0))); const W = 640, H = 170, gap = 5, bw = Math.max(5, (W - gap * (rows.length - 1)) / rows.length);
+  const bars = rows.map((r, i) => { const v = Number(r[key] || 0), bh = Math.max(v > 0 ? 3 : 0, v / max * (H - 24)), xx = i * (bw + gap), cur = i === rows.length - 1;
+    return `<rect x="${xx.toFixed(1)}" y="${(H - 18 - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="3" fill="var(--ink)" opacity="${cur ? .45 : .85}"><title>${monthLong(r.month)}${cur ? ' (so far)' : ''}: ${fmtv(v)}</title></rect>`; }).join('');
+  const labs = [0, Math.floor((rows.length - 1) / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i).map(i => `<text x="${(i * (bw + gap) + bw / 2).toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="11" fill="var(--mute)">${monthName(rows[i].month)}</text>`).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${h(label)} by month" style="display:block;max-height:200px">${bars}${labs}</svg>`;
+}
+function hbars(obj, n = 6, total) {
+  const e = Object.entries(obj || {}).sort((a, b) => b[1] - a[1]).slice(0, n); if (!e.length) return `<p class="meta">Not available yet.</p>`;
+  const sum = total || Object.values(obj).reduce((a, b) => a + Number(b || 0), 0) || 1, max = e[0][1] || 1;
+  return `<div class="hb">${e.map(([k, v]) => `<div class="hbr"><span>${h(k === 'F' ? 'Women' : k === 'M' ? 'Men' : k === 'U' ? 'Not shared' : k)}</span><div class="track"><div class="fill" style="width:${(v / max * 100).toFixed(1)}%"></div></div><b>${Math.round(v / sum * 100)}%</b></div>`).join('')}</div>`;
+}
+// Meta reports online followers by Pacific hour; shown here in Eastern.
+function heatmap(grid) {
+  if (!grid) return `<p class="meta">${kept('Shows up once Meta shares when your followers are online (accounts with 100+ followers).')}</p>`;
+  const e = Array.from({ length: 7 }, () => Array(24).fill(0));
+  grid.forEach((row, d) => row.forEach((v, hr) => { const hh = hr + 3; e[(d + (hh >= 24 ? 1 : 0)) % 7][hh % 24] = v; }));
+  const max = Math.max(1, ...e.flat()); const cells = []; let best = [];
+  e.forEach((row, d) => row.forEach((v, hr) => best.push([v, d, hr])));
+  best = best.sort((a, b) => b[0] - a[0]).slice(0, 3);
+  const hl = hr => hr === 0 ? '12a' : hr < 12 ? hr + 'a' : hr === 12 ? '12p' : (hr - 12) + 'p';
+  const W = 24 * 22 + 40, H = 7 * 22 + 20;
+  e.forEach((row, d) => row.forEach((v, hr) => cells.push(`<rect x="${40 + hr * 22}" y="${d * 22}" width="20" height="20" rx="4" fill="var(--ink)" opacity="${(0.06 + v / max * .94).toFixed(2)}"><title>${BG_DAYS[d]} ${hl(hr)}: about ${num(v)} followers online</title></rect>`)));
+  const dl = BG_DAYS.map((d, i) => `<text x="0" y="${i * 22 + 14}" font-size="11" fill="var(--mute)">${d}</text>`).join('');
+  const hlab = [0, 6, 12, 18, 23].map(hr => `<text x="${40 + hr * 22 + 10}" y="${H - 4}" text-anchor="middle" font-size="11" fill="var(--mute)">${hl(hr)}</text>`).join('');
+  return `<div class="scroll"><svg viewBox="0 0 ${W} ${H}" width="100%" style="min-width:420px;display:block" role="img" aria-label="When followers are online">${dl}${cells.join('')}${hlab}</svg></div>
+    <p class="meta">Busiest (Eastern): ${best.map(b => `${BG_DAYS[b[1]]} ${hl(b[2])}`).join(', ')}</p>`;
+}
+const median = a => { const s = a.filter(v => v != null && isFinite(v)).sort((x, y) => x - y); if (!s.length) return null; const m = Math.floor(s.length / 2); return s.length % 2 ? s[m] : (s[m - 1] + s[m]) / 2; };
+function checkup(posts) {
+  const recent = (posts || []).slice(0, 12); if (!recent.length) return `<p class="meta">No posts yet.</p>`;
+  const mr = median(recent.map(p => p.reach)), me = median(recent.map(p => p.interactions)), ms = median(recent.map(p => (p.saves || 0) + (p.shares || 0)));
+  const tag = (v, m, word) => { if (v == null || !m) return ''; const x = v / m; return x >= 1.5 ? `<span class="pill ok">${x.toFixed(1)}× usual ${word}</span>` : x <= .6 ? `<span class="pill warn">${x.toFixed(1)}× usual ${word}</span>` : ''; };
+  return `<div class="scroll"><table><thead><tr><th>Post</th><th class="n">Reach</th><th class="n">Views</th><th class="n">Likes</th><th class="n">Comments</th><th class="n">Saves + shares</th><th>Check</th></tr></thead><tbody>${recent.map(p => `<tr>
+    <td><div class="who"><a href="${/^https:\/\//.test(p.permalink || '') ? h(p.permalink) : '#'}" target="_blank" rel="noopener">${h(TYPE[p.kind] || p.kind || 'Post')} · ${fmt(p.posted_at)}</a></div><div class="meta" style="max-width:38ch;white-space:nowrap;overflow:hidden;text-overflow:ellipsis">${h(p.caption || '')}</div></td>
+    <td class="n">${p.reach != null ? num(p.reach) : '—'}</td><td class="n">${p.views != null ? num(p.views) : '—'}</td><td class="n">${num(p.likes)}</td><td class="n">${num(p.comments)}</td><td class="n">${p.saves != null ? num((p.saves || 0) + (p.shares || 0)) : '—'}</td>
+    <td>${[tag(p.reach, mr, 'reach'), tag(p.interactions, me, 'engagement'), tag((p.saves || 0) + (p.shares || 0), ms, 'saves')].filter(Boolean)[0] || '<span class="meta">Typical</span>'}</td></tr>`).join('')}</tbody></table></div>
+    <p class="meta">${kept('Compared with the median of your last 12 posts. Reach, views, saves, and shares come in for posts from the last 60 days.')}</p>`;
+}
+function briefPanel(g, pid) {
+  const b = g.brief, busy = S.briefBusy === pid;
+  const btn = `<button class="b sm ${b ? 'ghost' : ''}" data-bg="brief" data-id="${pid}"${busy ? ' disabled' : ''}>${busy ? 'Writing…' : b ? 'Refresh' : 'Write summary'}</button>`;
+  if (!b) return `<section class="panel brief"><div class="row sp"><h3>AI summary</h3>${btn}</div><p class="meta">${S.briefErr?.[pid] ? h(S.briefErr[pid]) : kept('A plain-English read of this month: what grew, what to watch, and three things to do next.')}</p></section>`;
+  const li = a => (a || []).filter(Boolean).map(x => `<li>${h(x)}</li>`).join('');
+  return `<section class="panel brief"><div class="row sp"><div><span class="eyebrow">AI summary · ${fmt(b.created_at)}</span><h3 data-plain style="font:400 28px/1.15 'Instrument Serif',serif;margin:4px 0 8px">${h(b.headline || '')}</h3></div>${btn}</div>
+    <p>${h(b.summary || '')}</p>
+    <div class="grid3">${b.wins?.length ? `<div><b>Going well</b><ul>${li(b.wins)}</ul></div>` : ''}${b.watch?.length ? `<div><b>Watch</b><ul>${li(b.watch)}</ul></div>` : ''}${b.next?.length ? `<div><b>Do next</b><ul>${li(b.next)}</ul></div>` : ''}</div>
+    ${b.comments_mood ? `<p class="meta" style="margin:8px 0 0">${h(b.comments_mood)}</p>` : ''}${S.briefErr?.[pid] ? `<p class="meta">${h(S.briefErr[pid])}</p>` : ''}</section>`;
+}
+function searchPanel(pid) {
+  const s = S.bgSearch; if (!s || s.pid !== pid || !s.q) return '';
+  if (s.loading) return `<section class="panel mt"><p class="meta">Searching…</p></section>`;
+  const r = s.res || {}, n = ['posts', 'comments', 'reps', 'rep_posts'].reduce((a, k) => a + (r[k]?.length || 0), 0);
+  const link = (u, t) => /^https:\/\//.test(u || '') ? `<a href="${h(u)}" target="_blank" rel="noopener">${t}</a>` : t;
+  return `<section class="panel mt"><div class="row sp"><h3>${n} result${n === 1 ? '' : 's'} for <em>“${h(s.q)}”</em></h3><button class="b sm ghost" data-bg="clearSearch">Clear</button></div>
+    ${r.posts?.length ? `<b class="sub2">Your posts</b><ul class="list">${r.posts.map(p => `<li><div><div class="who">${link(p.permalink, h(TYPE[p.kind] || 'Post') + ' · ' + fmt(p.posted_at))}</div><div class="meta">${h(p.caption || '')}</div></div><span class="meta">${num(p.likes)} likes${p.reach != null ? ' · ' + num(p.reach) + ' reached' : ''}</span></li>`).join('')}</ul>` : ''}
+    ${r.comments?.length ? `<b class="sub2">Comments</b><ul class="list">${r.comments.map(c => `<li><div><div class="who">@${h(c.username || '')}</div><div class="meta">${h(c.text || '')}</div></div><span class="meta">${link(c.permalink, fmt(c.created_at))}</span></li>`).join('')}</ul>` : ''}
+    ${r.reps?.length ? `<b class="sub2">Reps</b><ul class="list">${r.reps.map(x => `<li><div class="who">${h(x.first_name)} ${h(x.last_initial || '')}</div><span class="meta">${h(x.handle || '')} · ${h(x.status)}</span></li>`).join('')}</ul>` : ''}
+    ${r.rep_posts?.length ? `<b class="sub2">Rep posts</b><ul class="list">${r.rep_posts.map(p => `<li><div><div class="who">${link(p.permalink, h(p.first_name || 'Rep') + ' · ' + fmt(p.posted_at))}</div><div class="meta">${h(p.caption || '')}</div></div><span class="meta">${num(p.reach)} reached</span></li>`).join('')}</ul>` : ''}
+    ${n ? '' : `<p class="meta">Nothing matched. Try a product name, a hashtag, or a rep's handle.</p>`}</section>`;
+}
+function vBrand() {
+  const pid = bgPid(), p = S.programs.find(x => x.id === pid);
+  const pick = S.brand === 'all' && S.programs.length > 1 ? `<div class="chips" role="group" aria-label="Brand">${S.programs.map(x => `<button class="chip" data-bg="pick" data-id="${x.id}" aria-pressed="${x.id === pid}">${h(x.name)}</button>`).join('')}</div>` : '';
+  const head = (g) => `<div class="row sp"><div><span class="eyebrow">${g?.username ? '@' + h(g.username) : h(p?.name || '')}</span><h2>${h(p?.name || 'Brand')} <em>growth</em></h2>
+    <p class="lead">${kept('Your Instagram on one page: growth month over month and year over year, audience, best times, posts, comments, and what your reps add. Refreshes every 6 hours.')}</p></div>
+    <div class="row">${pick}</div></div>
+    <form id="bgSearch" class="search" role="search"><input id="bgq" type="search" placeholder="Search posts, comments, reps, and rep posts" value="${h(S.bgSearch?.pid === pid ? S.bgSearch.q : '')}" autocomplete="off"><button class="b">Search</button></form>`;
+  const g = S.bg[pid];
+  if (!g) { loadBrandGrowth(pid); return head() + `<p class="lead">Loading…</p>`; }
+  if (g.loading) return head() + `<p class="lead">Loading…</p>`;
+  if (g.error) return head() + `<div class="empty"><p>${h(g.error)}</p><button class="b ghost" data-bg="reload">Try again</button></div>`;
+  if (!g.connected) return head(g) + `<div class="empty"><h2>Connect <em>Instagram</em></h2><p>${kept(`Connect ${p?.name || 'your brand'}'s Instagram once in Settings and this page fills in with up to two years of history.`)}</p><button class="b" data-tab="settings">Go to Settings</button></div>`;
+
+  const ms = bgMonths(g), all = g.months || [], cur = all[all.length - 1] || {}, prev = all[all.length - 2] || {}, ly = all[all.length - 13] || {};
+  const day = new Date().getDate(), dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
+  // This month is compared on pace (projected to a full month), and only from day 7, when the pace means something.
+  const early = day < 7, pace = v => v == null || early ? null : v / day * dim;
+  const er = m => m.followers ? (m.interactions || 0) / m.followers * 100 : null;
+  const k = (v, l, chips, note) => `<div class="kpi"><b>${v}</b><span>${l}</span>${chips ? `<div class="dchips">${chips}</div>` : ''}${note ? `<small class="meta">${note}</small>` : ''}</div>`;
+  const fol = g.followers, folPrev = prev.followers, folLy = ly.followers;
+  const kpis = `<div class="kpis">
+    ${k(num(fol), 'followers', chip(chg(fol, folPrev), 'MoM', 'vs end of last month') + chip(chg(fol, folLy), 'YoY', 'vs this month last year' + (ly.followers_estimated ? ' (estimated)' : '')), cur.net_followers != null ? `${cur.net_followers >= 0 ? '+' : ''}${num(cur.net_followers)} this month` : '')}
+    ${k(short(cur.views), 'views this month', chip(chg(pace(cur.views), prev.views), 'MoM', 'on pace vs last month') + chip(chg(pace(cur.views), ly.views), 'YoY', 'on pace vs same month last year'), 'so far · ' + monthName(prev.month) + ': ' + short(prev.views))}
+    ${k(short(cur.reach), 'accounts reached', chip(chg(pace(cur.reach), prev.reach), 'MoM') + chip(chg(pace(cur.reach), ly.reach), 'YoY'), 'so far · ' + monthName(prev.month) + ': ' + short(prev.reach))}
+    ${k(short(cur.interactions), 'interactions', chip(chg(pace(cur.interactions), prev.interactions), 'MoM') + chip(chg(pace(cur.interactions), ly.interactions), 'YoY'), monthName(prev.month) + ': ' + short(prev.interactions))}
+    ${k(er(prev) != null ? er(prev).toFixed(2) + '%' : '—', 'engagement rate, ' + monthName(prev.month), chip(chg(er(prev), er(all[all.length - 3] || {})), 'MoM') + chip(chg(er(prev), er(all[all.length - 14] || {})), 'YoY'), 'interactions ÷ followers')}
+    ${k(num(cur.posts), 'posts this month', chip(chg(pace(cur.posts), prev.posts), 'MoM') + chip(chg(pace(cur.posts), ly.posts), 'YoY'), monthName(prev.month) + ': ' + num(prev.posts) + (ly.posts != null ? ' · ' + monthName(ly.month) + ': ' + num(ly.posts) : ''))}
+  </div>${early ? `<p class="meta" style="margin:-10px 0 18px">${kept('Month-over-month changes for this month show from the 7th, once there\'s enough of the month to compare fairly.')}</p>` : ''}<div style="display:none">
+  </div>`;
+  const table = `<div class="scroll"><table><thead><tr><th>Month</th><th class="n">Followers</th><th class="n">Net</th><th class="n">Reach</th><th class="n">Views</th><th class="n">Views MoM</th><th class="n">Interactions</th><th class="n">Eng. rate</th><th class="n">Posts</th><th class="n">Rep posts</th><th class="n">Rep reach</th></tr></thead><tbody>
+    ${[...ms].reverse().map((m, i, arr) => { const pm = arr[i + 1]; const v = i === 0 ? pace(m.views) : m.views; const d = pm ? chg(v, pm.views) : null;
+      return `<tr><td>${monthLong(m.month)}${i === 0 ? ' <span class="meta">so far</span>' : ''}</td><td class="n">${m.followers != null ? num(m.followers) + (m.followers_estimated ? '<span class="meta">*</span>' : '') : '—'}</td>
+      <td class="n">${m.net_followers != null ? (m.net_followers > 0 ? '+' : '') + num(m.net_followers) : '—'}</td><td class="n">${m.reach != null ? num(m.reach) : '—'}</td><td class="n">${m.views != null ? num(m.views) : '—'}</td>
+      <td class="n">${d == null ? '—' : `<span class="${d >= 0 ? 'upt' : 'downt'}">${d >= 0 ? '+' : ''}${d.toFixed(0)}%</span>`}</td><td class="n">${num(m.interactions)}</td><td class="n">${er(m) != null ? er(m).toFixed(2) + '%' : '—'}</td>
+      <td class="n">${num(m.posts)}</td><td class="n">${num(m.rep_posts)}</td><td class="n">${num(m.rep_reach)}</td></tr>`; }).join('')}</tbody></table></div>
+    <p class="meta">${kept('* Estimated: worked back from Meta\'s monthly follows and unfollows. Real counts are saved daily from the day you connected. This month\'s change compares its pace with full months.')}${g.backfill_done ? '' : ' ' + kept('Older months are still loading from Meta, a few at a time.')}</p>`;
+  const aud = g.audience || {};
+  const comments = (g.comments || []).slice(0, 12);
+  const repShare = cur.reach ? (cur.rep_reach || 0) / ((cur.reach || 0) + (cur.rep_reach || 0)) * 100 : null;
+  const top = g.top_posts || [];
+  return head(g) + searchPanel(pid) + `<div class="mt">${briefPanel(g, pid)}</div>
+  <h3 class="mt">This month, <em>compared</em></h3>${kpis}
+  <div class="grid2">
+    <section class="panel"><div class="row sp"><h3>Your <em>followers</em></h3><span class="meta">dashed = estimated</span></div>${lineChart(ms, 'followers', 'Followers by month')}</section>
+    <section class="panel"><h3>Views by month</h3>${monthBars(ms, 'views', v => num(v) + ' views', 'Views')}</section>
+  </div>
+  <div class="grid2 mt">
+    <section class="panel"><h3>Reach by month</h3>${monthBars(ms, 'reach', v => num(v) + ' reached', 'Reach')}</section>
+    <section class="panel"><h3>Posts by month</h3>${monthBars(ms, 'posts', v => num(v) + ' posts', 'Posts')}</section>
+  </div>
+  <section class="panel mt"><div class="row sp"><h3>Month by month</h3><button class="b sm ghost" data-bg="csv">Download CSV</button></div>${table}</section>
+  <div class="grid2 mt">
+    <section class="panel"><h3>When they're <em>online</em></h3>${heatmap(g.online_followers)}</section>
+    <section class="panel"><h3>Who follows <em>you</em></h3><div class="grid2" style="gap:18px"><div><b class="sub2">Age</b>${hbars(aud.age, 7)}</div><div><b class="sub2">Gender</b>${hbars(aud.gender, 3)}</div><div><b class="sub2">Countries</b>${hbars(aud.country, 5)}</div><div><b class="sub2">Cities</b>${hbars(aud.city, 5)}</div></div></section>
+  </div>
+  <section class="panel mt"><h3>Post checkup</h3>${checkup(g.recent_posts)}</section>
+  <section class="panel mt"><div class="row sp"><h3>Top <em>posts</em></h3><span class="meta">last 90 days</span></div>${top.length ? `<div class="tpls" style="grid-template-columns:repeat(auto-fill,minmax(170px,1fr))">${top.map(p => `<a class="tpl" style="gap:6px" href="${/^https:\/\//.test(p.permalink || '') ? h(p.permalink) : '#'}" target="_blank" rel="noopener">
+      ${p.thumbnail_url && /^https:\/\//.test(p.thumbnail_url) ? `<img src="${h(p.thumbnail_url)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:var(--card2)">` : ''}
+      <b>${p.reach != null ? num(p.reach) + ' reached' : num(p.likes) + ' likes'}</b><span>${fmt(p.posted_at)} · ${num(p.likes)} likes · ${num(p.comments)} comments${p.saves != null ? ' · ' + num(p.saves) + ' saves' : ''}</span></a>`).join('')}</div>` : `<p class="meta">No posts in the last 90 days.</p>`}</section>
+  <div class="grid2 mt">
+    <section class="panel"><h3>Recent comments</h3>${comments.length ? `<ul class="list">${comments.map(c => `<li><div><div class="who">@${h(c.username || '')}</div><div class="meta">${h(c.text || '')}</div></div><span class="meta">${fmt(c.created_at)}</span></li>`).join('')}</ul>` : `<p class="meta">${kept('Comments on your recent posts show up here after the next sync.')}</p>`}</section>
+    <section class="panel"><h3>What your reps <em>add</em></h3><div class="kpis" style="margin:0">${k(num(cur.rep_posts), 'rep posts this month', chip(chg(pace(cur.rep_posts), prev.rep_posts), 'MoM'))}${k(short(cur.rep_reach), 'reached by reps', '', repShare != null ? repShare.toFixed(0) + '% of your combined reach' : '')}</div>
+      <p class="meta">${kept('Rep reach counts posts that tag you, found through your account or theirs. See every rep on the Insights tab.')}</p></section>
+  </div>
+  <p class="meta mt">${kept(`Last synced ${g.last_synced_at ? new Date(g.last_synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'}. Numbers come from Meta's Instagram insights for @${g.username || ''}.`)}</p>`;
+}
+function bgCsv(pid) {
+  const g = S.bg[pid]; if (!g?.months) return;
+  const cols = ['month', 'followers', 'followers_estimated', 'net_followers', 'follows', 'unfollows', 'reach', 'views', 'accounts_engaged', 'interactions', 'likes', 'comments', 'saves', 'shares', 'link_taps', 'posts', 'reels', 'rep_posts', 'rep_reach', 'rep_views'];
+  const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = [cols.join(','), ...bgMonths(g).map(m => cols.map(c => esc(m[c])).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `${(g.username || 'brand')}-instagram-by-month.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+async function bgBrief(pid) {
+  S.briefBusy = pid; S.briefErr = { ...(S.briefErr || {}), [pid]: null }; const rer = () => { const y = scrollY; render(); scrollTo(0, y); }; rer();
+  try {
+    const r = await sb.functions.invoke('brand-brief', { body: { program_id: pid, refresh: !!S.bg[pid]?.brief } });
+    let body = r.data; if (r.error) { try { body = await r.error.context.json(); } catch { body = { error: r.error.message }; } }
+    if (body?.error) throw new Error(body.error);
+    S.bg[pid] = { ...S.bg[pid], brief: body.brief };
+  } catch (e) { S.briefErr[pid] = /ANTHROPIC_API_KEY/.test(e.message) ? 'AI summaries turn on once the Anthropic API key is added in Supabase (Edge Functions, then Secrets, named ANTHROPIC_API_KEY).' : (e.message || 'Couldn\'t write the summary. Try again.'); }
+  S.briefBusy = null; rer();
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-bg]'); if (!t) return;
+  const a = t.dataset.bg, id = t.dataset.id, pid = bgPid(), rer = () => { const y = scrollY; render(); scrollTo(0, y); };
+  if (a === 'pick') { S.bgPick = id; return rer(); }
+  if (a === 'reload') { S.bg[pid] = null; return rer(); }
+  if (a === 'csv') return bgCsv(pid);
+  if (a === 'brief') return bgBrief(id);
+  if (a === 'clearSearch') { S.bgSearch = null; return rer(); }
+  if (a === 'keyNew') return (async () => { const acc = t.dataset.acc; const r = await sb.rpc('connector_key_create', { acc, lbl: 'Claude' }); if (r.error) return toast("Couldn't make a key: " + r.error.message);
+    S.newKey = { acc, url: URL_ + '/functions/v1/collabist-mcp?key=' + r.data }; await loadKeys(); rer(); })();
+  if (a === 'keyCopy') { const u = S.newKey?.url; if (u) navigator.clipboard?.writeText(u).then(() => toast('Connector link copied'), () => toast('Select the link and copy it')); return; }
+  if (a === 'keyDone') { S.newKey = null; return rer(); }
+  if (a === 'keyRevoke') { if (t.dataset.sure !== '1') { t.dataset.sure = '1'; t.textContent = 'Turn off for good?'; return; }
+    return (async () => { const r = await sb.rpc('connector_key_revoke', { id_: id }); if (r.error) return toast(r.error.message); toast('Connector turned off'); await loadKeys(); rer(); })(); }
+});
+document.addEventListener('submit', async e => {
+  if (e.target.id !== 'bgSearch') return; e.preventDefault();
+  const pid = bgPid(), q = $('#bgq').value.trim(); if (q.length < 2) { S.bgSearch = null; return render(); }
+  S.bgSearch = { pid, q, loading: true }; render();
+  const r = await sb.rpc('brand_search', { p: pid, q });
+  S.bgSearch = { pid, q, res: r.error ? {} : r.data }; if (r.error) toast(r.error.message);
+  const y = scrollY; render(); scrollTo(0, y);
+});
+
+/* ---------- Claude connector (Settings) ---------- */
+async function loadKeys() { const r = await sb.from('connector_keys').select('id,account_id,label,key_hint,created_at,last_used_at,revoked_at').order('created_at', { ascending: false }); S.keys = r.data || []; }
+function connectorSettings() {
+  if (!S.keys) { loadKeys().then(() => { if (S.tab === 'settings') { const y = scrollY; render(); scrollTo(0, y); } }); }
+  const accs = [...new Set(S.programs.map(p => p.account_id))];
+  return `<section class="panel mt"><h3>Claude connector</h3>
+    <p class="meta">${kept('Ask Claude about your brands from any chat: "How did Fur Elise grow vs last December?", "Which posts got the most saves this fall?", "Which reps posted this month?" Claude can read your numbers here but can\'t change anything.')}</p>
+    ${accs.map(acc => { const names = S.programs.filter(p => p.account_id === acc).map(p => p.name).join(', '); const keys = (S.keys || []).filter(k => k.account_id === acc && !k.revoked_at);
+      return `<div class="mt"><b>${h(names)}</b>
+      ${S.newKey?.acc === acc ? `<div class="newkey"><p class="meta" style="margin:0 0 6px">${kept('Your connector link. It\'s shown once, so copy it now. Anyone with this link can read these brands\' numbers.')}</p>
+        <code>${h(S.newKey.url)}</code><div class="row mt"><button class="b sm" data-bg="keyCopy">Copy link</button><button class="b sm ghost" data-bg="keyDone">Done</button></div>
+        <ol class="meta steps"><li>In Claude, open Settings, then Connectors.</li><li>Choose Add custom connector, name it The Collabist, and paste the link.</li><li>In a chat, turn on The Collabist from the tools menu and ask away.</li></ol></div>` : ''}
+      ${keys.length ? `<ul class="list">${keys.map(k => `<li><div><div class="who">${h(k.label)} · ends in ${h(k.key_hint)}</div><div class="meta">Made ${fmt(k.created_at)}${k.last_used_at ? ' · last used ' + fmt(k.last_used_at) : ' · not used yet'}</div></div><button class="b sm ghost" data-bg="keyRevoke" data-id="${k.id}">Turn off</button></li>`).join('')}</ul>` : ''}
+      <button class="b sm ${keys.length ? 'ghost' : ''} mt" data-bg="keyNew" data-acc="${acc}">${keys.length ? 'Make another link' : 'Make a connector link'}</button></div>`; }).join('')}
+  </section>`;
+}
+
+
+/* ---------- first-run tour for brand owners (replay from the Tour button) ---------- */
+const BTOUR = [
+  { tab: 'brand', t: ['Your brand on ', 'one page'], d: 'Followers, views, and reach month over month and year over year, who follows you, the best times to post, and an AI summary. It fills in once Instagram is connected in Settings.' },
+  { tab: 'today', t: ['Start each day on ', 'Today'], d: 'Posts waiting for approval, new applications, and store credit ready to send. Points, tiers, and reminders run on their own.' },
+  { tab: 'challenges', t: ['Tell reps what to ', 'post'], d: 'Post a challenge with points and a due date. Reps see it in the app, and posts that tag you are found and counted automatically.' },
+  { tab: 'insights', t: ['See what reps ', 'bring in'], d: 'Reach, views, sales from rep codes, and the return on your rewards, rep by rep.' },
+  { tab: 'settings', t: ['Set it up ', 'once'], d: 'Connect Instagram and Shopify, set rewards and tiers, and make a Claude connector link so you can ask Claude about your numbers from any chat.' },
+];
+function renderTour() {
+  let box = $('#tourBox'); if (!box) { box = document.createElement('div'); box.id = 'tourBox'; document.body.appendChild(box); }
+  if (S.tour == null) { box.innerHTML = ''; return; }
+  const i = S.tour, st = BTOUR[i], last = i === BTOUR.length - 1;
+  box.innerHTML = `<div class="tour" role="dialog" aria-label="Dashboard tour"><span class="eyebrow">${i + 1} of ${BTOUR.length}</span>
+    <h2>${h(st.t[0])}<em>${h(st.t[1])}</em></h2><p>${h(kept(st.d))}</p>
+    <div class="row sp"><button class="b sm ghost" data-tour="skip">${last ? 'Close' : 'Skip tour'}</button>
+    <div class="row">${i > 0 ? '<button class="b sm ghost" data-tour="back">Back</button>' : ''}<button class="b sm" data-tour="next">${last ? 'Done' : 'Next'}</button></div></div></div>`;
+}
+function tourGo(i) {
+  if (i == null || i >= BTOUR.length) { S.tour = null; try { localStorage.setItem('collabist-brand-tour', '1'); } catch {} renderTour(); return; }
+  S.tour = i; S.tab = BTOUR[i].tab; try { localStorage.setItem('collabist-web-tab', S.tab); } catch {} render(); scrollTo(0, 0);
+}
+document.addEventListener('click', e => {
+  const t = e.target.closest('[data-tour]'); if (!t) return;
+  const a = t.dataset.tour;
+  if (a === 'start') return tourGo(0);
+  if (a === 'next') return tourGo(S.tour + 1);
+  if (a === 'back') return tourGo(Math.max(0, S.tour - 1));
+  if (a === 'skip') return tourGo(null);
+});
 
 /* ---------- actions ---------- */
 async function act(fn, ok) { try { const r = await fn(); if (r && r.error) throw r.error; ok && toast(ok); await load(); render(); } catch (e) { toast("Couldn't save: " + (e.message || 'try again')); } }
