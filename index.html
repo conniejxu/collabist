@@ -106,13 +106,13 @@ const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.pr
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a 6&#8209;digit&nbsp;code.</p>
+  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a sign&#8209;in&nbsp;code.</p>
   <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
-  <form id="f2" class="mt" hidden><label>6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="b">Sign in</button></form>
+  <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Sign in</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p></div>`;
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-    $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) $('#f2').hidden = false; };
+    $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
   $('#f2').onsubmit = async e => { e.preventDefault();
     const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
     if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
@@ -153,6 +153,9 @@ async function load() {
     sb.from('rep_tracking').select('rep_id,program_id,visible,reason,followers,checked_at').in('program_id', ids)
   ]);
   S.brandIg = Object.fromEntries((bi.data || []).map(b => [b.program_id, b]));
+  const rwAll = await Promise.all(ids.map(async id => { const x = await sb.rpc('program_rewards', { p: id }); return [id, x.error ? null : x.data]; }));
+  S.rw = Object.fromEntries(rwAll);
+  S.payouts = (await sb.from('payouts').select('id,program_id,rep_id,month,points,amount,status,detail').in('program_id', ids).eq('status', 'ready').order('month')).data || [];
   S.track = Object.fromEntries((rt.data || []).map(t => [t.rep_id + '|' + t.program_id, t]));
   S.ownerName = (await sb.rpc('my_owner_name')).data || null;
   if (S.programs.some(p => /^elise galleria/i.test(p.name))) { const v = await sb.rpc('eg_vendor_list'); S.vendors = v.error ? null : (v.data || []); } else S.vendors = null;
@@ -209,6 +212,7 @@ function vToday() {
   <div class="grid2"><section class="panel"><h3>Waiting for your approval</h3>${pend.length ? `<ul class="list">${pend.slice(0, 30).map(subRow).join('')}</ul>` : `<p class="meta">${kept('Nothing to approve. Posts reps submit in the app land here.')}</p>`}</section>
   <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
   ${newApps.length ? `<h3 class="mt">New applications</h3><p class="meta">${newApps.length} waiting. <button class="b sm ghost" data-tab="applications">Review</button></p>` : ''}</section></div>
+  ${creditPanel()}
   <section class="panel mt"><div class="row sp"><h3>Season standings</h3><button class="b sm ghost" data-tab="board">Full leaderboard</button></div>${bars(5)}</section>`;
 }
 function vChallenges() {
@@ -230,6 +234,21 @@ function challengeForm() {
   <label>Who can join<select id="c_tier"><option value="">Everyone</option>${tiersFor(S.programs[0]?.id).slice(1).map(t => `<option>${h(t.name)}</option>`).join('')}</select></label></div>
   <button class="b">Post challenge</button></form>`;
 }
+/* ---------- rewards: this month's credit, the budget, and credit to confirm ---------- */
+function creditPanel() {
+  const progs = S.programs.filter(p => inBrand(p.id) && S.rw?.[p.id]);
+  if (!progs.length) return '';
+  const total = progs.reduce((a, p) => a + Number(S.rw[p.id].month_credit || 0), 0);
+  const budget = progs.reduce((a, p) => a + Number(S.rw[p.id].budget || 0), 0);
+  const ready = (S.payouts || []).filter(x => inBrand(x.program_id));
+  const pct = budget ? Math.min(100, Math.round(total / budget * 100)) : 0;
+  return `<section class="panel mt"><div class="row sp"><h3>Store credit this month</h3><span class="meta">${money(total)} of your ${money(budget)} budget</span></div>
+    <div class="track" style="height:8px;border-radius:99px;background:var(--card2);overflow:hidden"><div style="height:100%;width:${pct}%;background:${total > budget ? 'var(--warn)' : 'var(--ink)'}"></div></div>
+    <p class="meta">${kept('Projected from approved points so far, after the one-post unlock, the stories cap, and tier multipliers. Credit is worked out on the 1st.')}</p>
+    ${ready.length ? `<h3 class="mt">Ready to send</h3><ul class="list">${ready.map(x => `<li><div><div class="who">${h(repName(x.rep_id))} <span class="meta">· ${h(progName(x.program_id))} · ${h(x.month.slice(0, 7))}</span></div><div class="meta">${num(x.points)} points${x.detail?.tier ? ' · ' + h(x.detail.tier) + (x.detail.multiplier > 1 ? ' ' + x.detail.multiplier + '×' : '') : ''}</div></div>
+      <div class="row"><b>${money(x.amount)}</b><button class="b sm" data-act="creditSent" data-id="${x.id}">Mark sent</button></div></li>`).join('')}</ul>` : ''}</section>`;
+}
+const rwRep = (pid, rep) => (S.rw?.[pid]?.reps || []).find(x => x.rep_id === rep);
 function vReps() {
   const mem = S.members.filter(m => inBrand(m.program_id));
   const ids = [...new Set(mem.map(m => m.rep_id))];
@@ -237,7 +256,7 @@ function vReps() {
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}${importPanel()}`;
+    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${(() => { const x = rwRep(pid, id); if (!x) return `<span class="pill">${h(tierOf(pid, pts).name)}</span>`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -489,12 +508,25 @@ function vSettings() {
     <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
+    ${rewardsSettings(p)}
     ${igSettings(p)}
     <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically. Shopify will ask you to approve it.')}</p>`}
     <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Store address<input name="dom" id="dom_${p.id}" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
     <button type="button" class="b ${st.shop_domain ? 'ghost' : ''}" data-act="shopConnect" data-id="${p.id}">${st.shop_domain ? 'Reconnect' : 'Connect Shopify'}</button></div>
     <p class="meta">${kept('Find the address in Shopify under Settings, then Domains. It ends in .myshopify.com.')}</p>
     <button class="b">Save</button></form></section>`; }).join('')}</div>`;
+}
+function rewardsSettings(p) {
+  const st = p.settings || {}, tiers = st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}];
+  const t1 = tiers[1] || {}, t2 = tiers[2] || {};
+  return `<h3 class="mt">Rewards</h3><p class="meta">${kept('10 points = $1 of store credit. A Reel or carousel is 100 points. Tier points are for a 3-month season and scale with its length.')}</p>
+    <div class="f2"><label>${h(t1.name || 'Insider')} at (points)<input name="rw_t1" type="number" min="1" value="${h(t1.min ?? 1000)}"></label>
+    <label>${h(t1.name || 'Insider')} credit multiplier<input name="rw_m1" type="number" step="0.05" min="1" value="${h(t1.multiplier ?? 1.25)}"></label>
+    <label>${h(t2.name || 'Icon')} at (points)<input name="rw_t2" type="number" min="1" value="${h(t2.min ?? 1600)}"></label>
+    <label>${h(t2.name || 'Icon')} credit multiplier<input name="rw_m2" type="number" step="0.05" min="1" value="${h(t2.multiplier ?? 1.5)}"></label>
+    <label>Monthly cap on stories, shares, comments (points)<input name="rw_low" type="number" min="0" value="${h(st.low_effort_cap ?? 150)}"></label>
+    <label>Budget alert ($ a month)<input name="rw_budget" type="number" min="0" value="${h(st.budget_alert_dollars ?? 400)}"></label></div>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rw_unlock" type="checkbox" style="width:auto" ${st.unlock_requires_post !== false ? 'checked' : ''}> ${kept('Credit unlocks only after one post that month')}</label>`;
 }
 /* ---------- brand Instagram: connect once, every rep's tagged posts are found ---------- */
 const IG_FIX = {
@@ -776,6 +808,7 @@ document.addEventListener('click', e => {
   if (a === 'giftClose' || a === 'giftOpen') return act(() => sb.from('gift_offers').update({ status: a === 'giftClose' ? 'closed' : 'open' }).eq('id', id), a === 'giftClose' ? 'Gift closed' : 'Gift reopened');
   if (a === 'partnerLink') { const pa = S.partners.find(p => p.id === id); if (!pa) return; const link = partnerLink(pa);
     return navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to ' + pa.name + '.'), () => prompt('Copy this link', link)); }
+  if (a === 'creditSent') return act(() => sb.from('payouts').update({ status: 'paid' }).eq('id', id), 'Marked sent');
   if (a === 'igConnect') { t.disabled = true; t.textContent = 'Opening Facebook…';
     return (async () => { const { data: { session } } = await sb.auth.getSession();
       const r = await fetch(URL_ + '/functions/v1/instagram-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || ''), apikey: KEY }, body: JSON.stringify({ program_id: t.dataset.id }) }).catch(() => null);
@@ -858,7 +891,11 @@ document.addEventListener('submit', e => {
     return act(() => sb.from('gift_offers').insert({ program_id: pa.program_id, partner_id: pa.id, title: f.ti.value.trim(), details: f.de.value.trim() || null, spots: Math.max(1, +f.sp.value || 3), closes_on: f.cl.value || null }), 'Gift posted. Reps can raise a hand now.'); }
   if (e.target.dataset.form === 'settings') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id), st = p.settings || {};
     const web = f.web.value.trim().replace(/\/$/, ''); if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
-    const next = { ...st, contact_name: f.cn.value.trim() || null,
+    const tv = (st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}]).map(x => ({ ...x }));
+    if (f.rw_t1 && tv[1]) { tv[1].min = +f.rw_t1.value || tv[1].min; tv[1].multiplier = +f.rw_m1.value || 1; }
+    if (f.rw_t2 && tv[2]) { tv[2].min = +f.rw_t2.value || tv[2].min; tv[2].multiplier = +f.rw_m2.value || 1; }
+    const rwNext = f.rw_low ? { tiers_v2: tv, tiers: tv.map(x => ({ name: x.name, min: x.min })), low_effort_cap: +f.rw_low.value, budget_alert_dollars: +f.rw_budget.value, unlock_requires_post: f.rw_unlock.checked } : {};
+    const next = { ...st, ...rwNext, contact_name: f.cn.value.trim() || null,
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
       storefront_url: web || null };

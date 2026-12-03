@@ -82,13 +82,13 @@ let user = null, form = null, brand = '', rep = null, answers = {};
 
 function signIn(msg) {
   const email = (() => { try { return localStorage.getItem('collabist-apply-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<section class="panel"><h2>Apply to <em>rep</em></h2><p class="lead">${kept('First, confirm your email. We\'ll send you a 6-digit code. No password needed.')}</p>
+  $('#view').innerHTML = `<section class="panel"><h2>Apply to <em>rep</em></h2><p class="lead">${kept('First, confirm your email. We\'ll send you a sign-in code. No password needed.')}</p>
   <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
-  <form id="f2" class="mt" hidden><label>6-digit code<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6"></label><button class="b">Continue</button></form>
+  <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Continue</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p></section>`;
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-apply-email', em); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.href, shouldCreateUser: true } });
-    $('#msg').textContent = error ? error.message : kept('Check your email and type the code here.'); if (!error) $('#f2').hidden = false; };
+    $('#msg').textContent = error ? error.message : kept('Check your email and type the code here.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
   $('#f2').onsubmit = async e => { e.preventDefault();
     const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
     if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
