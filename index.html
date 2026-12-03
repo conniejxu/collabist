@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>The Collabist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -63,7 +64,7 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
-    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="0 0 40 40" width="30" height="30"><circle cx="15.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/><circle cx="24.5" cy="20" r="8.5" fill="none" stroke="currentColor" stroke-width="2.4"/></svg></div>
+    <div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="12 12 76 76" width="30" height="30" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg></div>
       <div><h1>The <em>Collabist</em></h1><p class="sub" id="acct">Brand dashboard</p></div></div>
     <div class="row" id="topRight"></div>
   </div>
@@ -86,9 +87,9 @@ const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['challenges','Challenges'],['reps','Reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
+const TABS = [['today','Today'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
 
-const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[] };
+const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -129,16 +130,26 @@ async function load() {
   if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>This email isn't an owner of any brand on the Collabist.</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
   if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
   const ids = S.programs.map(p => p.id);
-  const [mem, subs, pts, ch, apps, seas, forms] = await Promise.all([
+  const [mem, subs, pts, ch, apps, seas, forms, invs] = await Promise.all([
     sb.from('memberships').select('rep_id,program_id,status,joined_on,discount_code,referral_link,code_status,requested_code,link_slug').in('program_id', ids),
     sb.from('submissions').select('id,rep_id,program_id,type,link,points,status,source,posted_on,created_at,challenge_id').in('program_id', ids).order('created_at', { ascending: false }).limit(1000),
     sb.from('rep_points').select('rep_id,program_id,points,posts').in('program_id', ids),
     sb.from('challenges').select('*').in('program_id', ids).order('due_on', { ascending: true, nullsFirst: false }),
     sb.from('applications').select('*').in('program_id', ids).order('created_at', { ascending: false }),
     sb.from('seasons').select('*').in('program_id', ids).order('starts_on', { ascending: false }),
-    sb.from('application_forms').select('*').in('program_id', ids).order('created_at')
+    sb.from('application_forms').select('*').in('program_id', ids).order('created_at'),
+    sb.from('rep_invites').select('*').in('program_id', ids).order('first_name')
   ]);
   for (const r of [mem, subs, pts, ch, apps, seas, forms]) if (r.error) throw r.error;
+  S.invites = invs.data || [];
+  const [pa, of] = await Promise.all([
+    sb.from('partners').select('*').in('program_id', ids).order('name'),
+    sb.from('gift_offers').select('*').in('program_id', ids).order('created_at', { ascending: false })
+  ]);
+  S.partners = pa.data || []; S.offers = of.data || [];
+  S.ownerName = (await sb.rpc('my_owner_name')).data || null;
+  if (S.programs.some(p => /^elise galleria/i.test(p.name))) { const v = await sb.rpc('eg_vendor_list'); S.vendors = v.error ? null : (v.data || []); } else S.vendors = null;
+  S.matches = S.offers.length ? ((await sb.from('gift_matches').select('*').in('offer_id', S.offers.map(o => o.id)).order('updated_at')).data || []) : [];
   S.forms = forms.data || [];
   S.members = mem.data; S.subs = subs.data; S.points = pts.data; S.challenges = ch.data; S.apps = apps.data; S.seasons = seas.data;
   const repIds = [...new Set(S.members.map(m => m.rep_id))];
@@ -165,7 +176,11 @@ function renderChrome() {
   const season = S.seasons.find(s => inBrand(s.program_id));
   $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
 }
-function render() { renderChrome(); $('#view').innerHTML = ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings }[S.tab] || vToday)(); }
+function nameAsk() {
+  if (S.ownerName || S.nameSkipped) return '';
+  return `<section class="panel" style="margin-bottom:18px"><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:1 1 220px;margin:0">${kept("What's your first name? We'll use it in emails to you and on messages reps see.")}<input id="ownerFirst" autocomplete="given-name" maxlength="40" required></label><button class="b">Save</button><button type="button" class="b ghost" data-act="nameSkip">Later</button></form></section>`;
+}
+function render() { renderChrome(); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -211,11 +226,11 @@ function challengeForm() {
 function vReps() {
   const mem = S.members.filter(m => inBrand(m.program_id));
   const ids = [...new Set(mem.map(m => m.rep_id))];
-  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Reps download the Collabist, sign in, and apply. Approve them under Applications.')}</p></div>`;
+  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}`;
+    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td><span class="pill">${h(tierOf(pid, pts).name)}</span></td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -399,10 +414,66 @@ function formsPanel() {
 function fdSync() { const f = S.fd; if (!f || !$('#fd_name')) return; const v = k => $('#' + k).value;
   Object.assign(f, { name: v('fd_name'), program_id: v('fd_prog'), audience: v('fd_aud'), closes_on: v('fd_close') || null, intro: v('fd_intro'), status: $('#fd_open').checked ? 'open' : 'closed' }); }
 
+/* ---------- gifting matches ---------- */
+const partnerLink = pa => `${location.origin}${location.pathname.replace(/[^/]*$/, '')}partner.html?k=${pa.page_key}`;
+const partnerName = id => S.partners.find(p => p.id === id)?.name || 'Partner';
+const MSTATUS = { interested: 'Interested', matched: 'Picked', passed: 'Not this time', shipped: 'Shipped', posted: 'Posted' };
+function vGifting() {
+  const partners = S.partners.filter(p => inBrand(p.program_id));
+  const offers = S.offers.filter(o => inBrand(o.program_id));
+  const pOpts = partners.map(p => `<option value="${p.id}">${h(p.name)}${S.programs.length > 1 ? ' · ' + h(progName(p.program_id)) : ''}</option>`).join('');
+  const brandSel = S.programs.length > 1 ? `<label>For<select name="prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>` : '';
+  const offerCard = o => {
+    const ms = S.matches.filter(m => m.offer_id === o.id);
+    const picked = ms.filter(m => ['matched', 'shipped', 'posted'].includes(m.status));
+    const waiting = ms.filter(m => m.status === 'interested');
+    const row = m => { const d = dogOf(m.rep_id), r = S.reps[m.rep_id] || {}, pts = ptsOf(m.rep_id, o.program_id), posts = S.points.find(x => x.rep_id === m.rep_id && x.program_id === o.program_id)?.posts || 0;
+      return `<li><div><div class="who">${h(repName(m.rep_id))}${r.handle ? ` <span class="meta">· ${h(r.handle)}</span>` : ''}</div>
+      <div class="meta">${d ? h([d.name, d.breed, d.size ? 'size ' + d.size : ''].filter(Boolean).join(' · ')) : 'No dog details yet'} · ${pts} points · ${posts} posts${S.priv[m.rep_id]?.address ? '' : ' · <b>no address yet</b>'}</div>
+      ${m.note ? `<div class="meta">“${h(m.note)}”</div>` : ''}${m.post_link ? `<div class="meta"><a href="${/^https:\/\//.test(m.post_link) ? h(m.post_link) : '#'}" target="_blank" rel="noopener">See the post</a></div>` : ''}</div>
+      <div class="row">${m.status === 'interested' ? `<button class="b sm" data-act="giftPick" data-id="${o.id}" data-r="${m.rep_id}" ${picked.length >= o.spots ? 'disabled' : ''}>Pick</button><button class="b sm ghost" data-act="giftPass" data-id="${o.id}" data-r="${m.rep_id}">Pass</button>` : `<span class="pill ${m.status === 'passed' ? 'warn' : 'ok'}">${h(MSTATUS[m.status])}</span>${m.status === 'matched' ? `<button class="b sm ghost" data-act="giftUnpick" data-id="${o.id}" data-r="${m.rep_id}">Undo</button>` : ''}`}</div></li>`; };
+    return `<section class="panel mt"><div class="row sp"><div><h3 style="margin:0">${h(o.title)}</h3><p class="meta">${h(partnerName(o.partner_id))}${S.brand === 'all' ? ' · ' + h(progName(o.program_id)) : ''} · ${picked.length} of ${o.spots} picked${o.closes_on ? ' · closes ' + h(fmt(o.closes_on)) : ''}</p>${o.details ? `<p class="meta">${h(o.details)}</p>` : ''}</div>
+      <div class="row"><span class="pill ${o.status === 'open' ? 'ok' : 'warn'}">${o.status === 'open' ? 'Open' : 'Closed'}</span><button class="b sm ghost" data-act="${o.status === 'open' ? 'giftClose' : 'giftOpen'}" data-id="${o.id}">${o.status === 'open' ? 'Close' : 'Reopen'}</button></div></div>
+      ${picked.length ? `<p class="meta mt"><b>Picked</b></p><ul class="list">${picked.map(row).join('')}</ul>` : ''}
+      <p class="meta mt"><b>Interested</b></p>${waiting.length ? `<ul class="list">${waiting.map(row).join('')}</ul>` : `<p class="meta">${kept('No one yet. Reps see this gift on their Home screen and tap to raise a hand.')}</p>`}</section>`; };
+  return `<div class="row sp"><div><h2>Gifting <em>matches</em></h2><p class="lead">${kept('Partner brands gift products to the reps who fit best. Reps raise a hand, you pick, and each partner gets a private page with where to ship and the posts.')}</p></div></div>
+  <div class="grid2">
+    <section class="panel"><h3>Partner brands</h3>${partners.length ? `<ul class="list">${partners.map(p => { const n = S.offers.filter(o => o.partner_id === p.id).length;
+      return `<li><div><div class="who">${h(p.name)}${p.instagram ? ` <span class="meta">· ${h(p.instagram)}</span>` : ''}</div><div class="meta">${n} ${n === 1 ? 'gift' : 'gifts'}${p.contact_email ? ' · ' + h(p.contact_email) : ''}</div></div>
+      <div class="row"><button class="b sm ghost" data-act="partnerLink" data-id="${p.id}">Copy their page link</button></div></li>`; }).join('')}</ul>` : `<p class="meta">${kept('Add the brands that want to gift your reps. Each one gets a private page; no account needed.')}</p>`}
+      <form id="paForm" class="mt">${brandSel}<div class="f2"><label>Brand name<input name="nm" required maxlength="80"></label><label>Instagram<input name="ig" placeholder="@brand" maxlength="60"></label>
+      <label>Website<input name="web" placeholder="https://" maxlength="200"></label><label>Contact email<input name="em" type="email" maxlength="200"></label></div><button class="b">Add partner</button></form></section>
+    <section class="panel"><h3>New gift</h3>${partners.length ? `<form id="goForm"><label>Partner<select name="pa">${pOpts}</select></label>
+      <label>What they're gifting<input name="ti" required maxlength="120" placeholder="Everyday harness"></label>
+      <label>Details for reps<input name="de" maxlength="300" placeholder="Sizes XS to L. Post a reel or carousel within 2 weeks."></label>
+      <div class="f2"><label>Spots<input name="sp" type="number" min="1" max="100" value="3"></label><label>Closes<input name="cl" type="date"></label></div>
+      <button class="b">Post gift</button></form>` : `<p class="meta">Add a partner first.</p>`}</section>
+  </div>
+  ${offers.length ? offers.map(offerCard).join('') : `<div class="empty mt"><h2>No gifts <em>yet</em></h2><p>${kept('Post a gift and your reps will see it on their Home screen.')}</p></div>`}
+  ${vVendors()}`;
+}
+const SELL_URL = 'https://conniejxu.github.io/collabist/sell.html';
+function vVendors() {
+  if (!S.vendors) return '';
+  const fitPill = f => f === 'fit' ? '<span class="pill ok">Looks like a fit</span>' : f === 'review' ? '<span class="pill">Needs a look</span>' : '<span class="pill warn">Not a fit yet</span>';
+  const st = S.vendorFilter || 'new';
+  const list = S.vendors.filter(v => st === 'all' || v.status === st);
+  const counts = k => S.vendors.filter(v => k === 'all' || v.status === k).length;
+  return `<section class="panel mt"><div class="row sp"><div><h3 style="margin:0">Elise Galleria vendor applications</h3><p class="meta">${kept('Dog brands apply on the Sell on Elise Galleria page. Each one is screened for US, Shopify, dog products, and at least a 25% margin.')}</p></div>
+    <div class="row"><button class="b sm ghost" data-act="vendorLink">Copy the apply link</button></div></div>
+    <div class="chips mt">${[['new','New'],['invited','Invited'],['declined','Declined'],['all','All']].map(([k, l]) => `<button class="chip" data-act="vendorFilter" data-id="${k}" aria-pressed="${st === k}">${l} (${counts(k)})</button>`).join('')}</div>
+    ${list.length ? `<ul class="list mt">${list.map(v => `<li><div style="flex:1 1 320px"><div class="who">${h(v.brand)} ${fitPill(v.fit)}</div>
+      <div class="meta">${[v.contact_name, v.email, v.instagram].filter(Boolean).map(h).join(' · ')}${v.website && /^https?:\/\//.test(v.website) ? ` · <a href="${h(v.website)}" target="_blank" rel="noopener">website</a>` : ''}</div>
+      <div class="meta">${[v.margin != null ? v.margin + '% margin' : 'no margin given', {yes:'on Collective', setting_up:'will set up Collective', no:'unsure about Collective'}[v.collective] || '', v.ship_days ? 'ships in ' + v.ship_days + ' days' : '', v.price_range || '', (v.categories || []).join(', ')].filter(Boolean).map(h).join(' · ')}</div>
+      ${(v.reasons || []).length ? `<div class="meta">${v.reasons.map(h).join(' ')}</div>` : ''}${v.about ? `<div class="meta">“${h(v.about)}”</div>` : ''}<div class="meta">${fmt(v.created_at)}</div></div>
+      <div class="row">${v.status !== 'invited' ? `<button class="b sm" data-act="vendorSet" data-id="${v.id}" data-s="invited">Mark invited</button>` : ''}${v.status !== 'declined' ? `<button class="b sm ghost" data-act="vendorSet" data-id="${v.id}" data-s="declined">Decline</button>` : ''}${v.status !== 'new' ? `<button class="b sm ghost" data-act="vendorSet" data-id="${v.id}" data-s="new">Move back to new</button>` : ''}</div></li>`).join('')}</ul>`
+      : `<p class="meta mt">${kept(st === 'new' ? 'No new applications. Share the apply link with brands you would love to carry.' : 'Nothing here.')}</p>`}</section>`;
+}
+
 /* ---------- settings ---------- */
 function vSettings() {
-  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, and the Shopify connection for each brand.')}</p>
-  <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; const connected = st.shop_domain && st.shop_secret;
+  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, and your Shopify store for each brand.')}</p>
+  <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
     <label>Contact name<input name="cn" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
@@ -410,10 +481,11 @@ function vSettings() {
     <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
     <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
-    <h3 class="mt">Shopify</h3><p class="meta">${connected ? `Connected to ${h(st.shop_domain)}.` : kept('Not connected yet. Add the store address here, then save its key in Supabase under Edge Functions → Secrets.')}</p>
-    <div class="f2"><label>Store address (.myshopify.com)<input name="dom" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
-    <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://furelisepets.com"></label>
-    <label>Key name in Supabase<input name="sec" value="${h(st.shop_secret || '')}" placeholder="SHOPIFY_TOKEN_FE"></label></div>
+    <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
+    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically. Shopify will ask you to approve it.')}</p>`}
+    <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Store address<input name="dom" id="dom_${p.id}" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
+    <button type="button" class="b ${st.shop_domain ? 'ghost' : ''}" data-act="shopConnect" data-id="${p.id}">${st.shop_domain ? 'Reconnect' : 'Connect Shopify'}</button></div>
+    <p class="meta">${kept('Find the address in Shopify under Settings, then Domains. It ends in .myshopify.com.')}</p>
     <button class="b">Save</button></form></section>`; }).join('')}</div>`;
 }
 function codesPanel() {
@@ -421,13 +493,211 @@ function codesPanel() {
   return `<section class="panel mt"><h3>Custom code requests</h3>${pend.length ? `<ul class="list">${pend.map(m => `<li><div><div class="who">${h(repName(m.rep_id))} <span class="meta">· ${h(progName(m.program_id))}</span></div><div class="meta">Wants <b>${h(m.requested_code)}</b> · link /${h(m.link_slug)}${m.discount_code ? ' · now ' + h(m.discount_code) : ''}</div></div>
     <div class="row"><button class="b sm" data-act="codeOk" data-id="${m.rep_id}" data-p="${m.program_id}">Approve</button><button class="b sm ghost" data-act="codeNo" data-id="${m.rep_id}" data-p="${m.program_id}">Ask for another</button></div></li>`).join('')}</ul>` : '<p class="meta">None waiting.</p>'}</section>`;
 }
+
+/* ---------- import reps from another program ---------- */
+function parseCSV(text) {
+  const rows = []; let row = [], cell = '', q = false;
+  for (let i = 0; i < text.length; i++) { const c = text[i];
+    if (q) { if (c === '"') { if (text[i + 1] === '"') { cell += '"'; i++; } else q = false; } else cell += c; }
+    else if (c === '"') q = true; else if (c === ',') { row.push(cell); cell = ''; }
+    else if (c === '\n' || c === '\r') { if (c === '\r' && text[i + 1] === '\n') i++; row.push(cell); rows.push(row); row = []; cell = ''; }
+    else cell += c; }
+  if (cell || row.length) { row.push(cell); rows.push(row); }
+  return rows.filter(r => r.some(x => x.trim()));
+}
+const COLS = { email: ['email', 'email address', 'e-mail'], first: ['first name', 'firstname', 'first'], last: ['last name', 'lastname', 'last'], name: ['name', 'full name', 'display name'],
+  code: ['affiliate code', 'discount code', 'code', 'coupon', 'promo code', 'referral code'], link: ['affiliate link', 'referral link', 'link', 'share link'],
+  insta: ['instagram url', 'instagram', 'instagram handle', 'handle', 'ig'], status: ['status'],
+  a1: ['address line 1', 'address', 'address1', 'street'], a2: ['address line 2', 'address2'], city: ['city'], state: ['state', 'province', 'region'], zip: ['postal code', 'zip', 'zip code', 'postcode'], country: ['country'] };
+function mapRows(rows, pid) {
+  const head = rows[0].map(x => x.trim().toLowerCase()); const col = k => head.findIndex(hd => COLS[k].includes(hd));
+  const ix = Object.fromEntries(Object.keys(COLS).map(k => [k, col(k)])); const get = (r, k) => ix[k] >= 0 ? (r[ix[k]] || '').trim() : '';
+  const site = (S.programs.find(p => p.id === pid)?.settings?.storefront_url || '').replace(/\/$/, '');
+  return rows.slice(1).map(r => {
+    let first = get(r, 'first'), last = get(r, 'last'); if (!first && get(r, 'name')) { const n = get(r, 'name').split(/\s+/); first = n[0]; last = n.slice(1).join(' '); }
+    const ig = get(r, 'insta').replace(/\/$/, '').split('/').pop().replace(/^@/, '');
+    const code = get(r, 'code').toUpperCase().replace(/\s/g, '');
+    let slug = code.toLowerCase(); const link = get(r, 'link');
+    if (link && /^https?:\/\/[^/]+\/[^/]+/.test(link)) slug = link.replace(/\/$/, '').split('/').pop().toLowerCase();
+    const addr = ['a1', 'a2', 'city', 'state', 'zip', 'country'].map(k => get(r, k)).filter(Boolean).join(', ');
+    return { email: get(r, 'email').toLowerCase(), first_name: first, last_initial: (last[0] || '').toUpperCase() || null, handle: ig ? '@' + ig : null,
+      address: addr || null, discount_code: code || null, link_slug: code ? slug : null, referral_link: code && site ? site + '/' + slug : null, program_id: pid,
+      source: 'import', _skip: /archived|declined|rejected|removed|inactive/i.test(get(r, 'status')) };
+  }).filter(x => x.email && x.first_name);
+}
+function importPanel() {
+  const inv = S.invites.filter(i => inBrand(i.program_id));
+  const waiting = inv.filter(i => !i.claimed_at), joined = inv.filter(i => i.claimed_at);
+  const rows = S.importRows, ok = rows ? rows.filter(r => !r._skip) : [];
+  return `<section class="panel mt"><div class="row sp"><h3>Bring your reps over</h3>${inv.length ? `<span class="meta">${joined.length} joined · ${waiting.length} waiting</span>` : ''}</div>
+  <p class="meta">${kept('Upload the export from your current rep app, or any spreadsheet with names and emails. Each rep keeps their code and link. When they sign in to the Collabist with the same email, their profile is already set up.')}</p>
+  ${rows ? `<p><b>${ok.length} reps ready</b>${rows.length > ok.length ? ` <span class="meta">· ${rows.length - ok.length} archived ones left out</span>` : ''}</p>
+    <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Code</th><th>Instagram</th></tr></thead><tbody>${ok.map(r => `<tr><td>${h(r.first_name)} ${h(r.last_initial || '')}</td><td class="meta">${h(r.email)}</td><td>${h(r.discount_code || '—')}</td><td class="meta">${h(r.handle || '')}</td></tr>`).join('')}</tbody></table></div>
+    <div class="row mt"><button class="b" data-act="importGo">Import ${ok.length} reps</button><button class="b ghost" data-act="importCancel">Cancel</button></div>`
+  : `<form id="impForm"><div class="f2"><label>Brand<select id="imp_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
+    <label>Export file (.csv)<input id="imp_file" type="file" accept=".csv,text/csv"></label></div></form>`}
+  ${waiting.length ? `<h3 class="mt">Waiting to sign in</h3><p class="meta">${waiting.map(i => h(i.first_name) + (i.discount_code ? ' (' + h(i.discount_code) + ')' : '')).join(', ')}</p>
+    <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>` : ''}</section>`;
+}
+function welcomeEmail() {
+  const p = S.programs.find(x => x.id === (S.brand !== 'all' ? S.brand : S.invites[0]?.program_id)) || S.programs[0];
+  const who = p?.settings?.contact_name || p?.name || 'us';
+  return `Subject: We've moved to the Collabist (your code stays the same)
+
+Hi {first name},
+
+We've moved our rep program to the Collabist, our own app. Nothing changes for you: your code {code} and your link {link} keep working exactly as they do now, so there's nothing to update in your bio or stories.
+
+To join:
+1. Download the Collabist app.
+2. Sign in with this email address ({email}).
+
+Your profile, code, and link will already be there. You'll see challenges, your points, and the rest of the team in one place.
+
+Thank you for being part of the team!
+${who}`;
+}
+
+/* ---------- insights ---------- */
+const INS_RANGES = [['7','7 days'],['30','30 days'],['90','90 days'],['season','This season'],['365','12 months']];
+const num = n => Number(n || 0).toLocaleString('en-US');
+const money = n => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: Number(n) >= 1000 ? 0 : 2, minimumFractionDigits: Number(n) >= 1000 || Number(n) === 0 ? 0 : 2 });
+const pct = (a, b) => b > 0 ? (a / b * 100).toFixed(1) + '%' : '—';
+const short = n => { n = Number(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)); };
+function insRange() {
+  const to = today(); const r = S.insRange || '30';
+  if (r === 'season') { const s = S.seasons.find(x => inBrand(x.program_id)); if (s) return [s.starts_on, to < s.ends_on ? to : s.ends_on]; }
+  const d = new Date(); d.setDate(d.getDate() - Number(r === 'season' ? 90 : r)); return [d.toISOString().slice(0, 10), to];
+}
+async function loadInsights() {
+  const [from, to] = insRange(); const key = S.brand + '|' + from + '|' + to;
+  if (S.insKey === key && S.ins) return;
+  S.insKey = key; S.ins = null; S.insErr = null;
+  try {
+    const ids = S.programs.filter(p => inBrand(p.id)).map(p => p.id);
+    const all = await Promise.all(ids.map(async id => { const r = await sb.rpc('program_metrics', { p: id, d_from: from, d_to: to }); if (r.error) throw r.error; return { id, m: r.data }; }));
+    // Merge brands: totals add up, reps and posts are listed with their brand.
+    const T = {}; const reps = []; const weekly = {}; const types = {}; const top = []; const ch = []; let auto = 0, pending = 0;
+    for (const { id, m } of all) {
+      for (const [k, v] of Object.entries(m.totals || {})) T[k] = (T[k] || 0) + Number(v || 0);
+      auto += m.auto_posts || 0; pending += m.pending || 0;
+      for (const r of m.reps || []) reps.push({ ...r, program_id: id });
+      for (const w of m.weekly || []) { const x = weekly[w.week] ||= { week: w.week, posts: 0, reach: 0, emv: 0, revenue: 0 }; for (const k of ['posts', 'reach', 'emv', 'revenue']) x[k] += Number(w[k] || 0); }
+      for (const [k, v] of Object.entries(m.by_type || {})) { const x = types[k] ||= { posts: 0, reach: 0 }; x.posts += v.posts; x.reach += Number(v.reach || 0); }
+      for (const p of m.top_posts || []) top.push({ ...p, program_id: id });
+      for (const c of m.challenges || []) ch.push({ ...c, program_id: id });
+    }
+    top.sort((a, b) => (b.reach || 0) - (a.reach || 0));
+    S.ins = { T, reps, weekly: Object.values(weekly).sort((a, b) => a.week < b.week ? -1 : 1), types, top: top.slice(0, 12), ch, auto, pending, from, to, formula: all[0]?.m?.emv_formula || '' };
+  } catch (e) { S.insErr = e.message || 'Could not load insights'; }
+  if (S.tab === 'insights') { const y = scrollY; render(); scrollTo(0, y); }
+}
+function chartBars(rows, key, fmtv, label) {
+  if (!rows.length) return `<p class="meta">No data in this range yet.</p>`;
+  const max = Math.max(1, ...rows.map(r => Number(r[key] || 0))); const W = 640, H = 170, gap = 6, bw = Math.max(6, (W - gap * (rows.length - 1)) / rows.length);
+  const bars = rows.map((r, i) => { const v = Number(r[key] || 0); const bh = Math.max(v > 0 ? 3 : 0, v / max * (H - 24)); const x = i * (bw + gap);
+    return `<rect x="${x.toFixed(1)}" y="${(H - 18 - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="var(--ink)" opacity="${i === rows.length - 1 ? 1 : .78}"><title>Week of ${fmt(r.week)}: ${fmtv(v)}</title></rect>`; }).join('');
+  const lab = (i) => { const x = i * (bw + gap) + bw / 2; return `<text x="${x.toFixed(1)}" y="${H - 3}" text-anchor="middle" font-size="11" fill="var(--mute)">${fmt(rows[i].week)}</text>`; };
+  const labels = [0, Math.floor(rows.length / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i).map(lab).join('');
+  return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${h(label)} by week" style="display:block;max-height:200px">${bars}${labels}</svg>`;
+}
+function vInsights() {
+  if (!S.ins && !S.insErr) { loadInsights(); }
+  const head = `<div class="row sp"><div><h2>Program <em>insights</em></h2><p class="lead">${kept('Every post, view, sale, and reward, by rep and over time. Instagram numbers refresh every 6 hours from connected accounts.')}</p></div>
+    <div class="row"><div class="chips" role="group" aria-label="Date range">${INS_RANGES.map(([k, l]) => `<button class="chip" data-act="insRange" data-id="${k}" aria-pressed="${(S.insRange || '30') === k}">${l}</button>`).join('')}</div>
+    <button class="b sm ghost" data-act="insCsv"${S.ins ? '' : ' disabled'}>Download CSV</button></div></div>`;
+  if (S.insErr) return head + `<div class="empty"><p>${h(S.insErr)}</p><button class="b ghost" data-act="insReload">Try again</button></div>`;
+  if (!S.ins) return head + `<p class="lead">Loading…</p>`;
+  const { T, reps, weekly, types, top, ch, auto, pending } = S.ins;
+  const eng = pct(T.interactions, T.reach), aov = T.orders ? T.revenue / T.orders : 0, roi = T.paid > 0 ? (T.revenue / T.paid).toFixed(1) + 'x' : '—';
+  const costPost = T.posts ? T.paid / T.posts : 0, noIg = T.ig_connected === 0;
+  const k = (v, l, note) => `<div class="kpi"><b>${v}</b><span>${l}${note ? `<br><small class="meta">${note}</small>` : ''}</span></div>`;
+  const sortK = S.insSort || 'reach', dir = S.insDir || -1;
+  const rows = [...reps].sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' || typeof y === 'string') ? String(x || '').localeCompare(String(y || '')) * dir : ((Number(x) || 0) - (Number(y) || 0)) * dir; });
+  const th = (key, label, n = true) => `<th class="${n ? 'n' : ''}"><button class="chip" style="padding:3px 8px;border:0;background:none;font-size:12px;color:var(--mute)" data-act="insSort" data-id="${key}">${label}${sortK === key ? (dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;
+  const growth = r => r.followers != null && r.followers_start != null ? (r.followers - r.followers_start) : null;
+  const typeRows = Object.entries(types).sort((a, b) => b[1].posts - a[1].posts);
+  return head + `
+  ${noIg ? `<section class="panel" style="margin-bottom:20px"><h3>Turn on automatic tracking</h3><p class="meta">${kept(`None of your reps have connected Instagram yet. Once they do (it's a step in their app tour), reach, views, saves, shares, and media value fill in here, and posts that tag you count on their own.`)}</p></section>` : ''}
+  <h3>Reach and engagement</h3>
+  <div class="kpis">${k(short(T.reach), 'people reached', noIg ? 'from connected reps' : '')}${k(short(T.views), 'views')}${k(eng, 'engagement rate', 'likes, comments, saves, and shares ÷ reach')}${k(short(T.saves), 'saves')}${k(short(T.shares), 'shares')}${k(money(T.emv), 'estimated media value')}</div>
+  <h3>Sales and cost</h3>
+  <div class="kpis">${k(money(T.revenue), 'sales from rep codes')}${k(num(T.orders), 'orders')}${k(money(aov), 'average order')}${k(money(T.paid), 'rewards paid')}${k(roi, 'return on rewards', 'sales ÷ rewards paid')}${k(money(costPost), 'reward cost per post')}</div>
+  <h3>Team</h3>
+  <div class="kpis">${k(num(T.active_reps) + ' / ' + num(T.reps), 'reps who posted')}${k(num(T.posts), 'approved posts', auto ? num(auto) + ' found automatically' : '')}${k(num(T.new_reps), 'new reps')}${k(num(T.ig_connected) + ' / ' + num(T.reps), 'Instagram connected')}${k(short(T.followers), 'combined followers')}${k(num(pending), 'waiting for approval')}</div>
+  <div class="grid2">
+    <section class="panel"><h3>Reach by week</h3>${chartBars(weekly, 'reach', v => num(v) + ' reached', 'Reach')}</section>
+    <section class="panel"><h3>Sales by week</h3>${chartBars(weekly, 'revenue', v => money(v), 'Sales')}</section>
+  </div>
+  <section class="panel mt"><div class="row sp"><h3>Every rep</h3><span class="meta">Click a column to sort</span></div>
+    <div class="scroll"><table><thead><tr>${th('name', 'Rep', false)}${th('followers', 'Followers')}${th('posts', 'Posts')}${th('reach', 'Reach')}${th('views', 'Views')}${th('interactions', 'Engagement')}${th('saves', 'Saves')}${th('shares', 'Shares')}${th('emv', 'Media value')}${th('orders', 'Orders')}${th('revenue', 'Sales')}${th('paid', 'Paid')}${th('points', 'Points')}${th('last_post', 'Last post')}<th>Instagram</th></tr></thead>
+    <tbody>${rows.map(r => { const g = growth(r); return `<tr><td><div class="who">${h(r.name || 'Rep')}</div><div class="meta">${h(r.handle || '')}${S.brand === 'all' && S.programs.length > 1 ? ' · ' + h(progName(r.program_id)) : ''}</div></td>
+      <td class="n">${r.followers != null ? num(r.followers) : '—'}${g ? `<div class="meta">${g > 0 ? '+' : ''}${num(g)}</div>` : ''}</td><td class="n">${num(r.posts)}</td><td class="n">${num(r.reach)}</td><td class="n">${num(r.views)}</td>
+      <td class="n">${pct(r.interactions, r.reach)}</td><td class="n">${num(r.saves)}</td><td class="n">${num(r.shares)}</td><td class="n">${money(r.emv)}</td><td class="n">${num(r.orders)}</td><td class="n">${money(r.revenue)}</td><td class="n">${money(r.paid)}</td><td class="n">${num(r.points)}</td>
+      <td class="n">${r.last_post ? fmt(r.last_post) : '—'}</td><td>${r.ig_status === 'connected' ? '<span class="pill ok">Connected</span>' : r.ig_status === 'expired' ? '<span class="pill warn">Expired</span>' : '<span class="pill">Not yet</span>'}</td></tr>`; }).join('') || `<tr><td colspan="15" class="meta">No reps yet.</td></tr>`}</tbody></table></div></section>
+  <div class="grid2 mt">
+    <section class="panel"><h3>By post type</h3>${typeRows.length ? `<table><thead><tr><th>Type</th><th class="n">Posts</th><th class="n">Reach</th><th class="n">Avg reach</th></tr></thead><tbody>${typeRows.map(([t, v]) => `<tr><td>${h(TYPE[t] || t)}</td><td class="n">${num(v.posts)}</td><td class="n">${num(v.reach)}</td><td class="n">${num(v.posts ? Math.round(v.reach / v.posts) : 0)}</td></tr>`).join('')}</tbody></table>` : `<p class="meta">No approved posts in this range.</p>`}</section>
+    <section class="panel"><h3>Challenges</h3>${ch.length ? `<table><thead><tr><th>Challenge</th><th class="n">Joined</th><th class="n">Posted</th><th class="n">Done</th><th class="n">Reach</th></tr></thead><tbody>${ch.map(c => `<tr><td><div class="who">${h(c.title)}</div><div class="meta">${c.due_on ? 'due ' + fmt(c.due_on) : 'no due date'} · ${c.points} pts</div></td><td class="n">${num(c.joined)}</td><td class="n">${num(c.posted)}</td><td class="n">${pct(c.posted, c.joined)}</td><td class="n">${num(c.reach)}</td></tr>`).join('')}</tbody></table>` : `<p class="meta">No challenges in this range.</p>`}</section>
+  </div>
+  <section class="panel mt"><h3>Top posts</h3>${top.length ? `<div class="tpls" style="grid-template-columns:repeat(auto-fill,minmax(190px,1fr))">${top.map(p => `<a class="tpl" style="gap:6px" href="${/^https:\/\//.test(p.permalink || '') ? h(p.permalink) : '#'}" target="_blank" rel="noopener">
+      ${p.thumbnail && /^https:\/\//.test(p.thumbnail) ? `<img src="${h(p.thumbnail)}" alt="" loading="lazy" style="width:100%;aspect-ratio:4/5;object-fit:cover;border-radius:10px;background:var(--card2)">` : ''}
+      <b>${h(p.rep || 'Rep')} · ${num(p.reach)} reached</b><span>${num(p.views)} views · ${num(p.saves)} saves · ${num(p.shares)} shares · ${money(p.emv)}</span></a>`).join('')}</div>` : `<p class="meta">${kept('Top posts show up once reps connect Instagram and post with your tag.')}</p>`}</section>
+  <p class="meta mt">${kept('Estimated media value is what the same exposure would cost as paid social: ' + (S.ins.formula || '') + '. Sales count orders placed with rep codes and links, minus refunds.')}</p>`;
+}
+function insCsv() {
+  const cols = ['name', 'handle', 'followers', 'posts', 'reach', 'views', 'likes', 'comments', 'saves', 'shares', 'interactions', 'emv', 'orders', 'revenue', 'paid', 'points', 'last_post', 'ig_status'];
+  const esc = v => { const s = String(v ?? ''); return /[",\n]/.test(s) ? '"' + s.replace(/"/g, '""') + '"' : s; };
+  const csv = [cols.join(','), ...S.ins.reps.map(r => cols.map(c => esc(r[c])).join(','))].join('\n');
+  const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' }));
+  a.download = `collabist-insights-${S.ins.from}-to-${S.ins.to}.csv`; document.body.appendChild(a); a.click(); a.remove();
+}
+
+/* ---------- network ---------- */
+async function loadNetwork() {
+  S.netLoading = true;
+  const f = S.netF || {};
+  const r = await sb.rpc('network_search', { f });
+  S.net = r.error ? [] : r.data; S.netErr = r.error?.message || null; S.netLoading = false;
+  if (S.tab === 'network') { const y = scrollY; render(); scrollTo(0, y); }
+}
+function vNetwork() {
+  if (!S.net && !S.netLoading) loadNetwork();
+  const f = S.netF || {};
+  const prog = S.brand !== 'all' ? S.brand : S.programs[0]?.id;
+  const card = r => { const dogs = (r.dogs || []).map(d => [d.name, d.breed, d.size ? 'size ' + d.size : ''].filter(Boolean).join(', ')).join(' · ');
+    return `<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="row sp"><div><div class="who">${h(r.name)}</div><div class="meta">${h([r.handle, r.city].filter(Boolean).join(' · '))}</div></div>
+      ${r.on_team ? '<span class="pill ok">On your team</span>' : r.invited ? '<span class="pill">Invited</span>' : ''}</div>
+      ${dogs ? `<div class="meta">🐾 ${h(dogs)}</div>` : ''}${r.bio ? `<div class="meta">“${h(r.bio)}”</div>` : ''}
+      <div class="row" style="gap:16px">${[[r.followers != null ? Number(r.followers).toLocaleString() : '—', 'followers'], [r.avg_reach != null ? Number(r.avg_reach).toLocaleString() : '—', 'avg reach'], [r.engagement != null ? r.engagement + '%' : '—', 'engagement'], [r.posts, 'approved posts']].map(([v, l]) => `<div><b style="font:400 24px/1 'Instrument Serif',serif;color:var(--ink)">${h(v)}</b><div class="meta">${l}</div></div>`).join('')}</div>
+      ${!r.on_team && !r.invited ? `<div class="row"><input id="note_${r.id}" placeholder="Add a short note (optional)" maxlength="300" style="flex:1 1 180px"><button class="b sm" data-act="netInvite" data-id="${r.id}">Invite to apply</button></div>` : ''}</div>`; };
+  return `<div class="row sp"><div><h2>Find <em>reps</em></h2><p class="lead">${kept('The Collabist Network: reps who chose to be found by new brands. You see their dog, audience, and track record, never their contact details. Invite the ones you love and they get a note in the app.')}</p></div></div>
+  <form id="netForm" class="panel" style="margin-bottom:18px"><div class="f2">
+    <label>Search<input id="nq" value="${h(f.q || '')}" placeholder="Breed, city, handle, dog's name"></label>
+    <label>Dog size<select id="nsize"><option value="">Any</option>${['XS','S','M','L','XL'].map(x => `<option ${f.size === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>At least this many followers<input id="nmin" type="number" min="0" step="500" value="${h(f.min_followers || '')}" placeholder="0"></label>
+    <label style="display:flex;gap:8px;align-items:center;margin-top:22px"><input id="nig" type="checkbox" style="width:auto" ${f.ig_only ? 'checked' : ''}> Instagram connected only</label>
+  </div><button class="b">Search</button>${S.programs.length > 1 ? ` <span class="meta">Invites are for ${h(progName(prog))}. Pick another brand at the top to invite for it.</span>` : ''}</form>
+  ${S.netLoading && !S.net ? '<p class="lead">Loading…</p>' : S.netErr ? `<div class="empty"><p>${h(S.netErr)}</p></div>` : (S.net || []).length ? `<p class="meta">${S.net.length} reps</p><div class="grid2">${S.net.map(card).join('')}</div>` : `<div class="empty"><h2>No one <em>yet</em></h2><p>${kept('Reps join the network from their Profile in the app. As more brands and reps come on, this fills up.')}</p></div>`}`;
+}
+
 /* ---------- actions ---------- */
 async function act(fn, ok) { try { const r = await fn(); if (r && r.error) throw r.error; ok && toast(ok); await load(); render(); } catch (e) { toast("Couldn't save: " + (e.message || 'try again')); } }
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-tab],[data-brand],[data-act]'); if (!t) return;
   if (t.dataset.tab) { S.tab = t.dataset.tab; try { localStorage.setItem('collabist-web-tab', S.tab); } catch {} render(); scrollTo(0, 0); return; }
-  if (t.dataset.brand) { S.brand = t.dataset.brand; try { localStorage.setItem('collabist-web-brand', S.brand); } catch {} render(); return; }
+  if (t.dataset.brand) { S.ins = null; S.net = null; S.insKey = null; S.brand = t.dataset.brand; try { localStorage.setItem('collabist-web-brand', S.brand); } catch {} render(); return; }
   const id = t.dataset.id, a = t.dataset.act;
+  if (a === 'insRange') { S.insRange = id; S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
+  if (a === 'insSort') { S.insDir = S.insSort === id ? -(S.insDir || -1) : -1; S.insSort = id; const y = scrollY; render(); scrollTo(0, y); return; }
+  if (a === 'insCsv') return insCsv();
+  if (a === 'netInvite') { const prog = S.brand !== 'all' ? S.brand : S.programs[0]?.id; const note = ($('#note_' + id)?.value || '').trim();
+    return (async () => { const r = await sb.rpc('network_invite', { rep: id, p: prog, note: note || null }); if (r.error) return toast(r.error.message);
+      toast('Invited. They\'ll see your note in the app.'); const x = S.net.find(n => n.id === id); if (x) x.invited = true; const y = scrollY; render(); scrollTo(0, y); })(); }
+  if (a === 'nameSkip') { S.nameSkipped = true; return render(); }
+  if (a === 'vendorFilter') { S.vendorFilter = id; const y = scrollY; render(); scrollTo(0, y); return; }
+  if (a === 'vendorSet') return act(() => sb.rpc('eg_vendor_set', { i: id, st: t.dataset.s }), { invited: 'Marked invited', declined: 'Declined', new: 'Moved back to new' }[t.dataset.s]);
+  if (a === 'vendorLink') { const l = SELL_URL + '?from=dashboard'; return navigator.clipboard?.writeText(l).then(() => toast('Apply link copied'), () => toast(l)) ?? toast(l); }
+  if (a === 'insReload') { S.ins = null; S.insKey = null; S.insErr = null; render(); return; }
   if (a === 'approve') return act(() => sb.from('submissions').update({ status: 'approved' }).eq('id', id), 'Approved');
   if (a === 'reject') return act(() => sb.from('submissions').update({ status: 'rejected' }).eq('id', id), 'Rejected');
   if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
@@ -446,10 +716,26 @@ document.addEventListener('click', e => {
   if (a === 'chBankOwn') { chSync(); const q = ownQ('chBank'); if (q) { S.ch.qs.push(q); S.ch.dirty.qs = true; rer(); } return; }
   if (a === 'results') return showResults(id);
   if (a === 'closeResults') { $('#resultsBox').innerHTML = ''; return; }
+  if (a === 'giftPick' || a === 'giftPass' || a === 'giftUnpick') { const st = { giftPick: 'matched', giftPass: 'passed', giftUnpick: 'interested' }[a];
+    return act(() => sb.from('gift_matches').update({ status: st, updated_at: new Date().toISOString() }).eq('offer_id', id).eq('rep_id', t.dataset.r), { matched: 'Picked. They\'ve been told.', passed: 'Passed', interested: 'Undone' }[st]); }
+  if (a === 'giftClose' || a === 'giftOpen') return act(() => sb.from('gift_offers').update({ status: a === 'giftClose' ? 'closed' : 'open' }).eq('id', id), a === 'giftClose' ? 'Gift closed' : 'Gift reopened');
+  if (a === 'partnerLink') { const pa = S.partners.find(p => p.id === id); if (!pa) return; const link = partnerLink(pa);
+    return navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to ' + pa.name + '.'), () => prompt('Copy this link', link)); }
+  if (a === 'shopConnect') { const shop = ($('#dom_' + t.dataset.id).value || '').trim(); if (!shop) return toast('Type your store address first');
+    t.disabled = true; t.textContent = 'Opening Shopify…';
+    return (async () => { const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(URL_ + '/functions/v1/shopify-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || ''), apikey: KEY }, body: JSON.stringify({ program_id: t.dataset.id, shop }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (j.url) return location.assign(j.url);
+      t.disabled = false; t.textContent = 'Connect Shopify'; toast(j.error || "Couldn't reach Shopify. Try again."); })(); }
   if (a === 'codeOk' || a === 'codeNo') { const ok = a === 'codeOk', p = t.dataset.p;
     return act(async () => { const r = await sb.rpc('review_code', { p, rep: id, ok, note: ok ? null : 'Please pick a different code' }); if (r.error || !ok) return r;
       const f = await sb.functions.invoke('shopify', { body: { action: 'sync_code', program_id: p, rep_id: id } });
       if (f.error) { let m = f.error.message; try { m = (await f.error.context.json()).error || m; } catch {} return { error: { message: 'Approved, but Shopify said: ' + m } }; } return f; }, ok ? 'Approved. The code is live.' : 'Asked them to pick another'); }
+  if (a === 'importCancel') { S.importRows = null; return rer(); }
+  if (a === 'importGo') { const rows = S.importRows.filter(r => !r._skip).map(({ _skip, ...r }) => r);
+    return act(async () => { const r = await sb.from('rep_invites').upsert(rows, { onConflict: 'email', ignoreDuplicates: true }); if (!r.error) S.importRows = null; return r; }, `Imported ${rows.length} reps`); }
+  if (a === 'copyWelcome') { navigator.clipboard?.writeText(welcomeEmail()).then(() => toast('Welcome email copied'), () => toast('Copy failed')); return; }
   if (a === 'formFilter') { S.formFilter = id; return rer(); }
   if (a === 'fdTpl') { fdStart(FORM_TPL.find(x => x[0] === id)); return rer(); }
   if (a === 'fdEdit') { const f = S.forms.find(x => x.id === id); S.fd = { ...f, questions: [...(f.questions || [])] }; return rer(); }
@@ -467,8 +753,20 @@ document.addEventListener('click', e => {
   if (a === 'bonus') { const reps = [...new Set(activeMembers().map(m => m.rep_id))];
     $('#bonusBox').innerHTML = `<section class="panel mt"><h3>Give bonus points</h3><form id="bForm"><div class="f2"><label>Rep<select id="b_rep">${reps.map(r => `<option value="${r}">${h(repName(r))}</option>`).join('')}</select></label><label>Brand<select id="b_prog">${S.programs.filter(p => inBrand(p.id)).map(p => `<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></label><label>Points<input id="b_pts" type="number" min="1" value="50"></label><label>Link (optional)<input id="b_link" placeholder="https://"></label></div><button class="b">Add points</button></form></section>`; return; }
 });
+document.addEventListener('submit', async e => {
+  if (e.target.id === 'netForm') { e.preventDefault(); S.netF = { q: $('#nq').value.trim(), size: $('#nsize').value, min_followers: $('#nmin').value, ig_only: $('#nig').checked }; S.net = null; render(); return; }
+  if (e.target.id !== 'nameForm') return; e.preventDefault();
+  const n = $('#ownerFirst').value.trim(); if (!n) return;
+  const r = await sb.rpc('set_owner_name', { n }); if (r.error) return toast("Couldn't save: " + r.error.message);
+  S.ownerName = n; toast('Thanks, ' + n + '!'); render();
+});
 document.addEventListener('change', e => {
   const id = e.target.id;
+  if (id === 'imp_file' && e.target.files[0]) { const pid = $('#imp_prog').value; const fr = new FileReader();
+    fr.onload = () => { try { const mapped = mapRows(parseCSV(String(fr.result)), pid);
+      if (!mapped.length) return toast("Couldn't find names and emails in that file");
+      S.importRows = mapped; const y = scrollY; render(); scrollTo(0, y); } catch { toast("Couldn't read that file"); } };
+    fr.readAsText(e.target.files[0]); return; }
   if (S.ch && (id === 'c_product' || id === 'c_prog')) { chSync(); if (id === 'c_product') S.ch.product = e.target.value.trim(); else S.ch.pid = e.target.value; chRefill(); const y = scrollY; render(); scrollTo(0, y); }
   if (S.fd && (id === 'fd_aud' || id === 'fd_prog')) { fdSync(); const y = scrollY; render(); scrollTo(0, y); }
 });
@@ -480,14 +778,18 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'fdForm') { e.preventDefault(); fdSync(); const f = S.fd; if (!f.name.trim()) return toast('Name the form first');
     const row = { id: f.id, program_id: f.program_id, name: f.name.trim(), audience: f.audience, intro: f.intro || null, questions: f.questions, status: f.status, closes_on: f.closes_on };
     return act(async () => { const r = await sb.from('application_forms').upsert(row); if (!r.error) S.fd = null; return r; }, 'Form saved'); }
+  if (e.target.id === 'paForm') { e.preventDefault(); const f = e.target; const web = f.web.value.trim(), ig = f.ig.value.trim();
+    if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
+    return act(() => sb.from('partners').insert({ program_id: f.prog ? f.prog.value : S.programs[0].id, name: f.nm.value.trim(), instagram: ig ? (ig.startsWith('@') ? ig : '@' + ig) : null, website: web || null, contact_email: f.em.value.trim() || null }), 'Partner added'); }
+  if (e.target.id === 'goForm') { e.preventDefault(); const f = e.target, pa = S.partners.find(p => p.id === f.pa.value);
+    if (!pa || !f.ti.value.trim()) return toast('Add what they\'re gifting');
+    return act(() => sb.from('gift_offers').insert({ program_id: pa.program_id, partner_id: pa.id, title: f.ti.value.trim(), details: f.de.value.trim() || null, spots: Math.max(1, +f.sp.value || 3), closes_on: f.cl.value || null }), 'Gift posted. Reps can raise a hand now.'); }
   if (e.target.dataset.form === 'settings') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id), st = p.settings || {};
-    const sec = f.sec.value.trim().toUpperCase(); if (sec && !sec.startsWith('SHOPIFY_TOKEN_')) return toast('Key names start with SHOPIFY_TOKEN_');
-    const dom = f.dom.value.trim().toLowerCase().replace(/^https?:\/\//, '').replace(/\/.*$/, ''); if (dom && !dom.endsWith('.myshopify.com')) return toast('Use the .myshopify.com address');
     const web = f.web.value.trim().replace(/\/$/, ''); if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
     const next = { ...st, contact_name: f.cn.value.trim() || null,
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
-      shop_domain: dom || null, storefront_url: web || null, shop_secret: sec || null };
+      storefront_url: web || null };
     return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
 
   if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();
@@ -504,6 +806,9 @@ async function start(session) {
   try { if (await load()) render(); } catch (e) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>load</em></h2><p>${h(e.message || 'Try again in a moment.')}</p><button class="b ghost" onclick="location.reload()">Try again</button></div>`; }
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) start(session); if (ev === 'SIGNED_OUT') signInView(); });
+(() => { const q = new URLSearchParams(location.search); const st = q.get('shopify'); if (!st) return; const m = q.get('msg') || '';
+  history.replaceState(null, '', location.pathname); if (st === 'connected') S.tab = 'settings';
+  setTimeout(() => toast(st === 'connected' ? (m || 'Store connected') : ("Shopify didn't connect. " + m)), 600); })();
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>

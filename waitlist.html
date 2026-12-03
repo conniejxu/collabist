@@ -1,0 +1,231 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Founding Brands · The Collabist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
+<meta name="description" content="The ambassador app your reps never have to leave. 50 Founding Brands get 40% off for life.">
+<meta property="og:title" content="The Collabist · Founding Brands">
+<meta property="og:description" content="50 brands get 40% off for life. Reps always join free.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, elegant; IDEA a members-only invitation card; PICTURE a phone showing a rep's code and shop
+   COLOUR deep red ground, ivory ink, blush accent; TYPE Instrument Serif + Inter; LAYOUT hero split text/phone, form card below */
+:root{color-scheme:light;--red:#6a0d12;--deep:#4e0a0e;--ivory:#fcf6f1;--card:#fffdfb;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pink:#ecc9cb}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ivory);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance;margin:0}p,li,label,button{text-wrap:pretty}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1180px;margin:0 auto}
+.hero{background:var(--red);color:var(--ivory);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:56px;overflow:hidden}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:44px}
+.brand{display:flex;gap:10px;align-items:center;color:var(--ivory);text-decoration:none;font:400 26px/1 "Instrument Serif",serif}
+.brand em{font-style:italic}
+.pill{border:1px solid rgb(252 246 241/.35);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--pink);white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.15fr .85fr;gap:48px;align-items:center}
+h1{font:400 clamp(44px,6.4vw,76px)/1.02 "Instrument Serif",serif;letter-spacing:-.02em}
+h1 em{font-style:italic;color:var(--pink)}
+.lede{font-size:18px;color:#f2dede;max-width:34em;margin:20px 0 26px}
+.cta{all:unset;cursor:pointer;display:inline-block;background:var(--ivory);color:var(--red);font-weight:600;padding:14px 26px;border-radius:999px}
+.cta:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.count{margin-top:18px;font-size:14px;color:var(--pink)}
+.count b{font:400 30px/1 "Instrument Serif",serif;color:var(--ivory);margin-right:4px}
+/* phone */
+.phone{justify-self:center;width:min(300px,100%);aspect-ratio:9/18.5;background:#1d0507;border-radius:44px;padding:12px;box-shadow:0 40px 80px rgb(0 0 0/.35);transform:rotate(3deg)}
+.screen{height:100%;background:var(--ivory);border-radius:34px;padding:22px 16px;color:var(--text);display:flex;flex-direction:column;gap:12px;overflow:hidden}
+.sbar{display:flex;justify-content:space-between;font-size:11px;font-weight:600;padding:0 6px}
+.ph{font:400 26px/1 "Instrument Serif",serif;color:var(--red);padding:0 4px}
+.codecard{background:var(--red);color:var(--ivory);border-radius:20px;padding:16px}
+.codecard small{display:block;font-size:10px;letter-spacing:.06em;text-transform:uppercase;color:var(--pink)}
+.codecard .c{font:400 32px/1.1 "Instrument Serif",serif;margin:4px 0}
+.codecard .l{font-size:11px;color:#f2dede}
+.stats{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:10px}
+.stat b{display:block;font:400 22px/1 "Instrument Serif",serif;color:var(--red)}
+.stat span{font-size:10px;color:var(--mute)}
+.shop{display:grid;grid-template-columns:repeat(3,1fr);gap:6px}
+.shop i{aspect-ratio:1;border-radius:10px;display:block}
+.chal{background:var(--blush);border-radius:14px;padding:10px;font-size:11px}
+.chal b{color:var(--red);display:block;font-size:12px}
+/* sections */
+section{padding-block:56px}
+h2{font:400 clamp(34px,4.4vw,48px)/1.05 "Instrument Serif",serif;color:var(--red);letter-spacing:-.01em}
+h2 em{font-style:italic}
+.three{display:grid;grid-template-columns:repeat(3,1fr);gap:18px;margin-top:28px}
+.perk{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px}
+.perk .n{font:400 44px/1 "Instrument Serif",serif;color:var(--red)}
+.perk h3{font-size:17px;color:var(--red);margin:8px 0 6px}
+.perk p{margin:0;color:var(--mute);font-size:15px}
+.join{display:grid;grid-template-columns:.9fr 1.1fr;gap:40px;align-items:start}
+.card{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px;box-shadow:0 1px 2px rgb(78 10 14/.04),0 18px 40px rgb(78 10 14/.07)}
+label{display:block;font-size:14px;font-weight:600;color:var(--red);margin:0 0 14px}
+input{display:block;width:100%;margin-top:6px;font:inherit;font-weight:400;color:var(--text);background:var(--ivory);border:1px solid var(--line);border-radius:12px;padding:12px 14px}
+input:focus{outline:2px solid var(--red);outline-offset:0;border-color:transparent}
+.two{display:grid;grid-template-columns:1fr 1fr;gap:0 14px}
+.chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.chip{all:unset;cursor:pointer;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:var(--ivory);color:var(--red);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--red);border-color:var(--red);color:var(--ivory)}
+.chip:focus-visible{outline:2px solid var(--red);outline-offset:2px}
+.go{all:unset;cursor:pointer;display:block;text-align:center;background:var(--red);color:var(--ivory);font-weight:600;padding:15px;border-radius:999px;margin-top:8px}
+.go[disabled]{opacity:.6;cursor:default}
+.msg{color:#8a3a2a;font-size:14px;min-height:1.4em;margin:10px 0 0}
+.fine{color:var(--mute);font-size:13px;margin:12px 0 0}
+.fine a{color:var(--mute)}
+.spot{text-align:center}
+.spot .big{font:400 96px/1 "Instrument Serif",serif;color:var(--red);margin:6px 0}
+.link{display:flex;gap:8px;margin:18px 0 8px}
+.link input{margin:0;font-size:14px}
+.link button{all:unset;cursor:pointer;background:var(--red);color:var(--ivory);font-weight:600;padding:0 18px;border-radius:12px;white-space:nowrap}
+ul.list{padding-left:20px;margin:16px 0 0;color:var(--text)}ul.list li{margin:6px 0}
+.prices{width:100%;border-collapse:collapse;margin-top:20px;font-size:15px}
+.tw{overflow-x:auto}
+.prices th,.prices td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}
+.prices th{font-weight:600;color:var(--red);font-size:13px}
+.prices s{color:var(--mute)}
+.prices b{color:var(--red)}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-block:22px 40px}
+footer a{color:var(--mute);margin-right:16px}
+#toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:var(--ivory);padding:10px 18px;border-radius:999px;font-size:14px}
+@media (max-width:860px){.grid,.join{grid-template-columns:1fr}.three{grid-template-columns:1fr}.phone{width:240px;transform:none}.hero{padding-bottom:40px}.top{margin-bottom:28px}}
+@media (max-width:480px){.two{grid-template-columns:1fr}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div class="top"><a class="brand" href="./"><svg viewBox="12 12 76 76" width="30" height="30" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg><span>The <em>Collabist</em></span></a><span class="pill">Founding Brands</span></div>
+  <div class="grid">
+    <div>
+      <h1>The rep app your ambassadors <em>never have to leave.</em></h1>
+      <p class="lede">Codes, links, shop pages, challenges, and rewards in one place. Bring your reps over once, and their codes come with&nbsp;them.</p>
+      <a class="cta" href="#join">Claim a Founding spot</a>
+      <p class="count" id="count"><b>50</b> Founding spots · 40% off for life</p>
+    </div>
+    <div class="phone" aria-hidden="true"><div class="screen">
+      <div class="sbar"><span>9:41</span><span>●●●</span></div>
+      <div class="ph">Hi, Maya</div>
+      <div class="codecard"><small>Your code</small><div class="c">MAYA15</div><div class="l">yourbrand.com/maya15</div></div>
+      <div class="stats"><div class="stat"><b>$1,240</b><span>sales this month</span></div><div class="stat"><b>860</b><span>points</span></div></div>
+      <div class="shop"><i style="background:#e9c7c4"></i><i style="background:#d9b38c"></i><i style="background:#c9d3c4"></i><i style="background:#f1dcc9"></i><i style="background:#b9898a"></i><i style="background:#e6ece3"></i></div>
+      <div class="chal"><b>Holiday unboxing</b>Post a reel by Dec 15 · 150 points</div>
+    </div></div>
+  </div>
+</div></header>
+
+<main>
+<section class="band"><div class="wrap">
+  <h2>Built for brands who are <em>tired of starting over</em></h2>
+  <div class="three">
+    <div class="perk"><div class="n">1</div><h3>Switch once</h3><p>Upload the export from your current rep app or spreadsheet. Reps sign in with the same email, and their codes and links keep working.</p></div>
+    <div class="perk"><div class="n">2</div><h3>Run it in taps</h3><p>Applications, challenges, and surveys start from templates with the questions already written. Tap what you want and&nbsp;launch.</p></div>
+    <div class="perk"><div class="n">3</div><h3>Reps love it</h3><p>Every rep gets a custom code, a short link, and a shop page they build in a minute. They join free, always.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="join" style="padding-top:8px"><div class="wrap join">
+  <div>
+    <h2>The Founding <em>50</em></h2>
+    <ul class="list">
+      <li><strong>40% off your plan for life,</strong> as long as you stay.</li>
+      <li><strong>Free concierge setup:</strong> we move your reps, codes, and links over for you.</li>
+      <li><strong>A direct line</strong> to shape what we build next.</li>
+    </ul>
+    <div class="tw"><table class="prices">
+      <tr><th>Plan</th><th>Usually</th><th>Founding</th></tr>
+      <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
+      <tr><td>Studio</td><td><s>$49/mo + 2%</s></td><td><b>$29/mo + 2%</b></td></tr>
+      <tr><td>Growth</td><td><s>$129/mo + 1%</s></td><td><b>$77/mo + 1%</b></td></tr>
+      <tr><td>Scale</td><td><s>$299/mo</s></td><td><b>$179/mo</b></td></tr>
+    </table></div>
+    <p class="fine">Every paid plan starts with a 14-day free trial. Spots go in waitlist order, and each brand you invite moves you up.</p>
+  </div>
+  <div class="card" id="panel"></div>
+</div></section>
+</main>
+
+<section class="band" style="padding-top:0"><div class="wrap"><p style="background:#fffdfb;border:1px solid #eee1db;border-radius:20px;padding:18px 22px;margin:0;color:#3a1e1e"><b style="color:#6a0d12">Make dog products?</b> US brands on Shopify can also sell on Elise Galleria, our curated marketplace, through Shopify Collective. <a href="sell.html?from=waitlist" style="color:#6a0d12;font-weight:600">See how it&nbsp;works</a></p></div></section>
+<footer class="band"><div class="wrap"><a href="support.html">Support</a><a href="privacy.html">Privacy</a><span>© 2026 Fur Elise Pets, LLC</span></div></footer>
+<div id="toast" hidden></div>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: false } });
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const store = { get(k) { try { return localStorage.getItem(k); } catch { return null; } }, set(k, v) { try { localStorage.setItem(k, v); } catch {} } };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 2600); };
+const qs = new URLSearchParams(location.search);
+const clean = v => (v || '').toLowerCase().replace(/[^a-z0-9]/g, '').slice(0, 12);
+if (qs.get('ref')) store.set('collabist-wl-ref', clean(qs.get('ref')));
+const ref = store.get('collabist-wl-ref') || '';
+const pick = { reps: '', tool: '' };
+const REPS = ['Just starting', '1–10', '11–50', '51–200', '200+'];
+const TOOLS = ['Another rep app', 'Spreadsheets', 'DMs and email', 'Nothing yet'];
+const chips = (key, list) => `<div class="chips" role="group">${list.map(v => `<button type="button" class="chip" data-k="${key}" data-v="${h(v)}" aria-pressed="false">${h(v)}</button>`).join('')}</div>`;
+
+function form() {
+  $('#panel').innerHTML = `<h3 style="font:400 30px/1.1 'Instrument Serif',serif;color:var(--red);margin:0 0 18px">Save your spot</h3>
+  <form id="f" novalidate>
+    <div class="two"><label>Your name<input id="nm" autocomplete="name" required maxlength="80"></label>
+    <label>Email<input id="em" type="email" autocomplete="email" required maxlength="200"></label></div>
+    <div class="two"><label>Brand<input id="br" autocomplete="organization" required maxlength="80"></label>
+    <label>Website<input id="ws" type="url" inputmode="url" placeholder="yourbrand.com" maxlength="200"></label></div>
+    <label>How many reps do you have?${chips('reps', REPS)}</label>
+    <label>What do you use now?${chips('tool', TOOLS)}</label>
+    <button class="go" id="go">Claim my spot</button>
+    <p class="msg" id="msg" role="status"></p>
+    <p class="fine">We'll only email you about your spot. <a href="privacy.html">Privacy</a></p>
+  </form>`;
+  if (qs.get('brand')) $('#br').value = qs.get('brand').slice(0, 80);
+  if (qs.get('from') === 'partner') { pick.from = 'partner'; $('#f').insertAdjacentHTML('afterbegin', '<p class="fine" style="margin:0 0 16px">Gifting partners of Collabist brands hear first when doors open.</p>'); }
+  document.querySelectorAll('.chip').forEach(b => b.onclick = () => {
+    const k = b.dataset.k; pick[k] = pick[k] === b.dataset.v ? '' : b.dataset.v;
+    document.querySelectorAll(`.chip[data-k="${k}"]`).forEach(x => x.setAttribute('aria-pressed', x.dataset.v === pick[k]));
+  });
+  $('#f').onsubmit = async e => {
+    e.preventDefault();
+    const email = $('#em').value.trim(), name = $('#nm').value.trim(), brand = $('#br').value.trim();
+    if (!name || !brand) return $('#msg').textContent = 'Please add your name and brand.';
+    if (!/^[^@\s]+@[^@\s]+\.[^@\s]{2,}$/.test(email)) return $('#msg').textContent = 'Please check your email address.';
+    $('#go').disabled = true; $('#go').textContent = 'Saving…'; $('#msg').textContent = '';
+    const { data, error } = await sb.rpc('join_waitlist', { p_email: email, p_name: name, p_brand: brand, p_website: $('#ws').value.trim() || null, p_reps: pick.reps || null, p_tool: (pick.from === 'partner' ? 'Partner · ' : '') + (pick.tool || '') || null, p_ref: ref || null });
+    $('#go').disabled = false; $('#go').textContent = 'Claim my spot';
+    if (error || !data) return $('#msg').textContent = (error && /email|name/i.test(error.message)) ? error.message : "That didn't go through. Please try again.";
+    store.set('collabist-wl-code', data.code);
+    card(data, true);
+  };
+}
+
+function card(d, fresh) {
+  const link = `${location.origin}${location.pathname}?ref=${d.code}`;
+  const refs = d.referrals || 0;
+  $('#panel').innerHTML = `<div class="spot">
+    <p style="margin:0;color:var(--mute)">${fresh ? "You're on the list" : 'Welcome back'}${d.brand ? ', ' + h(d.brand) : ''}.</p>
+    <div class="big">#${h(d.spot)}</div>
+    <p style="margin:0;color:var(--mute)">your place in line</p>
+  </div>
+  <p style="margin:24px 0 0"><strong style="color:var(--red)">Move up the list.</strong> Each brand that joins with your link moves you up 5 spots.</p>
+  <div class="link"><input id="lk" readonly value="${h(link)}" aria-label="Your invite link"><button type="button" id="cp">Copy</button></div>
+  <p class="fine" style="margin:0">${refs === 1 ? '1 brand has' : refs + ' brands have'} joined with your link.</p>
+  <p class="fine">We'll email you the moment doors open. Founding spots go in this order.</p>`;
+  $('#cp').onclick = async () => { try { await navigator.clipboard.writeText(link); toast('Link copied'); } catch { $('#lk').select(); toast('Press copy on your keyboard'); } };
+}
+
+async function stats() {
+  const { data } = await sb.rpc('waitlist_stats');
+  if (!data) return;
+  const left = data.founding_left ?? 50;
+  $('#count').innerHTML = `<b>${h(left)}</b> Founding spots left · 40% off for life` + (data.total >= 25 ? ` · ${h(data.total)} brands waiting` : '');
+}
+
+(async () => {
+  const code = clean(qs.get('me')) || store.get('collabist-wl-code');
+  if (code) { const { data } = await sb.rpc('waitlist_card', { c: code }); if (data) { card(data, false); stats(); return; } }
+  form(); stats();
+})();
+})();
+</script>
+</body>
+</html>

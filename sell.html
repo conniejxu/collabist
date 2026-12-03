@@ -1,0 +1,177 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Sell on Elise Galleria</title>
+<meta name="description" content="A curated marketplace for dog brands, through Shopify Collective. US dog brands on Shopify can apply in two minutes.">
+<meta property="og:title" content="Sell on Elise Galleria">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+/* VOICE occasion, elegant; IDEA a boutique's buyer invitation; PICTURE the terms card a buyer would hand you
+   COLOUR deep red ground, ivory ink, blush accent; TYPE Instrument Serif + Inter; LAYOUT hero split pitch/terms card, checklist, form */
+:root{color-scheme:light;--red:#6a0d12;--deep:#4e0a0e;--ivory:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pink:#ecc9cb;--ok:#3d6050;--sage:#e6ece3}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ivory);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance;margin:0}p,li,label,button{text-wrap:pretty}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1120px;margin:0 auto}
+.hero{background:var(--red);color:var(--ivory);margin-top:calc(-1*env(safe-area-inset-top,0px));padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:60px}
+.top{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:46px}
+.word{font:400 28px/1 "Instrument Serif",serif;color:var(--ivory);text-decoration:none}.word em{font-style:italic}
+.pill{border:1px solid rgb(252 246 241/.35);border-radius:999px;padding:6px 14px;font-size:13px;color:var(--pink);white-space:nowrap}
+.grid{display:grid;grid-template-columns:1.1fr .9fr;gap:48px;align-items:center}
+.eyebrow{font-size:13px;letter-spacing:.12em;text-transform:uppercase;color:var(--pink);margin:0 0 14px}
+h1{font:400 clamp(44px,6.2vw,74px)/1.02 "Instrument Serif",serif;letter-spacing:-.02em}h1 em{font-style:italic;color:var(--pink)}
+.lede{font-size:18px;color:#f2dede;max-width:33em;margin:20px 0 26px}
+.cta{all:unset;cursor:pointer;display:inline-block;background:var(--ivory);color:var(--red);font-weight:600;padding:14px 26px;border-radius:999px}
+.cta:focus-visible{outline:2px solid var(--pink);outline-offset:3px}
+.terms{background:var(--ivory);color:var(--text);border-radius:26px;padding:26px;box-shadow:0 30px 60px rgb(0 0 0/.25)}
+.terms h3{font:400 30px/1.05 "Instrument Serif",serif;color:var(--red);margin-bottom:6px}.terms h3 em{font-style:italic}
+.terms .sub{color:var(--mute);font-size:14px;margin:0 0 14px}
+.term{display:grid;grid-template-columns:5.6em 1fr;gap:14px;align-items:baseline;padding:13px 0;border-top:1px solid var(--line)}
+.term b{font:400 30px/1 "Instrument Serif",serif;color:var(--red)}.term span{font-size:15px}
+section{padding-block:56px}
+h2{font:400 clamp(32px,4.2vw,46px)/1.05 "Instrument Serif",serif;color:var(--red)}h2 em{font-style:italic}
+.checks{display:grid;grid-template-columns:repeat(4,1fr);gap:14px;margin-top:26px}
+.check{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:18px}
+.check .i{width:34px;height:34px;border-radius:50%;background:var(--blush);display:grid;place-items:center;color:var(--red);font-weight:700;margin-bottom:10px}
+.check h3{font-size:16px;color:var(--red);margin-bottom:4px}.check p{margin:0;color:var(--mute);font-size:14px}
+.form{background:var(--card);border:1px solid var(--line);border-radius:26px;padding:28px;margin-top:24px;box-shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
+.f2{display:grid;grid-template-columns:1fr 1fr;gap:0 16px}
+label{display:block;font-size:14px;font-weight:500;color:var(--mute);margin-bottom:14px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:11px 13px;width:100%;margin-top:6px}
+textarea{min-height:90px}
+fieldset{border:0;padding:0;margin:0 0 16px}legend{font-size:14px;font-weight:500;color:var(--mute);margin-bottom:8px}
+.opts{display:flex;flex-wrap:wrap;gap:8px}
+.opt{position:relative}.opt input{position:absolute;opacity:0;width:1px;height:1px}
+.opt span{display:inline-block;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--red);font-size:14px;font-weight:500;cursor:pointer}
+.opt input:checked+span{background:var(--red);border-color:var(--red);color:var(--ivory)}
+.opt input:focus-visible+span{outline:2px solid var(--red);outline-offset:2px}
+.send{all:unset;cursor:pointer;background:var(--red);color:var(--ivory);font-weight:600;padding:14px 28px;border-radius:999px}
+.send[disabled]{opacity:.5;cursor:default}
+.fine{color:var(--mute);font-size:13px}
+.result{border-radius:20px;padding:22px;margin-top:18px}.result h3{font:400 30px/1.1 "Instrument Serif",serif;color:var(--red);margin-bottom:8px}
+.result.fit{background:var(--sage)}.result.fit h3{color:var(--ok)}.result.review{background:var(--blush)}.result.not_now{background:var(--card2)}
+.result ul{margin:8px 0 0;padding-left:20px}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-block:22px 40px}footer a{color:var(--mute);margin-right:16px}
+@media(max-width:860px){.grid{grid-template-columns:1fr}.checks{grid-template-columns:1fr 1fr}}
+@media(max-width:560px){.f2,.checks{grid-template-columns:1fr}.form{padding:20px}.term{grid-template-columns:4.6em 1fr}}
+</style>
+</head>
+<body>
+<header class="hero band"><div class="wrap">
+  <div class="top"><a class="word" href="https://elisegalleria.com">Elise <em>Galleria</em></a><span class="pill">For dog brands</span></div>
+  <div class="grid">
+    <div>
+      <p class="eyebrow">Now inviting US dog brands</p>
+      <h1>Sell on <em>Elise Galleria</em></h1>
+      <p class="lede">A curated marketplace for women who shop for their dogs the way they shop for themselves. You list through Shopify Collective: we sell, you ship, and your inventory stays in&nbsp;sync.</p>
+      <a class="cta" href="#apply">Apply in two minutes</a>
+    </div>
+    <aside class="terms" aria-label="Partner terms">
+      <h3>How it <em>works</em></h3>
+      <p class="sub">The same terms for every new partner brand.</p>
+      <div class="term"><b>30%</b><span>retailer margin through Shopify Collective. You keep the rest of every sale.</span></div>
+      <div class="term"><b>2–4</b><span>business days to ship. Orders come straight to your Shopify, like any other.</span></div>
+      <div class="term"><b>$0</b><span>to list. No monthly fee, no inventory to send us.</span></div>
+      <div class="term"><b>+</b><span>Gift guides, giveaways, and gifting to our rep team for brands that fit.</span></div>
+    </aside>
+  </div>
+</div></header>
+
+<section class="band"><div class="wrap">
+  <h2>Who it's <em>for</em></h2>
+  <div class="checks">
+    <div class="check"><div class="i">1</div><h3>Based in the US</h3><p>We only work with US brands right now.</p></div>
+    <div class="check"><div class="i">2</div><h3>On Shopify</h3><p>With Shopify Collective, or ready to turn it on. It's free.</p></div>
+    <div class="check"><div class="i">3</div><h3>Made for dogs</h3><p>Apparel, beds, accessories, grooming, toys, and more.</p></div>
+    <div class="check"><div class="i">4</div><h3>25 to 30% margin</h3><p>30% is standard. We look at 25% case by case.</p></div>
+  </div>
+</div></section>
+
+<section class="band" id="apply" style="padding-top:0"><div class="wrap">
+  <h2>Tell us about your <em>brand</em></h2>
+  <form class="form" id="f" novalidate>
+    <div class="f2">
+      <label>Brand name<input id="brand" required autocomplete="organization"></label>
+      <label>Website<input id="website" type="url" inputmode="url" placeholder="https://"></label>
+      <label>Your name<input id="contact_name" autocomplete="name"></label>
+      <label>Email<input id="email" type="email" required autocomplete="email"></label>
+      <label>Instagram<input id="instagram" placeholder="@yourbrand"></label>
+      <label>Shopify store address<input id="shop" placeholder="yourstore.myshopify.com"></label>
+    </div>
+    <fieldset><legend>Where is your brand based?</legend><div class="opts">
+      <label class="opt"><input type="radio" name="us" value="true" required><span>In the US</span></label>
+      <label class="opt"><input type="radio" name="us" value="false"><span>Outside the US</span></label></div></fieldset>
+    <fieldset><legend>Is your store on Shopify?</legend><div class="opts">
+      <label class="opt"><input type="radio" name="shopify" value="true" required><span>Yes</span></label>
+      <label class="opt"><input type="radio" name="shopify" value="false"><span>No</span></label></div></fieldset>
+    <fieldset><legend>Shopify Collective</legend><div class="opts">
+      <label class="opt"><input type="radio" name="collective" value="yes" required><span>Already selling on it</span></label>
+      <label class="opt"><input type="radio" name="collective" value="setting_up"><span>Happy to set it up</span></label>
+      <label class="opt"><input type="radio" name="collective" value="no"><span>Not sure yet</span></label></div></fieldset>
+    <fieldset><legend>What do you make? Pick all that fit</legend><div class="opts" id="cats">
+      <label class="opt"><input type="checkbox" value="Apparel"><span>Apparel</span></label>
+      <label class="opt"><input type="checkbox" value="Beds and blankets"><span>Beds and blankets</span></label>
+      <label class="opt"><input type="checkbox" value="Collars, leashes, and harnesses"><span>Collars, leashes, and harnesses</span></label>
+      <label class="opt"><input type="checkbox" value="Accessories"><span>Accessories</span></label>
+      <label class="opt"><input type="checkbox" value="Grooming and care"><span>Grooming and care</span></label>
+      <label class="opt"><input type="checkbox" value="Toys"><span>Toys</span></label>
+      <label class="opt"><input type="checkbox" value="Treats and food"><span>Treats and food</span></label>
+      <label class="opt"><input type="checkbox" value="Bowls and home"><span>Bowls and home</span></label>
+      <label class="opt"><input type="checkbox" value="Travel"><span>Travel</span></label>
+      <label class="opt"><input type="checkbox" value="For pet parents"><span>For pet parents</span></label></div></fieldset>
+    <div class="f2">
+      <label>Retailer margin you'd offer (%)<input id="margin" type="number" inputmode="decimal" min="0" max="80" placeholder="30"></label>
+      <label>Typical shipping time (business days)<input id="ship_days" type="number" inputmode="numeric" min="0" max="30" placeholder="3"></label>
+      <label>Price range<select id="price_range"><option value="">Choose one</option><option>Under $25</option><option>$25 to $60</option><option>$60 to $150</option><option>Over $150</option><option>A mix</option></select></label>
+    </div>
+    <label>What makes your brand special?<textarea id="about" maxlength="2000" placeholder="Materials, story, bestsellers, press…"></textarea></label>
+    <div class="row" style="display:flex;flex-wrap:wrap;gap:14px;align-items:center">
+      <button class="send" id="send">Send application</button>
+      <span class="fine">We reply within a week. Your details only go to the Elise Galleria team.</span>
+    </div>
+    <p class="fine" id="msg" role="status"></p>
+    <div id="result"></div>
+  </form>
+</div></section>
+
+<footer class="band"><div class="wrap"><a href="https://elisegalleria.com">elisegalleria.com</a><a href="https://elisegalleria.com/pages/elise-galleria-terms-conditions">Vendor agreement</a><a href="privacy.html">Privacy</a><span>© 2026 Fur Elise Pets, LLC</span></div></footer>
+
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: false } });
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const pick = n => document.querySelector(`input[name="${n}"]:checked`)?.value;
+const src = new URLSearchParams(location.search).get('from') || 'direct';
+$('#f').addEventListener('submit', async e => {
+  e.preventDefault();
+  const cats = [...document.querySelectorAll('#cats input:checked')].map(i => i.value);
+  const a = { brand: $('#brand').value.trim(), website: $('#website').value.trim(), contact_name: $('#contact_name').value.trim(), email: $('#email').value.trim(),
+    instagram: $('#instagram').value.trim(), shop: $('#shop').value.trim(), us_based: pick('us') === 'true', on_shopify: pick('shopify') === 'true',
+    collective: pick('collective') || '', categories: cats, dog_products: cats.length > 0 && !(cats.length === 1 && cats[0] === 'Not for dogs'),
+    margin: $('#margin').value, ship_days: $('#ship_days').value, price_range: $('#price_range').value, about: $('#about').value.trim(), source: src };
+  if (!a.brand || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(a.email)) { $('#msg').textContent = 'Add your brand name and a valid email.'; return; }
+  if (!pick('us') || !pick('shopify') || !pick('collective')) { $('#msg').textContent = 'Answer the three quick questions about location, Shopify, and Collective.'; return; }
+  $('#send').disabled = true; $('#msg').textContent = 'Sending…';
+  const { data, error } = await sb.rpc('eg_apply', { a });
+  $('#send').disabled = false;
+  if (error) { $('#msg').textContent = error.message || 'Something went wrong. Try again.'; return; }
+  $('#msg').textContent = '';
+  const fit = data.fit;
+  $('#result').innerHTML = fit === 'fit'
+    ? `<div class="result fit"><h3>You look like a great fit</h3><p>Thank you, ${h(a.brand)}. We'll email ${h(a.email)} within a week with next steps and the partner&nbsp;agreement.</p></div>`
+    : fit === 'review'
+    ? `<div class="result review"><h3>Thank you, we'll take a look</h3><p>We'll review ${h(a.brand)} and email you within a week. ${a.collective !== 'yes' ? "If you haven't yet, you can turn on Shopify Collective from your Shopify admin's Apps in the meantime. It's free." : ''}</p></div>`
+    : `<div class="result not_now"><h3>Thanks for applying</h3><p>Right now, Elise Galleria works a little differently:</p><ul>${(data.reasons || []).map(r => `<li>${h(r)}</li>`).join('')}</ul><p class="fine">If anything changes, apply again any time.</p></div>`;
+  $('#send').style.display = 'none';
+  $('#result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+});
+})();
+</script>
+</body>
+</html>
