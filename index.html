@@ -57,6 +57,7 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-height:1.4}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
@@ -147,6 +148,12 @@ async function load() {
     sb.from('gift_offers').select('*').in('program_id', ids).order('created_at', { ascending: false })
   ]);
   S.partners = pa.data || []; S.offers = of.data || [];
+  const [bi, rt] = await Promise.all([
+    sb.from('brand_ig').select('program_id,username,followers,status,last_synced_at,last_error').in('program_id', ids),
+    sb.from('rep_tracking').select('rep_id,program_id,visible,reason,followers,checked_at').in('program_id', ids)
+  ]);
+  S.brandIg = Object.fromEntries((bi.data || []).map(b => [b.program_id, b]));
+  S.track = Object.fromEntries((rt.data || []).map(t => [t.rep_id + '|' + t.program_id, t]));
   S.ownerName = (await sb.rpc('my_owner_name')).data || null;
   if (S.programs.some(p => /^elise galleria/i.test(p.name))) { const v = await sb.rpc('eg_vendor_list'); S.vendors = v.error ? null : (v.data || []); } else S.vendors = null;
   S.matches = S.offers.length ? ((await sb.from('gift_matches').select('*').in('offer_id', S.offers.map(o => o.id)).order('updated_at')).data || []) : [];
@@ -472,7 +479,7 @@ function vVendors() {
 
 /* ---------- settings ---------- */
 function vSettings() {
-  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, and your Shopify store for each brand.')}</p>
+  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
   <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
     <label>Contact name<input name="cn" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
@@ -482,11 +489,48 @@ function vSettings() {
     <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
+    ${igSettings(p)}
     <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically. Shopify will ask you to approve it.')}</p>`}
     <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Store address<input name="dom" id="dom_${p.id}" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
     <button type="button" class="b ${st.shop_domain ? 'ghost' : ''}" data-act="shopConnect" data-id="${p.id}">${st.shop_domain ? 'Reconnect' : 'Connect Shopify'}</button></div>
     <p class="meta">${kept('Find the address in Shopify under Settings, then Domains. It ends in .myshopify.com.')}</p>
     <button class="b">Save</button></form></section>`; }).join('')}</div>`;
+}
+/* ---------- brand Instagram: connect once, every rep's tagged posts are found ---------- */
+const IG_FIX = {
+  no_page: 'Facebook didn\'t share a Page with us. Your brand\'s Instagram has to be linked to a Facebook Page, and you pick that Page when you sign in.',
+  page_no_ig: 'The Page you picked doesn\'t have your Instagram linked yet.',
+  exchange: 'Facebook didn\'t finish the sign-in. This is usually a hiccup on their side.',
+  expired_link: 'The sign-in link expired.',
+  error: 'Something went wrong on our side.'
+};
+function igSettings(p) {
+  const b = S.brandIg?.[p.id], on = b && (b.status === 'connected' || b.status === 'expiring');
+  const status = !b || b.status === 'disconnected' ? `<p class="meta">${kept('Connect your brand\'s Instagram once and every rep\'s public posts that tag you are found and counted, with no setup on their side. Reps who also connect their own account add reach and views.')}</p>`
+    : b.status === 'expired' ? `<p class="meta"><span class="pill warn">Expired</span> ${kept('Reconnect so new rep posts keep counting. Facebook asks for this about every 60 days.')}</p>`
+    : `<p class="meta"><span class="pill ${b.status === 'expiring' ? 'warn' : 'ok'}">${b.status === 'expiring' ? 'Ends this week' : 'Connected'}</span> @${h(b.username || '')}${b.followers != null ? ' · ' + num(b.followers) + ' followers' : ''}${b.last_synced_at ? ' · checked ' + h(fmt(b.last_synced_at)) : ''}</p>`;
+  const err = S.igErr && S.igErr.p === p.id ? `<p class="meta" style="color:var(--warn)"><b>That didn't connect.</b> ${h(IG_FIX[S.igErr.code] || S.igErr.msg || IG_FIX.error)} The steps below fix it.</p>` : '';
+  const vis = Object.values(S.track || {}).filter(t => t.program_id === p.id), hidden = vis.filter(t => !t.visible).length;
+  return `<h3 class="mt">Instagram</h3>${status}${err}
+    <div class="row"><button type="button" class="b ${on ? 'ghost' : ''}" data-act="igConnect" data-id="${p.id}">${on ? 'Reconnect' : b ? 'Reconnect Instagram' : 'Connect Instagram'}</button>
+    ${on ? `<button type="button" class="b ghost" data-act="igOff" data-id="${p.id}">Disconnect</button>` : ''}</div>
+    ${on && vis.length ? `<p class="meta">${num(vis.length - hidden)} of ${num(vis.length)} reps' accounts are visible to us.${hidden ? ' ' + kept(`${hidden} can't be seen yet: see “A rep shows Can't see” below.`) : ''}</p>` : ''}
+    ${igHelp(p, !!S.igErr && S.igErr.p === p.id)}`;
+}
+function igHelp(p, open) {
+  const step = (t, b) => `<li><b>${t}</b><br><span class="meta">${kept(b)}</span></li>`;
+  return `<details class="mt"${open ? ' open' : ''}><summary class="b sm ghost" style="display:inline-block">Having trouble connecting?</summary>
+    <ol class="steps">
+    ${step('Make it a business or creator account', 'In Instagram, open your profile, tap the menu, then Settings, then Account type and tools, and switch to a professional account. It\'s free.')}
+    ${step('Link it to a Facebook Page', 'In Instagram, tap Edit profile, then Page, and pick your brand\'s Facebook Page (or create one there). Linking it to your personal Facebook profile isn\'t enough.')}
+    ${step('Pick that Page and Instagram when Facebook asks', 'During sign-in, Facebook lists your Pages and Instagram accounts. Check the brand\'s Page and its Instagram account.')}
+    ${step('Picked the wrong one, or Facebook skipped the choice?', 'On Facebook, go to Settings and privacy, then Settings, then Business integrations. Remove The Collabist, then Connect again and you\'ll get to choose.')}
+    ${step('Page managed in Meta Business Suite?', 'Sign in with the Facebook profile that has full control of the Page. Someone with partial access can\'t share it.')}
+    ${step('A rep shows Can\'t see', 'Their account is personal, private, or the handle on their profile is misspelled. Ask them to switch to a free creator account and keep it public, or to connect Instagram in the app. You can check a handle here:')}
+    </ol>
+    <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Check a rep's handle<input id="igc_${p.id}" placeholder="@theirhandle"></label><button type="button" class="b sm ghost" data-act="igCheck" data-id="${p.id}">Check</button></div>
+    <p class="meta" id="igcr_${p.id}"></p>
+    <p class="meta">${kept('Still stuck? Write to us from the Support page and we\'ll help.')} <a href="support.html">Support</a></p></details>`;
 }
 function codesPanel() {
   const pend = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id));
@@ -601,6 +645,16 @@ function chartBars(rows, key, fmtv, label) {
   const labels = [0, Math.floor(rows.length / 2), rows.length - 1].filter((v, i, a) => a.indexOf(v) === i).map(lab).join('');
   return `<svg viewBox="0 0 ${W} ${H}" width="100%" role="img" aria-label="${h(label)} by week" style="display:block;max-height:200px">${bars}${labels}</svg>`;
 }
+const brandIgOn = () => S.programs.filter(p => inBrand(p.id)).some(p => ['connected', 'expiring'].includes(S.brandIg?.[p.id]?.status));
+function igPill(r) {
+  if (r.ig_status === 'connected') return '<span class="pill ok" title="Connected their own account: reach and views included">Connected</span>';
+  if (r.ig_status === 'expiring') return '<span class="pill warn">Ends soon</span>';
+  const t = Object.values(S.track || {}).find(x => x.rep_id === (r.id || r.rep_id) && (!r.program_id || x.program_id === r.program_id));
+  if (t?.visible) return '<span class="pill ok" title="Found through your brand account: likes and comments">Tracked</span>';
+  if (t && !t.visible) return `<span class="pill warn" title="${t.reason === 'no_handle' ? 'No Instagram handle on their profile' : 'Personal or private account, or a misspelled handle'}">Can't see</span>`;
+  if (r.ig_status === 'expired') return '<span class="pill warn">Expired</span>';
+  return '<span class="pill">Not yet</span>';
+}
 function vInsights() {
   if (!S.ins && !S.insErr) { loadInsights(); }
   const head = `<div class="row sp"><div><h2>Program <em>insights</em></h2><p class="lead">${kept('Every post, view, sale, and reward, by rep and over time. Instagram numbers refresh every 6 hours from connected accounts.')}</p></div>
@@ -618,7 +672,8 @@ function vInsights() {
   const growth = r => r.followers != null && r.followers_start != null ? (r.followers - r.followers_start) : null;
   const typeRows = Object.entries(types).sort((a, b) => b[1].posts - a[1].posts);
   return head + `
-  ${noIg ? `<section class="panel" style="margin-bottom:20px"><h3>Turn on automatic tracking</h3><p class="meta">${kept(`None of your reps have connected Instagram yet. Once they do (it's a step in their app tour), reach, views, saves, shares, and media value fill in here, and posts that tag you count on their own.`)}</p></section>` : ''}
+  ${!brandIgOn() ? `<section class="panel" style="margin-bottom:20px"><h3>Turn on automatic tracking</h3><p class="meta">${kept(`Connect your brand's Instagram once and every rep's public posts that tag you are found and counted, with no setup on their side.`)}</p><button class="b sm" data-tab="settings">Connect in Settings</button></section>`
+    : noIg ? `<section class="panel" style="margin-bottom:20px"><h3>Want reach and views too?</h3><p class="meta">${kept(`Rep posts that tag you are already being counted, with likes and comments. Reps who connect their own Instagram in the app add reach, views, saves, and shares.`)}</p></section>` : ''}
   <h3>Reach and engagement</h3>
   <div class="kpis">${k(short(T.reach), 'people reached', noIg ? 'from connected reps' : '')}${k(short(T.views), 'views')}${k(eng, 'engagement rate', 'likes, comments, saves, and shares ÷ reach')}${k(short(T.saves), 'saves')}${k(short(T.shares), 'shares')}${k(money(T.emv), 'estimated media value')}</div>
   <h3>Sales and cost</h3>
@@ -634,7 +689,7 @@ function vInsights() {
     <tbody>${rows.map(r => { const g = growth(r); return `<tr><td><div class="who">${h(r.name || 'Rep')}</div><div class="meta">${h(r.handle || '')}${S.brand === 'all' && S.programs.length > 1 ? ' · ' + h(progName(r.program_id)) : ''}</div></td>
       <td class="n">${r.followers != null ? num(r.followers) : '—'}${g ? `<div class="meta">${g > 0 ? '+' : ''}${num(g)}</div>` : ''}</td><td class="n">${num(r.posts)}</td><td class="n">${num(r.reach)}</td><td class="n">${num(r.views)}</td>
       <td class="n">${pct(r.interactions, r.reach)}</td><td class="n">${num(r.saves)}</td><td class="n">${num(r.shares)}</td><td class="n">${money(r.emv)}</td><td class="n">${num(r.orders)}</td><td class="n">${money(r.revenue)}</td><td class="n">${money(r.paid)}</td><td class="n">${num(r.points)}</td>
-      <td class="n">${r.last_post ? fmt(r.last_post) : '—'}</td><td>${r.ig_status === 'connected' ? '<span class="pill ok">Connected</span>' : r.ig_status === 'expired' ? '<span class="pill warn">Expired</span>' : '<span class="pill">Not yet</span>'}</td></tr>`; }).join('') || `<tr><td colspan="15" class="meta">No reps yet.</td></tr>`}</tbody></table></div></section>
+      <td class="n">${r.last_post ? fmt(r.last_post) : '—'}</td><td>${igPill(r)}</td></tr>`; }).join('') || `<tr><td colspan="15" class="meta">No reps yet.</td></tr>`}</tbody></table></div></section>
   <div class="grid2 mt">
     <section class="panel"><h3>By post type</h3>${typeRows.length ? `<table><thead><tr><th>Type</th><th class="n">Posts</th><th class="n">Reach</th><th class="n">Avg reach</th></tr></thead><tbody>${typeRows.map(([t, v]) => `<tr><td>${h(TYPE[t] || t)}</td><td class="n">${num(v.posts)}</td><td class="n">${num(v.reach)}</td><td class="n">${num(v.posts ? Math.round(v.reach / v.posts) : 0)}</td></tr>`).join('')}</tbody></table>` : `<p class="meta">No approved posts in this range.</p>`}</section>
     <section class="panel"><h3>Challenges</h3>${ch.length ? `<table><thead><tr><th>Challenge</th><th class="n">Joined</th><th class="n">Posted</th><th class="n">Done</th><th class="n">Reach</th></tr></thead><tbody>${ch.map(c => `<tr><td><div class="who">${h(c.title)}</div><div class="meta">${c.due_on ? 'due ' + fmt(c.due_on) : 'no due date'} · ${c.points} pts</div></td><td class="n">${num(c.joined)}</td><td class="n">${num(c.posted)}</td><td class="n">${pct(c.posted, c.joined)}</td><td class="n">${num(c.reach)}</td></tr>`).join('')}</tbody></table>` : `<p class="meta">No challenges in this range.</p>`}</section>
@@ -721,6 +776,23 @@ document.addEventListener('click', e => {
   if (a === 'giftClose' || a === 'giftOpen') return act(() => sb.from('gift_offers').update({ status: a === 'giftClose' ? 'closed' : 'open' }).eq('id', id), a === 'giftClose' ? 'Gift closed' : 'Gift reopened');
   if (a === 'partnerLink') { const pa = S.partners.find(p => p.id === id); if (!pa) return; const link = partnerLink(pa);
     return navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to ' + pa.name + '.'), () => prompt('Copy this link', link)); }
+  if (a === 'igConnect') { t.disabled = true; t.textContent = 'Opening Facebook…';
+    return (async () => { const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(URL_ + '/functions/v1/instagram-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || ''), apikey: KEY }, body: JSON.stringify({ program_id: t.dataset.id }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      if (j.url) { try { localStorage.setItem('collabist-ig-p', t.dataset.id); } catch {} return location.assign(j.url); }
+      t.disabled = false; t.textContent = 'Connect Instagram'; toast(j.error || "Couldn't reach Facebook. Try again."); })(); }
+  if (a === 'igOff') { if (!confirm('Disconnect Instagram? New rep posts won\'t be found automatically until you reconnect.')) return;
+    return act(() => sb.rpc('brand_ig_disconnect', { p: t.dataset.id }), 'Instagram disconnected'); }
+  if (a === 'igCheck') { const box = $('#igc_' + t.dataset.id), out = $('#igcr_' + t.dataset.id), hd = (box.value || '').trim(); if (!hd) return toast('Type a handle first');
+    out.textContent = 'Checking…';
+    return (async () => { const { data: { session } } = await sb.auth.getSession();
+      const r = await fetch(URL_ + '/functions/v1/instagram-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || ''), apikey: KEY }, body: JSON.stringify({ check: hd, program_id: t.dataset.id }) }).catch(() => null);
+      const j = r ? await r.json().catch(() => ({})) : {};
+      out.textContent = j.ok ? `We can see @${j.username}${j.followers != null ? ' (' + num(j.followers) + ' followers)' : ''}. Their posts that tag you will be counted.`
+        : j.reason === 'no_brand' ? 'Connect your brand\'s Instagram first, then check again.'
+        : j.reason === 'bad_handle' ? 'That doesn\'t look like an Instagram handle.'
+        : "We can't see that account. It's personal, private, or the handle is spelled differently. Ask them to switch to a free creator account and keep it public."; })(); }
   if (a === 'shopConnect') { const shop = ($('#dom_' + t.dataset.id).value || '').trim(); if (!shop) return toast('Type your store address first');
     t.disabled = true; t.textContent = 'Opening Shopify…';
     return (async () => { const { data: { session } } = await sb.auth.getSession();
@@ -806,6 +878,11 @@ async function start(session) {
   try { if (await load()) render(); } catch (e) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>load</em></h2><p>${h(e.message || 'Try again in a moment.')}</p><button class="b ghost" onclick="location.reload()">Try again</button></div>`; }
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) start(session); if (ev === 'SIGNED_OUT') signInView(); });
+(() => { const q = new URLSearchParams(location.search); const st = q.get('ig'); if (!st) return; const code = q.get('code') || '', m = q.get('msg') || '';
+  let pid = ''; try { pid = localStorage.getItem('collabist-ig-p') || ''; } catch {}
+  history.replaceState(null, '', location.pathname); S.tab = 'settings';
+  if (st === 'error') S.igErr = { p: pid, code, msg: m };
+  setTimeout(() => toast(st === 'connected' ? `Instagram connected${m ? ': @' + m : ''}. Rep posts are being found now.` : st === 'cancelled' ? 'Instagram wasn\'t connected.' : "Instagram didn't connect. The fix is under Settings."), 600); })();
 (() => { const q = new URLSearchParams(location.search); const st = q.get('shopify'); if (!st) return; const m = q.get('msg') || '';
   history.replaceState(null, '', location.pathname); if (st === 'connected') S.tab = 'settings';
   setTimeout(() => toast(st === 'connected' ? (m || 'Store connected') : ("Shopify didn't connect. " + m)), 600); })();
