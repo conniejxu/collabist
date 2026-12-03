@@ -166,7 +166,7 @@ const TOOLS = ['Another rep app', 'Spreadsheets', 'DMs and email', 'Nothing yet'
 const chips = (key, list) => `<div class="chips" role="group">${list.map(v => `<button type="button" class="chip" data-k="${key}" data-v="${h(v)}" aria-pressed="false">${h(v)}</button>`).join('')}</div>`;
 
 function form() {
-  $('#panel').innerHTML = `<h3 style="font:400 30px/1.1 'Instrument Serif',serif;color:var(--red);margin:0 0 18px">Save your spot</h3>
+  $('#panel').innerHTML = `<h3 style="font:400 30px/1.1 'Instrument Serif',serif;color:var(--red);margin:0 0 18px">Save your <em>spot</em></h3>
   <form id="f" novalidate>
     <div class="two"><label>Your name<input id="nm" autocomplete="name" required maxlength="80"></label>
     <label>Email<input id="em" type="email" autocomplete="email" required maxlength="200"></label></div>
