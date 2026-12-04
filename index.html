@@ -148,7 +148,8 @@ async function load() {
   ]);
   if (pr.error) throw pr.error;
   const adminAccts = new Set((ad.data || []).map(a => a.account_id));
-  S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id));
+  // The Contentist's invite program runs in the background; it isn't a brand to manage here.
+  S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
   if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>This email isn't an owner of any brand on the Collabist.</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
   if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
   const ids = S.programs.map(p => p.id);
