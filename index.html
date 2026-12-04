@@ -122,7 +122,10 @@ const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.pr
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a sign&#8209;in&nbsp;code.</p>
+  $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span><h2>Welcome <em>back</em></h2><p class="lead">Sign in with Apple, or get a sign&#8209;in code by&nbsp;email.</p>
+  <button type="button" class="b" id="appleIn" style="width:100%;background:#000;border-color:#000;color:#fff">Sign in with Apple</button>
+  <p class="meta">Use the Apple ID with your brand owner email, and choose Share My Email the first&nbsp;time.</p>
+  <p class="meta mt" style="text-align:center">or use a code</p>
   <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
   <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Sign in</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p>
@@ -133,6 +136,7 @@ function signInView(msg) {
   $('#f2').onsubmit = async e => { e.preventDefault();
     const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
     if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
+  $('#appleIn').onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: location.origin + location.pathname } }); if (error) $('#msg').textContent = kept(error.message); };
 }
 
 /* ---------- load ---------- */
@@ -539,7 +543,7 @@ function vStoreGifts() {
       const num = (g.shopify_order_id || '').split('/').pop();
       const link = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? g.tracking_url : num ? shopAdmin(shop, '/orders/' + num) : '';
       return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${h(what)}${g.retail_value ? ' · ' + money(+g.retail_value) + ' retail' : ''}${g.offered_at ? ' · ' + h(fmt(g.offered_at)) : ''}</div></div>
-      <div class="row"><span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div></li>`; }).join('')}</ul>` : '';
+      <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div></li>`; }).join('')}</ul>` : '';
   return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept('Pick reps and products. Each rep picks their size and confirms their address in the app, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.')}</p></div>
     <div class="row">${ps.length > 1 ? ps.map(x => `<button class="chip" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}">${h(x.name)}</button>`).join('') : ''}<a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
     ${!sg ? '<p class="meta mt">Loading your store…</p>' : `<div class="grid2 mt">
