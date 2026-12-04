@@ -122,10 +122,11 @@ const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.pr
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<div class="signin panel"><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a sign&#8209;in&nbsp;code.</p>
+  $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span><h2>Welcome <em>back</em></h2><p class="lead">Sign in with your brand owner email. We'll email you a sign&#8209;in&nbsp;code.</p>
   <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
   <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Sign in</button></form>
-  <p class="meta mt" id="msg">${h(msg || '')}</p></div>`;
+  <p class="meta mt" id="msg">${h(msg || '')}</p>
+  <p class="meta mt">Are you a rep? Reps sign in on the Collabist iPhone app, with the email they applied&nbsp;with.</p></div>`;
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
     $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
@@ -561,6 +562,7 @@ const IG_FIX = {
 function igSettings(p) {
   const b = S.brandIg?.[p.id], on = b && (b.status === 'connected' || b.status === 'expiring');
   const status = !b || b.status === 'disconnected' ? `<p class="meta">${kept('Connect your brand\'s Instagram once and every rep\'s public posts that tag you are found and counted, with no setup on their side. Reps who also connect their own account add reach and views.')}</p>`
+    : b.status === 'no_access' ? `<p class="meta"><span class="pill warn">Reconnect needed</span> @${h(b.username || '')} ${kept('Facebook stopped sharing this account with us, usually after a sign-in where it wasn\'t ticked. Reconnect and tick every Instagram account you run, so the others stay connected too.')}</p>`
     : b.status === 'expired' ? `<p class="meta"><span class="pill warn">Expired</span> ${kept('Reconnect so new rep posts keep counting. Facebook asks for this about every 60 days.')}</p>`
     : `<p class="meta"><span class="pill ${b.status === 'expiring' ? 'warn' : 'ok'}">${b.status === 'expiring' ? 'Ends this week' : 'Connected'}</span> @${h(b.username || '')}${b.followers != null ? ' · ' + num(b.followers) + ' followers' : ''}${b.last_synced_at ? ' · checked ' + h(fmt(b.last_synced_at)) : ''}</p>`;
   const err = S.igErr && S.igErr.p === p.id ? `<p class="meta" style="color:var(--warn)"><b>That didn't connect.</b> ${h(IG_FIX[S.igErr.code] || S.igErr.msg || IG_FIX.error)} The steps below fix it.</p>` : '';
@@ -578,7 +580,8 @@ function igHelp(p, open) {
     ${step('Make it a business or creator account', 'In Instagram, open your profile, tap the menu, then Settings, then Account type and tools, and switch to a professional account. It\'s free.')}
     ${step('Link it to a Facebook Page', 'In Instagram, tap Edit profile, then Page, and pick your brand\'s Facebook Page (or create one there). Linking it to your personal Facebook profile isn\'t enough.')}
     ${step('Pick that Page and Instagram when Facebook asks', 'During sign-in, Facebook lists your Pages and Instagram accounts. Check the brand\'s Page and its Instagram account.')}
-    ${step('Picked the wrong one, or Facebook skipped the choice?', 'On Facebook, go to Settings and privacy, then Settings, then Business integrations. Remove The Collabist, then Connect again and you\'ll get to choose.')}
+    ${step('Picked the wrong one, or Facebook skipped the choice?', 'On Facebook, go to Settings and privacy, then Settings, then Business integrations. Remove The Appist (the company behind The Collabist), then Connect again and you\'ll get to choose.')}
+    ${step('Run more than one Instagram?', 'Facebook keeps only the accounts you tick in your latest sign-in. If you connect more than one brand, or your own account too, tick all of them every time, or the ones you leave out stop updating.')}
     ${step('Page managed in Meta Business Suite?', 'Sign in with the Facebook profile that has full control of the Page. Someone with partial access can\'t share it.')}
     ${step('A rep shows Can\'t see', 'Their account is personal, private, or the handle on their profile is misspelled. Ask them to switch to a free creator account and keep it public, or to connect Instagram in the app. You can check a handle here:')}
     </ol>
@@ -889,6 +892,14 @@ function searchPanel(pid) {
     ${r.rep_posts?.length ? `<b class="sub2">Rep posts</b><ul class="list">${r.rep_posts.map(p => `<li><div><div class="who">${link(p.permalink, h(p.first_name || 'Rep') + ' · ' + fmt(p.posted_at))}</div><div class="meta">${h(p.caption || '')}</div></div><span class="meta">${num(p.reach)} reached</span></li>`).join('')}</ul>` : ''}
     ${n ? '' : `<p class="meta">Nothing matched. Try a product name, a hashtag, or a rep's handle.</p>`}</section>`;
 }
+// Shown when Facebook stops sharing the account (a later sign-in where it wasn't ticked) or the 60-day sign-in ran out.
+// The numbers below stay, but nothing new comes in until it's reconnected.
+function lostPanel(g) {
+  if (g.status !== 'no_access' && g.status !== 'expired') return '';
+  const why = g.status === 'expired' ? 'The Facebook sign-in for this account ran out, which happens about every 60 days.'
+    : `Facebook stopped sharing @${h(g.username || '')} with us. This usually happens after signing in to Facebook for another account and leaving this one unticked.`;
+  return `<section class="panel mt" style="border-color:var(--warn)"><p><span class="pill warn">Reconnect needed</span> ${kept(why + ' The numbers below are from the last check' + (g.last_synced_at ? ' on ' + h(fmt(g.last_synced_at)) : '') + '. Reconnect in Settings and tick every Instagram account you run.')}</p><button type="button" class="b sm" data-tab="settings">Go to Settings</button></section>`;
+}
 function vBrand() {
   const pid = bgPid(), p = S.programs.find(x => x.id === pid);
   const pick = S.brand === 'all' && S.programs.length > 1 ? `<div class="chips" role="group" aria-label="Brand">${S.programs.map(x => `<button class="chip" data-bg="pick" data-id="${x.id}" aria-pressed="${x.id === pid}">${h(x.name)}</button>`).join('')}</div>` : '';
@@ -900,7 +911,7 @@ function vBrand() {
   if (!g) { loadBrandGrowth(pid); return head() + `<p class="lead">Loading…</p>`; }
   if (g.loading) return head() + `<p class="lead">Loading…</p>`;
   if (g.error) return head() + `<div class="empty"><p>${h(g.error)}</p><button class="b ghost" data-bg="reload">Try again</button></div>`;
-  if (!g.connected) return head(g) + `<div class="empty"><h2>Connect <em>Instagram</em></h2><p>${kept(`Connect ${p?.name || 'your brand'}'s Instagram once in Settings and this page fills in with up to two years of history.`)}</p><button class="b" data-tab="settings">Go to Settings</button></div>`;
+  if (!g.connected) return head(g) + `<div class="empty"><h2>Connect <em>Instagram</em></h2><p>${kept(`Connect ${p?.name || 'your brand'}'s Instagram once in Settings and this page fills in with up to two years of history.`)}</p><button class="b" data-tab="settings">Go to Settings</button></section>`;
 
   const ms = bgMonths(g), all = g.months || [], cur = all[all.length - 1] || {}, prev = all[all.length - 2] || {}, ly = all[all.length - 13] || {};
   const day = new Date().getDate(), dim = new Date(new Date().getFullYear(), new Date().getMonth() + 1, 0).getDate();
@@ -929,7 +940,7 @@ function vBrand() {
   const comments = (g.comments || []).slice(0, 12);
   const repShare = cur.reach ? (cur.rep_reach || 0) / ((cur.reach || 0) + (cur.rep_reach || 0)) * 100 : null;
   const top = g.top_posts || [];
-  return head(g) + searchPanel(pid) + `<div class="mt">${briefPanel(g, pid)}</div>
+  return head(g) + lostPanel(g) + searchPanel(pid) + `<div class="mt">${briefPanel(g, pid)}</div>
   <h3 class="mt">This month, <em>compared</em></h3>${kpis}
   <div class="grid2">
     <section class="panel"><div class="row sp"><h3>Your <em>followers</em></h3><span class="meta">dashed = estimated</span></div>${lineChart(ms, 'followers', 'Followers by month')}</section>

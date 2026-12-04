@@ -84,7 +84,13 @@ ul.list{padding-left:20px;margin:16px 0 0;color:var(--text)}ul.list li{margin:6p
 .prices th,.prices td{text-align:left;padding:12px 10px;border-bottom:1px solid var(--line)}
 .prices th{font-weight:600;color:var(--red);font-size:13px}
 .prices s{color:var(--mute)}
-.prices b{color:var(--red)}
+.prices b{color:var(--red);white-space:nowrap}
+.billing{display:inline-flex;gap:4px;margin-top:20px;padding:4px;border:1px solid var(--line);border-radius:999px;background:var(--card)}
+.billing button{font:inherit;font-size:14px;font-weight:600;border:0;border-radius:999px;padding:8px 16px;background:transparent;color:var(--red);cursor:pointer}
+.billing button[aria-pressed="true"]{background:var(--red);color:#fff}
+.billing .save{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--blush);color:var(--red);font-size:12px}
+.billing button[aria-pressed="true"] .save{background:#fff}
+.prices .was{margin-right:6px}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-block:22px 40px}
 footer a{color:var(--mute);margin-right:16px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:var(--ivory);padding:10px 18px;border-radius:999px;font-size:14px}
@@ -131,13 +137,26 @@ footer a{color:var(--mute);margin-right:16px}
       <li><strong>Free concierge setup:</strong> we move your reps, codes, and links over for you.</li>
       <li><strong>A direct line</strong> to shape what we build next.</li>
     </ul>
+    <div class="billing" role="group" aria-label="Billing">
+      <button type="button" data-bill="mo" aria-pressed="true">Monthly</button>
+      <button type="button" data-bill="yr" aria-pressed="false">Yearly<span class="save">Save 16%</span></button>
+    </div>
     <div class="tw"><table class="prices">
-      <tr><th>Plan</th><th>Usually</th><th>Founding</th></tr>
-      <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
-      <tr><td>Studio</td><td><s>$49/mo + 2%</s></td><td><b>$29/mo + 2%</b></td></tr>
-      <tr><td>Growth</td><td><s>$129/mo + 1%</s></td><td><b>$77/mo + 1%</b></td></tr>
-      <tr><td>Scale</td><td><s>$299/mo</s></td><td><b>$179/mo</b></td></tr>
+      <thead><tr><th>Plan</th><th>Usually</th><th>Founding</th></tr></thead>
+      <tbody data-bill="mo">
+        <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
+        <tr><td>Studio</td><td><s>$49/mo + 2%</s></td><td><b>$29/mo + 2%</b></td></tr>
+        <tr><td>Growth</td><td><s>$129/mo + 1%</s></td><td><b>$77/mo + 1%</b></td></tr>
+        <tr><td>Scale</td><td><s>$299/mo</s></td><td><b>$179/mo</b></td></tr>
+      </tbody>
+      <tbody data-bill="yr" hidden>
+        <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
+        <tr><td>Studio</td><td><s class="was">$588</s>$490/yr + 2%</td><td><b>$294/yr + 2%</b></td></tr>
+        <tr><td>Growth</td><td><s class="was">$1,548</s>$1,290/yr + 1%</td><td><b>$774/yr + 1%</b></td></tr>
+        <tr><td>Scale</td><td><s class="was">$3,588</s>$2,990/yr</td><td><b>$1,794/yr</b></td></tr>
+      </tbody>
     </table></div>
+    <p class="fine" data-bill="yr" hidden>Yearly is two months free: the crossed-out price is 12 months at the monthly price. Founding brands keep 40% off either way.</p>
     <p class="fine">Every paid plan starts with a 14-day free trial. Spots go in waitlist order, and each brand you invite moves you up.</p>
   </div>
   <div class="card" id="panel"></div>
@@ -150,6 +169,13 @@ footer a{color:var(--mute);margin-right:16px}
 
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script>
+// Monthly / Yearly prices on the Founding 50 table.
+document.querySelectorAll('.billing button').forEach(b => b.addEventListener('click', () => {
+  const on = b.dataset.bill;
+  document.querySelectorAll('.billing button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
+  document.querySelectorAll('tbody[data-bill], p[data-bill]').forEach(el => { el.hidden = el.dataset.bill !== on; });
+}));
+
 (() => {
 const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { persistSession: false } });
 const $ = s => document.querySelector(s);
