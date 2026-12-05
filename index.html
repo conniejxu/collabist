@@ -243,7 +243,7 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = seen ? null : 0; if (!seen) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -300,7 +300,7 @@ function setupPanel() {
   ];
   const done = steps.filter(x => x[1]).length;
   if (done === steps.length || (hidden && !S.fresh)) return '';
-  return `<section class="panel" style="margin-bottom:20px"><div class="row sp"><div><h3 style="margin:0">Get set up</h3><p class="meta">${done} of ${steps.length} done. Most brands finish in about 15 minutes.</p></div><button class="b sm ghost" data-act="hideSetup">Hide</button></div>
+  return `<section class="panel" style="margin-bottom:20px"><div class="row sp"><div><h3 style="margin:0">Get set up</h3><p class="meta">${done} of ${steps.length} done. Most brands finish in about 15 minutes.</p></div><div class="row"><button class="b sm ghost" data-tour="start">Take the 1-minute tour</button><button class="b sm ghost" data-act="hideSetup">Hide</button></div></div>
   <ul class="list">${steps.map(([t, ok, tab, why]) => `<li><div><div class="who">${ok ? '✓ ' : ''}${h(t)}</div><div class="meta">${kept(why)}</div></div>${ok ? '<span class="pill">Done</span>' : `<button class="b sm" data-tab="${tab}">Start</button>`}</li>`).join('')}</ul></section>`;
 }
 function creditPanel() {
