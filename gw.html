@@ -1,0 +1,233 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Collab giveaway · The Collabist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--red:#6a0d12;--deep:#4e0a0e;--ivory:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pink:#ecc9cb;--ok:#3d6050;--sage:#e6ece3;--warn:#8a3a2a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--ivory);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance;margin:0}p,li{text-wrap:pretty}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:860px;margin:0 auto}
+header{background:var(--red);color:var(--ivory);padding-top:calc(env(safe-area-inset-top,0px) + 22px);padding-bottom:36px}
+.brand{display:flex;gap:10px;align-items:center;font:400 24px/1 "Instrument Serif",serif;margin-bottom:30px}.brand em{font-style:italic}
+h1{font:400 clamp(36px,6vw,56px)/1.04 "Instrument Serif",serif;letter-spacing:-.02em}h1 em{font-style:italic;color:var(--pink)}
+.lede{color:#f2dede;margin:12px 0 0;max-width:44em;font-size:17px}
+main{padding-block:30px 64px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:24px;padding:22px;margin-bottom:18px;box-shadow:0 1px 2px rgb(78 10 14/.04),0 12px 30px rgb(78 10 14/.05)}
+.card h2{font:400 30px/1.1 "Instrument Serif",serif;color:var(--red);margin-bottom:6px}.card h2 em{font-style:italic}
+.card h3{font:400 22px/1.15 "Instrument Serif",serif;color:var(--red);margin:14px 0 6px}
+.meta{color:var(--mute);font-size:14px;margin:4px 0 0}
+.pill{display:inline-block;border-radius:999px;padding:3px 12px;font-size:13px;font-weight:600;background:var(--blush);color:var(--red)}.pill.ok{background:var(--sage);color:var(--ok)}
+.row{display:flex;gap:8px;flex-wrap:wrap;align-items:center}.sp{justify-content:space-between}
+.b{font:inherit;cursor:pointer;background:var(--red);color:var(--ivory);font-weight:600;font-size:15px;padding:10px 18px;border-radius:999px;border:1px solid var(--red);min-height:42px}
+.b.ghost{background:transparent;color:var(--red);border-color:var(--line)}.b.sm{font-size:13px;padding:6px 12px;min-height:32px}.b:disabled{opacity:.5;cursor:default}
+label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:12px}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%;margin-top:5px}
+textarea{min-height:90px}
+.chk{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:15px}.chk input{width:auto;margin:3px 0 0}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:0 12px}
+.cap{white-space:pre-wrap;background:var(--card2);border:1px solid var(--line);border-radius:14px;padding:14px;font-size:15px}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:12px 0}
+.kpi{background:var(--card2);border-radius:16px;padding:12px 14px}.kpi b{display:block;font:400 32px/1 "Instrument Serif",serif;color:var(--red)}.kpi span{font-size:13px;color:var(--mute)}
+table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.items{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}.item{border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;gap:10px;align-items:center;background:var(--card2)}
+.item img{width:48px;height:48px;border-radius:10px;object-fit:cover}
+a{color:var(--red)}
+#toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;font-weight:500;font-size:14px}#toast[hidden]{display:none}
+footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap">
+  <div class="brand"><svg viewBox="12 12 76 76" width="28" height="28" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg><span>The <em>Collabist</em></span></div>
+  <h1 id="title">Collab <em>giveaway</em></h1>
+  <p class="lede" id="lede">Loading…</p>
+</div></header>
+<main class="band"><div class="wrap" id="view"></div></main>
+<footer>Run on <a href="https://conniejxu.github.io/collabist/sell.html">The Collabist</a>, the home for brand reps and brand collabs.</footer>
+<div id="toast" hidden></div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script>
+(() => {
+const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
+const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
+const sb = supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
+const dt = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
+const day = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+const ig = u => 'https://www.instagram.com/' + encodeURIComponent(String(u || '').replace(/^@/, '')) + '/';
+const at = u => '@' + String(u || '').replace(/^@/, '');
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3500); }
+const q = new URLSearchParams(location.search);
+const uuid = s => /^[0-9a-f-]{36}$/i.test(s || '') ? s : null;
+const fail = (t, m) => { $('#title').innerHTML = t; $('#lede').textContent = m; $('#view').innerHTML = ''; };
+async function fn(body) {
+  const r = await sb.functions.invoke('giveaways', { body });
+  if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} return { error: m }; }
+  return r.data || {};
+}
+
+/* ---------- the fair draw: the same code the server runs (backend/functions/giveaways) ---------- */
+function mulberry32(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ (t >>> 15), t | 1); t ^= t + Math.imul(t ^ (t >>> 7), t | 61); return ((t ^ (t >>> 14)) >>> 0) / 4294967296; }; }
+function weightedDraw(pool, seed, n) {
+  const rnd = mulberry32(seed), left = pool.filter(([, e]) => e > 0).slice().sort((a, b) => (a[0] < b[0] ? -1 : a[0] > b[0] ? 1 : 0)), picks = [];
+  while (picks.length < n && left.length) { const total = left.reduce((s, [, e]) => s + e, 0); let r = rnd() * total, i = 0;
+    for (; i < left.length - 1; i++) { r -= left[i][1]; if (r < 0) break; } picks.push(left[i][0]); left.splice(i, 1); }
+  return picks;
+}
+
+/* ---------- partner portal ---------- */
+async function partner(k) {
+  const { data, error } = await sb.rpc('gw_partner_page', { k });
+  if (error || !data) return fail('Link <em>expired</em>', 'Ask the host for a new link.');
+  const P = data.partner, g = data.giveaway, host = data.host;
+  document.title = g.title + ' · ' + P.name;
+  $('#title').innerHTML = h(g.title) + ' <em>with ' + h(P.name) + '</em>';
+  $('#lede').textContent = `Hosted by ${host.name}${host.instagram ? ' (' + at(host.instagram) + ')' : ''}. Here's your prize, the draft to approve, and the results once the winner is drawn. No account needed.`;
+  const st = { invited: ['Waiting for you', ''], joined: ['Joined', ''], approved: ['Approved', 'ok'], changes: ['Changes requested', ''], declined: ['Declined', ''] }[P.status] || [P.status, ''];
+  const others = data.partners.filter(x => x.name !== P.name);
+  const dayCard = d => {
+    const w = d.winner, ord = w && P.ships_prize ? w.tracking : null;
+    return `<div class="card"><div class="row sp"><div><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no + ' · ' : ''}${d.opens_at ? 'Opens ' + h(dt(d.opens_at)) : 'Dates coming'}${d.closes_at ? ' · closes ' + h(dt(d.closes_at)) : ''} · ${d.eligibility === 'us' ? 'U.S. only' : 'Worldwide'}</p><h2>${h(d.title)}</h2></div>${d.review_by ? `<span class="pill">Review by ${h(day(d.review_by))}</span>` : ''}</div>
+      ${d.caption ? `<h3>Draft caption</h3><div class="cap">${h(d.caption)}</div>` : '<p class="meta">The draft caption shows here once the host adds it.</p>'}
+      ${d.assets_url ? `<p class="mt"><a href="${h(d.assets_url)}" target="_blank" rel="noopener">See the carousel and assets ↗</a></p>` : ''}
+      ${d.post_url ? `<p><a href="${h(d.post_url)}" target="_blank" rel="noopener">The live post ↗</a></p>` : ''}
+      ${d.entrants ? `<div class="kpis"><div class="kpi"><b>${d.entrants}</b><span>entrants</span></div><div class="kpi"><b>${d.entries}</b><span>entries</span></div>${d.emails ? `<div class="kpi"><b>${d.emails}</b><span>email sign-ups</span></div>` : ''}</div>` : ''}
+      ${w ? `<h3>Winner: <a href="${h(ig(w.username))}" target="_blank" rel="noopener">${h(at(w.username))}</a></h3>
+        ${P.ships_prize ? (w.ship_to ? `<p class="meta"><b>Ship to</b></p><div class="cap">${h(w.ship_to.name)}\n${h(w.ship_to.address)}\n${h(w.ship_to.email)}</div>
+          ${w.ship_to.choice ? `<p class="meta"><b>Their picks:</b> ${h([...(w.ship_to.choice.variants || []).map(v => v.label), w.ship_to.choice.text].filter(Boolean).join(' · '))}</p>` : ''}${w.ship_to.swap ? `<p class="meta"><b>Swaps or notes:</b> ${h(w.ship_to.swap)}</p>` : ''}
+          ${P.shop_linked && (P.shop_items || []).length ? (ord?.order_name ? `<p><span class="pill ok">Order ${h(ord.order_name)} is in your Shopify</span>${ord.tracking ? ' · tracking ' + h(ord.tracking) : ''}</p>` : `<p><button class="b" data-a="order" data-w="${w.id}">Approve: create the $0 order in my Shopify</button></p><p class="meta">Tagged “Collabist giveaway”. It ships like any other order and tracking comes back here.</p>`)
+            : ord?.tracking ? `<p><span class="pill ok">Shipped · ${h(ord.tracking)}</span></p>` : `<form id="shipF" class="row" data-w="${w.id}"><input name="t" placeholder="Tracking number" style="flex:1;margin:0" maxlength="120"><button class="b">Mark shipped</button></form>`}`
+          : '<p class="meta">The winner\'s shipping details show here once they send them.</p>') : ''}` : ''}
+    </div>`; };
+  $('#view').innerHTML = `<div class="card"><div class="row sp"><div><p class="meta">Your prize</p><h2>${h(P.prize || 'Prize to confirm')}</h2>
+      <p class="meta">${P.prize_value ? 'Retail value ' + money(P.prize_value) + ' · ' : ''}${P.prize_options ? 'Winner picks ' + h(P.prize_options) + ' · ' : ''}${P.ships_prize ? 'You ship it to the winner' : 'The host ships it'}</p></div><span class="pill ${st[1]}">${st[0]}</span></div>
+    ${P.note ? `<p class="meta">Your note: “${h(P.note)}”</p>` : ''}
+    ${P.shop_linked ? `<h3>Prize items from your store</h3>${(P.shop_items || []).length ? `<div class="items">${P.shop_items.map(i => `<div class="item">${i.image ? `<img src="${h(i.image)}" alt="">` : ''}<div><b>${h(i.title)}</b><div class="meta">${i.variants.length} option${i.variants.length === 1 ? '' : 's'}</div></div></div>`).join('')}</div>` : '<p class="meta">Pick the products the winner chooses from. When the winner sends their details, you approve and the order is made in your Shopify.</p>'}
+      <p><button class="b ghost sm" data-a="pick">${(P.shop_items || []).length ? 'Change items' : 'Pick items'}</button></p><div id="picker"></div>` : ''}
+    ${g.how_to_enter ? `<h3>How to enter</h3><div class="cap">${h(g.how_to_enter)}</div>` : ''}
+    <p class="meta">With ${h(host.name)}${others.length ? ', ' + others.map(o => h(o.name)).join(', ') : ''} · ${g.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${g.min_age}+${g.starts_on ? ' · ' + h(day(g.starts_on)) + (g.ends_on && g.ends_on !== g.starts_on ? ' to ' + h(day(g.ends_on)) : '') : ''}</p>
+    ${P.status !== 'approved' && P.status !== 'declined' ? `<div class="row" style="margin-top:14px"><button class="b" data-a="approve">Approve the draft</button><button class="b ghost" data-a="changes">Ask for changes</button>${P.status === 'invited' ? '<button class="b ghost" data-a="decline">Not this time</button>' : ''}</div>
+      <form id="chF" hidden style="margin-top:12px"><label>What should change?<textarea name="m" maxlength="2000" required></textarea></label><button class="b">Send to the host</button></form>` : P.status === 'approved' ? `<p class="meta" style="margin-top:12px">You approved this. Need a change? <button class="b ghost sm" data-a="changes">Ask for changes</button></p><form id="chF" hidden style="margin-top:12px"><label>What should change?<textarea name="m" maxlength="2000" required></textarea></label><button class="b">Send to the host</button></form>` : ''}
+    ${g.report_key ? `<p style="margin-top:14px"><a href="?r=${h(g.report_key)}">See the full results and check the draw ↗</a></p>` : ''}
+    ${g.rules_text ? `<details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Official rules</summary><div class="cap" style="margin-top:8px">${h(g.rules_text)}</div></details>` : ''}</div>
+  ${data.days.map(dayCard).join('')}`;
+  let pick = null;
+  const drawPicker = () => { const el = $('#picker'); if (!el) return; if (!pick) { el.innerHTML = ''; return; }
+    el.innerHTML = `<div class="row"><input id="pq" placeholder="Search your products" value="${h(pick.q)}" style="flex:1;margin:0"><button class="b ghost sm" data-a="pq">Search</button></div>
+    ${pick.err ? `<p class="meta">${h(pick.err)}</p>` : ''}<div class="items">${(pick.products || []).map(x => { const on = pick.items.some(i => i.product_id === x.product_id);
+      return `<button type="button" class="item" data-a="pt" data-id="${h(x.product_id)}" style="cursor:pointer;font:inherit;text-align:left;${on ? 'border-color:var(--red);background:var(--blush)' : ''}">${x.image ? `<img src="${h(x.image)}" alt="">` : ''}<div><b>${h(x.title)}</b><div class="meta">${on ? 'Added' : x.variants.length + ' options'}</div></div></button>`; }).join('') || `<p class="meta">${pick.products ? 'No products matched.' : 'Loading…'}</p>`}</div>
+    <p><button class="b" data-a="psave">Save ${pick.items.length} item${pick.items.length === 1 ? '' : 's'}</button></p>`; };
+  const search = async () => { pick.products = null; drawPicker(); const r = await fn({ action: 'portal_products', key: k, q: pick.q }); pick.products = r.products || []; pick.err = r.error || null; drawPicker(); };
+  $('#view').onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
+    if (a === 'approve' || a === 'decline') { if (a === 'decline' && !confirm('Decline this giveaway?')) return; const r = await sb.rpc('gw_partner_respond', { k, act: a, msg: null }); if (r.error) return toast(r.error.message); toast(a === 'approve' ? 'Approved. Thank you!' : 'Declined. The host has been told.'); return partner(k); }
+    if (a === 'changes') { $('#chF').hidden = false; $('#chF textarea').focus(); return; }
+    if (a === 'pick') { pick = { q: '', items: [...(P.shop_items || [])], products: null }; return search(); }
+    if (a === 'pq') { pick.q = $('#pq').value; return search(); }
+    if (a === 'pt') { const x = pick.products.find(y => y.product_id === t.dataset.id), i = pick.items.findIndex(y => y.product_id === t.dataset.id);
+      if (i >= 0) pick.items.splice(i, 1); else if (pick.items.length < 8) pick.items.push({ product_id: x.product_id, title: x.title, image: x.image, variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return drawPicker(); }
+    if (a === 'psave') { const r = await fn({ action: 'portal_items', key: k, items: pick.items }); if (r.error) return toast(r.error); toast('Saved'); return partner(k); }
+    if (a === 'order') { if (!confirm('Create the $0 prize order in your Shopify now?')) return; t.disabled = true; t.textContent = 'Creating…'; const r = await fn({ action: 'portal_order', key: k, winner_id: t.dataset.w }); toast(r.error || `Order ${r.order_name} is in your Shopify.`); return partner(k); }
+  };
+  $('#view').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    if (f.id === 'chF') { const r = await sb.rpc('gw_partner_respond', { k, act: 'changes', msg: f.m.value.trim() }); if (r.error) return toast(r.error.message); toast('Sent to the host'); return partner(k); }
+    if (f.id === 'shipF') { if (!f.t.value.trim()) return toast('Add the tracking number'); const r = await sb.rpc('gw_partner_ship', { k, winner: f.dataset.w, tracking: f.t.value.trim() }); if (r.error || !r.data) return toast(r.error?.message || 'Couldn\'t save'); toast('Marked shipped. Thank you!'); return partner(k); }
+  };
+  if (P.status === 'invited') sb.rpc('gw_partner_respond', { k, act: 'join', msg: null });
+}
+
+/* ---------- winner claim form ---------- */
+async function claim(k) {
+  const { data, error } = await sb.rpc('gw_claim_page', { k });
+  if (error || !data) return fail('Link <em>closed</em>', 'This claim link is closed. Message the host on Instagram.');
+  document.title = 'You won · ' + data.giveaway;
+  $('#title').innerHTML = 'You <em>won!</em>';
+  $('#lede').textContent = `Congratulations ${at(data.username)}! You won ${data.giveaway}${data.day !== data.giveaway ? ': ' + data.day : ''}, hosted by ${data.host}. Send your details below so your prize can ship.`;
+  if (data.claimed) { $('#view').innerHTML = `<div class="card"><h2>Thank <em>you!</em></h2><p>Your details are in. You'll get tracking by email when your prize ships. Need to change something? Message ${h(data.host_instagram ? at(data.host_instagram) : data.host)} on Instagram.</p></div>`; return; }
+  $('#view').innerHTML = `<form class="card" id="cf"><h2>Your <em>prize</em></h2>
+    ${data.prizes.map(p => `<h3>${h(p.brand)}</h3><p class="meta">${h(p.prize || '')}</p>
+      ${(p.items || []).map(i => i.variants?.length > 1 ? `<label>${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Pick one</option>${i.variants.map(v => `<option value="${h(v.id)}">${h(v.title)}</option>`).join('')}</select></label>` : `<p class="meta">${h(i.title)}</p>`).join('')}
+      ${p.options || !(p.items || []).length ? `<label>${h(p.options || 'Size, color or other choices (if any)')}<input name="t_${p.id}" maxlength="300"></label>` : ''}`).join('')}
+    <label>Anything to swap, or a note for the brands<input name="note" maxlength="500"></label>
+    <h2 style="margin-top:20px">Where to <em>send it</em></h2>
+    <div class="f2"><label>Full name<input name="name" required maxlength="120" autocomplete="name"></label><label>Email (for tracking)<input name="email" type="email" required maxlength="200" autocomplete="email"></label>
+    <label>Address<input name="a1" required maxlength="200" autocomplete="address-line1"></label><label>Apt, suite<input name="a2" maxlength="100" autocomplete="address-line2"></label>
+    <label>City<input name="city" required maxlength="100" autocomplete="address-level2"></label><label>State<input name="st" maxlength="40" autocomplete="address-level1"></label>
+    <label>ZIP<input name="zip" required maxlength="20" autocomplete="postal-code"></label><label>Country<input name="ctry" maxlength="2" value="US" autocomplete="country"></label>
+    <label>Phone (for the carrier, optional)<input name="phone" maxlength="40" autocomplete="tel"></label></div>
+    ${data.eligibility === 'us' ? `<label class="chk"><input type="checkbox" name="us" required> I live in the United States.</label>` : ''}
+    <label class="chk"><input type="checkbox" name="age" required> I'm ${data.min_age} or older.</label>
+    <p class="meta">Your address goes only to the brand that ships each prize, and is used only to send it.</p>
+    <button class="b" style="margin-top:8px">Send my details</button></form>`;
+  $('#cf').onsubmit = async e => { e.preventDefault(); const f = e.target, v = n => (f[n]?.value || '').trim();
+    const addr = { address1: v('a1'), address2: v('a2') || null, city: v('city'), province: v('st').toUpperCase() || null, zip: v('zip'), country: (v('ctry') || 'US').toUpperCase() };
+    const choices = {};
+    for (const p of data.prizes) {
+      const variants = (p.items || []).flatMap(i => { if (i.variants?.length === 1) return [{ product_id: i.product_id, variant_id: i.variants[0].id, label: i.title }];
+        const id = f['v_' + p.id + '_' + i.product_id]?.value, vv = i.variants?.find(y => y.id === id); return vv ? [{ product_id: i.product_id, variant_id: vv.id, label: i.title + ' · ' + vv.title }] : []; });
+      choices[p.id] = { variants, text: v('t_' + p.id) || null };
+    }
+    const c = { name: v('name'), email: v('email'), phone: v('phone') || null, addr, address: [addr.address1, addr.address2, addr.city + (addr.province ? ', ' + addr.province : '') + ' ' + addr.zip, addr.country].filter(Boolean).join(', '),
+      us_resident: data.eligibility === 'us' ? !!f.us?.checked : null, age_ok: !!f.age.checked, choices, note: v('note') || null };
+    const btn = f.querySelector('button.b'); btn.disabled = true;
+    const r = await sb.rpc('gw_claim_submit', { k, c }); btn.disabled = false;
+    if (r.error) return toast(r.error.message);
+    claim(k);
+  };
+}
+
+/* ---------- email entry ---------- */
+async function enter(k) {
+  const { data, error } = await sb.rpc('gw_enter_page', { k });
+  if (error || !data) return fail('Giveaway <em>closed</em>', 'This giveaway isn\'t taking entries.');
+  document.title = 'Enter · ' + data.giveaway;
+  $('#title').innerHTML = h(data.title) + ' <em>bonus entry</em>';
+  $('#lede').textContent = `${data.host}${data.partners.length ? ' with ' + data.partners.join(', ') : ''}. Add your email for ${data.bonus} bonus entr${data.bonus === 1 ? 'y' : 'ies'}. You still need to enter on the Instagram post.`;
+  if (!data.open) { $('#view').innerHTML = `<div class="card"><p>Entries are closed.</p></div>`; return; }
+  $('#view').innerHTML = `<form class="card" id="ef"><label>Your Instagram handle<input name="ig" required maxlength="40" placeholder="@yourpup" autocapitalize="off"></label>
+    <label>Email<input name="em" type="email" required maxlength="200" autocomplete="email"></label>
+    <label class="chk"><input type="checkbox" name="mk"> Yes, send me emails from ${h([data.host, ...data.partners].join(', '))}. (Optional. It doesn't change your chances.)</label>
+    <p class="meta">${data.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${data.min_age}+. ${data.closes_at ? 'Closes ' + h(dt(data.closes_at)) + '.' : ''} No purchase necessary. Not sponsored or run by Instagram.</p>
+    <button class="b">Add my bonus entry</button>${data.post_url ? ` <a href="${h(data.post_url)}" target="_blank" rel="noopener">Go to the post ↗</a>` : ''}</form>`;
+  $('#ef').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    const r = await sb.rpc('gw_enter', { k, em: f.em.value.trim(), ig: f.ig.value.trim(), marketing: f.mk.checked });
+    if (r.error) return toast(r.error.message);
+    $('#view').innerHTML = `<div class="card"><h2>You're <em>in!</em></h2><p>Your bonus entry counts once your Instagram entry is on the post. Good luck!</p></div>`; };
+}
+
+/* ---------- shareable results, with a re-run of every draw ---------- */
+async function report(k) {
+  const { data, error } = await sb.rpc('gw_report', { k });
+  if (error || !data) return fail('Not <em>found</em>', 'Check the link with the host.');
+  document.title = 'Results · ' + data.title;
+  $('#title').innerHTML = h(data.title) + ' <em>results</em>';
+  $('#lede').textContent = `Hosted by ${data.host}${data.partners.length ? ' with ' + data.partners.map(p => p.name).join(', ') : ''}. Every draw below can be checked: it re-runs here from the saved seed and entry list.`;
+  const tot = data.days.reduce((a, d) => ({ n: a.n + d.entrants, e: a.e + d.entries, t: a.t + d.tags, s: a.s + d.story_shares, m: a.m + d.emails }), { n: 0, e: 0, t: 0, s: 0, m: 0 });
+  $('#view').innerHTML = `<div class="card"><div class="kpis"><div class="kpi"><b>${tot.n}</b><span>entrants${data.days.length > 1 ? ' (all days)' : ''}</span></div><div class="kpi"><b>${tot.e}</b><span>entries</span></div><div class="kpi"><b>${tot.t}</b><span>friends tagged</span></div><div class="kpi"><b>${tot.s}</b><span>story shares</span></div>${tot.m ? `<div class="kpi"><b>${tot.m}</b><span>email sign-ups</span></div>` : ''}</div>
+    <p class="meta">Entries: ${data.rules.tag_entries !== false ? '1 per unique friend tagged before the close' + (data.rules.max_tags ? ', up to ' + data.rules.max_tags : '') : '1 per person'}${Number(data.rules.story_bonus) ? ', +' + data.rules.story_bonus + ' for a story share' : ''}${Number(data.rules.email_bonus) ? ', +' + data.rules.email_bonus + ' for an email entry' : ''}. Brand accounts, self-tags and late comments don't count.</p></div>
+  ${data.days.map((d, i) => `<div class="card"><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no : ''}</p><h2>${h(d.title)}</h2>
+    <p class="meta">${d.entrants} entrants · ${d.entries} entries · ${d.tags} tags · ${d.story_shares} story shares${d.post_url ? ` · <a href="${h(d.post_url)}" target="_blank" rel="noopener">the post</a>` : ''}</p>
+    ${d.draw ? `<h3>Winner: <a href="${h(ig(d.winner))}" target="_blank" rel="noopener">${h(at(d.winner))}</a></h3>
+      <p class="meta">Drawn ${h(dt(d.draw.drawn_at))} · seed ${h(d.draw.seed)} · ${h(d.draw.algorithm)}</p>
+      <p><button class="b ghost sm" data-v="${i}">Check this draw</button> <span id="v${i}" class="meta"></span></p>
+      <details><summary class="meta" style="cursor:pointer">Every entry (${d.draw.pool.length} accounts)</summary><table style="margin-top:8px"><thead><tr><th>Account</th><th>Entries</th></tr></thead><tbody>${d.draw.pool.map(([u, e]) => `<tr><td>${h(at(u))}</td><td>${e}</td></tr>`).join('')}</tbody></table></details>` : '<p class="meta">Not drawn yet.</p>'}</div>`).join('')}`;
+  $('#view').onclick = e => { const t = e.target.closest('[data-v]'); if (!t) return; const d = data.days[+t.dataset.v];
+    const picks = weightedDraw(d.draw.pool, Number(d.draw.seed), d.draw.picks.length), same = picks.join() === d.draw.picks.join();
+    $('#v' + t.dataset.v).innerHTML = same ? `<span class="pill ok">Matches</span> Re-run here: ${picks.map(at).map(h).join(', ')} (winner first, then backups).` : `<span class="pill">Doesn't match</span> Re-run gave ${picks.map(at).map(h).join(', ')}.`; };
+}
+
+const p = uuid(q.get('p')), c = uuid(q.get('c')), e = uuid(q.get('e')), r = uuid(q.get('r'));
+if (p) partner(p); else if (c) claim(c); else if (e) enter(e); else if (r) report(r); else fail('Collab <em>giveaways</em>', 'Open the link the host sent you.');
+})();
+</script>
+</body>
+</html>
