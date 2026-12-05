@@ -58,13 +58,18 @@ function render(s) {
   const paid = s.plan && s.status === 'ACTIVE';
   const plansUrl = `https://admin.shopify.com/store/${encodeURIComponent(store)}/charges/${APP_HANDLE}/pricing_plans`;
   out.innerHTML = `
+  ${paid ? '' : `<div class="card" style="border-color:var(--ink)">
+    <h2>Step 1: choose your plan</h2>
+    <p>Starter is free, plus 3% of sales made with rep codes. Studio, Growth and Scale lower or remove that share. Every plan includes every feature, and you can change plans anytime.</p>
+    <button class="b" id="plans">Choose a plan</button>
+  </div>`}
+  ${paid ? `<div class="card">
+    <div class="row"><h2>Your plan</h2><span class="pill">${esc(s.plan)}${s.test ? ' (test)' : ''}</span></div>
+    <p class="meta">Billed on your Shopify invoice. Change or cancel anytime.</p>
+    <button class="b ghost" id="plans">Change plan</button>
+  </div>` : ''}
   <div class="card">
-    <div class="row"><h2>Your plan</h2><span class="pill">${paid ? esc(s.plan) + (s.test ? ' (test)' : '') : 'Starter'}</span></div>
-    <p class="meta">${paid ? 'Billed on your Shopify invoice. Change or cancel anytime.' : 'Starter is free plus a small share of rep sales. Upgrade for a lower share and more features.'}</p>
-    <button class="b ${paid ? 'ghost' : ''}" id="plans">${paid ? 'Change plan' : 'See plans'}</button>
-  </div>
-  <div class="card">
-    <h2>Your brand</h2>
+    <h2>${paid ? 'Your brand' : 'Step 2: set up your rep program'}</h2>
     ${s.linked.length
       ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting and your rep page use this store.</p>
          <p><button class="b" id="dash">Open your dashboard</button></p>
