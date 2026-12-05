@@ -656,10 +656,10 @@ function vSettings() {
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
     ${rewardsSettings(p)}
     ${igSettings(p)}
-    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically. Shopify will ask you to approve it.')}</p>`}
-    <div class="row" style="align-items:flex-end"><label style="flex:1;margin:0">Store address<input name="dom" id="dom_${p.id}" value="${h(st.shop_domain || '')}" placeholder="yourstore.myshopify.com"></label>
-    <button type="button" class="b ${st.shop_domain ? 'ghost' : ''}" data-act="shopConnect" data-id="${p.id}">${st.shop_domain ? 'Reconnect' : 'Connect Shopify'}</button></div>
-    <p class="meta">${kept('Find the address in Shopify under Settings, then Domains. It ends in .myshopify.com.')}</p>
+    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
+    ${st.shop_domain
+      ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
+      : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
     <button class="b">Save</button></form></section>`; }).join('')}</div>${connectorSettings()}`;
 }
 function rewardsSettings(p) {
