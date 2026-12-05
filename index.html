@@ -120,6 +120,7 @@ const tierOf = (pid, pts) => { let t = tiersFor(pid)[0]; for (const x of tiersFo
 const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.program_id === pid : inBrand(p.program_id))).reduce((a, p) => a + p.points, 0);
 
 /* ---------- sign in ---------- */
+const REVIEW_EMAILS = ['review.brand@thehourist.com', 'review.shopify@thehourist.com'];
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
@@ -136,10 +137,15 @@ function signInView(msg) {
   <p class="meta mt">Are you a rep? Reps sign in on the Collabist iPhone app, with the email they applied&nbsp;with.</p></div>`;
   if (fromShop) sb.rpc('collabist_link_preview', { p_code: fromShop }).then(({ data }) => { if (data && $('#shopNm')) $('#shopNm').textContent = data; });
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
-    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+    // Demo accounts for app reviewers sign in with a review code; no email is sent.
+    const { error } = REVIEW_EMAILS.includes(em) ? { error: null } : await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
     $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
   $('#f2').onsubmit = async e => { e.preventDefault();
-    const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
+    const em2 = $('#em').value.trim().toLowerCase(); let error = null;
+    if (REVIEW_EMAILS.includes(em2)) {
+      const r = await sb.functions.invoke('collabist-review-login', { body: { email: em2, code: $('#code').value.trim() } });
+      error = r.error || (r.data?.token_hash ? (await sb.auth.verifyOtp({ token_hash: r.data.token_hash, type: 'magiclink' })).error : new Error('no token'));
+    } else ({ error } = await sb.auth.verifyOtp({ email: em2, token: $('#code').value.trim(), type: 'email' }));
     if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
   $('#appleIn').onclick = async () => { const { error } = await sb.auth.signInWithOAuth({ provider: 'apple', options: { redirectTo: location.origin + location.pathname } }); if (error) $('#msg').textContent = kept(error.message); };
 }
