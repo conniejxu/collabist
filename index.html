@@ -627,7 +627,7 @@ async function sgClick(a, id) {
   if (a === 'sgRefresh') { const r = await giftsFn({ action: 'refresh', program_id: sg.pid }); toast(r.error || (r.shipped ? `${r.shipped} marked shipped. Those reps were notified.` : r.cancelled ? `${r.cancelled} cancelled in Shopify.` : 'Nothing new has shipped yet.')); await sgLoad(true); return true; }
   return false;
 }
-const SELL_URL = 'https://conniejxu.github.io/collabist/sell.html';
+const SELL_URL = 'https://thecollabist.app/sell.html';
 function vVendors() {
   if (!S.vendors) return '';
   const fitPill = f => f === 'fit' ? '<span class="pill ok">Looks like a fit</span>' : f === 'review' ? '<span class="pill">Needs a look</span>' : '<span class="pill warn">Not a fit yet</span>';
