@@ -663,7 +663,7 @@ function igHelp(p, open) {
     ${step('Make it a business or creator account', 'In Instagram, open your profile, tap the menu, then Settings, then Account type and tools, and switch to a professional account. It\'s free.')}
     ${step('Link it to a Facebook Page', 'In Instagram, tap Edit profile, then Page, and pick your brand\'s Facebook Page (or create one there). Linking it to your personal Facebook profile isn\'t enough.')}
     ${step('Pick that Page and Instagram when Facebook asks', 'During sign-in, Facebook lists your Pages and Instagram accounts. Check the brand\'s Page and its Instagram account.')}
-    ${step('Picked the wrong one, or Facebook skipped the choice?', 'On Facebook, go to Settings and privacy, then Settings, then Business integrations. Remove The Appist (the company behind The Collabist), then Connect again and you\'ll get to choose.')}
+    ${step('Picked the wrong one, or Facebook skipped the choice?', 'On Facebook, go to Settings and privacy, then Settings, then Business integrations. Remove The Developist (the company behind The Collabist; it may still show as The Appist), then Connect again and you\'ll get to choose.')}
     ${step('Run more than one Instagram?', 'Facebook keeps only the accounts you tick in your latest sign-in. If you connect more than one brand, or your own account too, tick all of them every time, or the ones you leave out stop updating.')}
     ${step('Page managed in Meta Business Suite?', 'Sign in with the Facebook profile that has full control of the Page. Someone with partial access can\'t share it.')}
     ${step('A rep shows Can\'t see', 'Their account is personal, private, or the handle on their profile is misspelled. Ask them to switch to a free creator account and keep it public, or to connect Instagram in the app. You can check a handle here:')}
@@ -1282,10 +1282,31 @@ document.addEventListener('submit', e => {
 });
 
 async function signOut() { await sb.auth.signOut(); S.user = null; signInView(); }
+/* ---------- Shopify App Store install: link the store that opened this page to a brand ---------- */
+async function linkShopify() {
+  let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
+  if (!code || !S.programs.length) return;
+  const choose = () => new Promise(res => {
+    const d = document.createElement('div');
+    d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:0 auto;z-index:50;background:#fffdfb;border:1px solid #eee1db;border-radius:18px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.15)';
+    d.innerHTML = `<p style="margin:0 0 10px;font-weight:600">Which brand is this Shopify store for?</p>` +
+      S.programs.map(p => `<button class="b" data-p="${h(p.id)}" style="margin:4px 6px 4px 0">${h(p.name)}</button>`).join('') +
+      `<button class="b ghost" data-p="" style="margin:4px 0">Not now</button>`;
+    d.onclick = e => { const b = e.target.closest('button'); if (!b) return; d.remove(); res(b.dataset.p); };
+    document.body.appendChild(d);
+  });
+  const pid = S.programs.length === 1 ? S.programs[0].id : await choose();
+  try { localStorage.removeItem('collabist-shopify-link'); } catch {}
+  if (!pid) return;
+  const { data, error } = await sb.rpc('claim_shopify_link', { p_code: code, p_program: pid });
+  if (error) return toast(kept(error.message));
+  toast(`${String(data).replace('.myshopify.com', '')} is linked to ${progName(pid)}.`);
+  if (await load()) render();
+}
 async function start(session) {
   if (!session) return signInView();
   S.user = session.user;
-  try { if (await load()) render(); } catch (e) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>load</em></h2><p>${h(e.message || 'Try again in a moment.')}</p><button class="b ghost" onclick="location.reload()">Try again</button></div>`; }
+  try { if (await load()) { render(); linkShopify(); } } catch (e) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>load</em></h2><p>${h(e.message || 'Try again in a moment.')}</p><button class="b ghost" onclick="location.reload()">Try again</button></div>`; }
 }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) start(session); if (ev === 'SIGNED_OUT') signInView(); });
 (() => { const q = new URLSearchParams(location.search); const st = q.get('ig'); if (!st) return; const code = q.get('code') || '', m = q.get('msg') || '';
@@ -1293,6 +1314,9 @@ sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) 
   history.replaceState(null, '', location.pathname); S.tab = 'settings';
   if (st === 'error') S.igErr = { p: pid, code, msg: m };
   setTimeout(() => toast(st === 'connected' ? `Instagram connected${m ? ': @' + m : ''}. Rep posts are being found now.` : st === 'cancelled' ? 'Instagram wasn\'t connected.' : "Instagram didn't connect. The fix is under Settings."), 600); })();
+(() => { const q = new URLSearchParams(location.search); const c = q.get('shopify_link'); if (!c || !/^[0-9a-f]{24}$/.test(c)) return;
+  try { localStorage.setItem('collabist-shopify-link', c); } catch {}
+  history.replaceState(null, '', location.pathname); })();
 (() => { const q = new URLSearchParams(location.search); const st = q.get('shopify'); if (!st) return; const m = q.get('msg') || '';
   history.replaceState(null, '', location.pathname); if (st === 'connected') S.tab = 'settings';
   setTimeout(() => toast(st === 'connected' ? (m || 'Store connected') : ("Shopify didn't connect. " + m)), 600); })();

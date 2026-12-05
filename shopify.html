@@ -1,0 +1,89 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>The Collabist</title>
+<meta name="shopify-api-key" content="042632eef54018fa8749f34a0227b480">
+<script src="https://cdn.shopify.com/shopifycloud/app-bridge.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--ink:#6a0d12;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f6e3e1}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+main{max-width:760px;margin:0 auto;padding:28px 16px 60px}
+h1{font:400 40px/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 8px;letter-spacing:-.01em;text-wrap:balance}
+h1 em{font-style:italic}
+h2{font:400 24px/1.15 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
+p{margin:0 0 10px;text-wrap:pretty}
+.lead{color:var(--mute);margin-bottom:22px}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:0 0 14px}
+.row{display:flex;gap:12px;align-items:center;justify-content:space-between;flex-wrap:wrap}
+.pill{display:inline-block;border-radius:999px;padding:3px 10px;font-size:13px;font-weight:600;background:var(--blush);color:var(--ink)}
+.b{font:inherit;font-weight:600;border-radius:999px;padding:10px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer}
+.b.ghost{background:transparent;color:var(--ink)}
+.b:disabled{opacity:.5;cursor:default}
+.meta{color:var(--mute);font-size:13px}
+ol{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
+.err{color:#a3262c}
+</style>
+</head>
+<body>
+<main>
+  <h1>Your rep program, <em>right here</em></h1>
+  <p class="lead">The Collabist runs your brand ambassadors: rep codes, posts, points and rewards.</p>
+  <div id="out"><div class="card"><p class="meta">Loading your store…</p></div></div>
+</main>
+<script>
+(() => {
+const FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/shopify-app';
+const APP_HANDLE = 'the-collabist';
+const DASH = 'https://conniejxu.github.io/collabist/';
+const out = document.getElementById('out');
+const esc = s => String(s ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+
+async function call(action) {
+  const token = await shopify.idToken();
+  const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + token }, body: JSON.stringify({ action }) });
+  const j = await r.json().catch(() => ({}));
+  if (!r.ok || j.error) throw new Error(j.error || 'Something went wrong. Reload to try again.');
+  return j;
+}
+
+function render(s) {
+  const store = s.shop.replace('.myshopify.com', '');
+  const paid = s.plan && s.status === 'ACTIVE';
+  const plansUrl = `https://admin.shopify.com/store/${encodeURIComponent(store)}/charges/${APP_HANDLE}/pricing_plans`;
+  out.innerHTML = `
+  <div class="card">
+    <div class="row"><h2>Your plan</h2><span class="pill">${paid ? esc(s.plan) + (s.test ? ' (test)' : '') : 'Starter'}</span></div>
+    <p class="meta">${paid ? 'Billed on your Shopify invoice. Change or cancel anytime.' : 'Starter is free plus a small share of rep sales. Upgrade for a lower share and more features.'}</p>
+    <button class="b ${paid ? 'ghost' : ''}" id="plans">${paid ? 'Change plan' : 'See plans'}</button>
+  </div>
+  <div class="card">
+    <h2>Your brand</h2>
+    ${s.linked.length
+      ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting and your rep page use this store.</p><button class="b" id="dash">Open your Collabist dashboard</button>`
+      : `<p>Link this store to your brand on The Collabist so rep codes, gifting orders and your rep page use it.</p>
+         <ol><li>Tap <strong>Link my brand</strong>. Your Collabist dashboard opens in a new tab.</li><li>Sign in (or create your brand) and pick which brand this store belongs to.</li></ol>
+         <p class="mt"><button class="b" id="link">Link my brand</button></p>`}
+    <p class="meta" id="msg"></p>
+  </div>
+  <div class="card"><h2>Reps use the app</h2><p>Your reps track posts, points and rewards in The Collabist on iPhone. You manage everything from the dashboard.</p></div>`;
+  document.getElementById('plans').onclick = () => open(plansUrl, '_top');
+  const d = document.getElementById('dash'); if (d) d.onclick = () => open(DASH, '_blank');
+  const l = document.getElementById('link');
+  if (l) l.onclick = async () => {
+    l.disabled = true;
+    try { const { url } = await call('link'); open(url, '_blank'); document.getElementById('msg').textContent = 'Finish in the new tab, then reload this page.'; }
+    catch (e) { document.getElementById('msg').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
+    l.disabled = false;
+  };
+}
+
+call('hello').then(render).catch(e => { out.innerHTML = `<div class="card"><p class="err">${esc(e.message)}</p></div>`; });
+})();
+</script>
+</body>
+</html>
