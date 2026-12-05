@@ -108,6 +108,7 @@ const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['chal
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
+(() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
 const progName = id => S.programs.find(p => p.id === id)?.name || '';
@@ -122,7 +123,10 @@ const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.pr
 function signInView(msg) {
   $('#tabs').hidden = true; $('#topRight').innerHTML = '';
   const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
-  $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span><h2>Welcome <em>back</em></h2><p class="lead">Sign in with Apple, or get a sign&#8209;in code by&nbsp;email.</p>
+  const fromShop = (() => { try { return localStorage.getItem('collabist-shopify-link') || ''; } catch { return ''; } })();
+  $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span>${fromShop
+    ? `<h2>Set up <em id="shopNm">your store</em></h2><p class="lead">${kept('Sign in and your brand is ready in seconds, made from your Shopify store. New here? Use your work email and we\'ll create your account.')}</p>`
+    : `<h2>Welcome <em>back</em></h2><p class="lead">Sign in with Apple, or get a sign&#8209;in code by&nbsp;email.</p>`}
   <button type="button" class="b" id="appleIn" style="width:100%;background:#000;border-color:#000;color:#fff">Sign in with Apple</button>
   <p class="meta">Use the Apple ID with your brand owner email, and choose Share My Email the first&nbsp;time.</p>
   <p class="meta mt" style="text-align:center">or use a code</p>
@@ -130,6 +134,7 @@ function signInView(msg) {
   <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Sign in</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p>
   <p class="meta mt">Are you a rep? Reps sign in on the Collabist iPhone app, with the email they applied&nbsp;with.</p></div>`;
+  if (fromShop) sb.rpc('collabist_link_preview', { p_code: fromShop }).then(({ data }) => { if (data && $('#shopNm')) $('#shopNm').textContent = data; });
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
     const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
     $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
@@ -150,7 +155,21 @@ async function load() {
   const adminAccts = new Set((ad.data || []).map(a => a.account_id));
   // The Contentist's invite program runs in the background; it isn't a brand to manage here.
   S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
-  if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>This email isn't an owner of any brand on the Collabist.</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
+  if (!S.programs.length && !S.startedShop) {
+    let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
+    if (code) {
+      S.startedShop = true;
+      $('#view').innerHTML = `<div class="empty"><h2>Setting up <em>your brand</em></h2><p>${kept('Bringing in your store. This takes a few seconds.')}</p></div>`;
+      const { data, error } = await sb.rpc('collabist_start_from_shopify', { p_code: code });
+      try { localStorage.removeItem('collabist-shopify-link'); } catch {}
+      if (error) { $('#view').innerHTML = `<div class="empty"><h2>Couldn't <em>set up</em></h2><p>${h(error.message)}</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
+      S.brand = data; S.tab = 'today'; S.fresh = true;
+      try { localStorage.setItem('collabist-web-brand', data); localStorage.setItem('collabist-web-tab', 'today'); localStorage.removeItem('collabist-brand-tour'); } catch {}
+      S.tour = undefined;
+      return load();
+    }
+  }
+  if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>${kept("This email isn't an owner of any brand yet. Shopify store? Install The Collabist from the Shopify App Store and your brand is set up for you. Joining a team? Ask the owner to add this email.")}</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
   if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
   const ids = S.programs.map(p => p.id);
   const [mem, subs, pts, ch, apps, seas, forms, invs] = await Promise.all([
@@ -235,7 +254,7 @@ function vToday() {
   const quiet = [...new Set(act.map(m => m.rep_id))].filter(r => !posters.has(r));
   const open = S.challenges.filter(c => c.status === 'open' && inBrand(c.program_id));
   const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id));
-  return `<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row"><button class="b" data-act="newChallenge">New challenge</button></div></div>
+  return `${setupPanel()}<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row"><button class="b" data-act="newChallenge">New challenge</button></div></div>
   <div class="kpis"><div class="kpi"><b>${new Set(act.map(m => m.rep_id)).size}</b><span>active reps</span></div><div class="kpi"><b>${pend.length}</b><span>waiting for approval</span></div><div class="kpi"><b>${posts.length}</b><span>posts this month</span></div><div class="kpi"><b>${open.length}</b><span>open challenges</span></div></div>
   <div class="grid2"><section class="panel"><h3>Waiting for your approval</h3>${pend.length ? `<ul class="list">${pend.slice(0, 30).map(subRow).join('')}</ul>` : `<p class="meta">${kept('Nothing to approve. Posts reps submit in the app land here.')}</p>`}</section>
   <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
@@ -263,6 +282,21 @@ function challengeForm() {
   <button class="b">Post challenge</button></form>`;
 }
 /* ---------- rewards: this month's credit, the budget, and credit to confirm ---------- */
+function setupPanel() {
+  let hidden = false; try { hidden = localStorage.getItem('collabist-setup-hidden') === '1'; } catch {}
+  const ps = S.programs.filter(p => inBrand(p.id)); if (!ps.length) return '';
+  const steps = [
+    ['Connect your Shopify store', ps.every(p => p.settings?.shop_domain), 'settings', 'Rep codes, links and gifts are made right in your store.'],
+    ["Connect your brand's Instagram", brandIgOn(), 'brand', 'Posts that tag you are counted for reps automatically.'],
+    ['Share your rep application', S.forms.some(f => inBrand(f.program_id)), 'applications', 'One link for your bio, emails or packaging inserts.'],
+    ['Bring in or invite your reps', S.members.some(m => inBrand(m.program_id)), 'reps', 'Moving from another app or a spreadsheet? Their codes keep working.'],
+    ['Post your first challenge', S.challenges.some(c => inBrand(c.program_id)), 'challenges', 'Tell reps what to post this month and what it earns.'],
+  ];
+  const done = steps.filter(x => x[1]).length;
+  if (done === steps.length || (hidden && !S.fresh)) return '';
+  return `<section class="panel" style="margin-bottom:20px"><div class="row sp"><div><h3 style="margin:0">Get set up</h3><p class="meta">${done} of ${steps.length} done. Most brands finish in about 15 minutes.</p></div><button class="b sm ghost" data-act="hideSetup">Hide</button></div>
+  <ul class="list">${steps.map(([t, ok, tab, why]) => `<li><div><div class="who">${ok ? '✓ ' : ''}${h(t)}</div><div class="meta">${kept(why)}</div></div>${ok ? '<span class="pill">Done</span>' : `<button class="b sm" data-tab="${tab}">Start</button>`}</li>`).join('')}</ul></section>`;
+}
 function creditPanel() {
   const progs = S.programs.filter(p => inBrand(p.id) && S.rw?.[p.id]);
   if (!progs.length) return '';
@@ -1164,6 +1198,7 @@ document.addEventListener('click', e => {
   if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge reopened');
   if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
   if (a === 'declineApp') return act(() => sb.from('applications').update({ status: 'declined' }).eq('id', id), 'Declined');
+  if (a === 'hideSetup') { try { localStorage.setItem('collabist-setup-hidden', '1'); } catch {} S.fresh = false; render(); return; }
   if (a === 'newChallenge') { S.tab = 'challenges'; render(); setTimeout(() => $('#c_title')?.focus(), 0); return; }
   const rer = () => { const y = scrollY; render(); scrollTo(0, y); };
   if (a === 'chTpl') { const tp = id === 'blank' ? ['blank', 'Custom', 'post', '', '', 25, 10, [0], []] : CH_TPL().find(x => x[0] === id); chStart(tp); return rer(); }
@@ -1291,13 +1326,19 @@ async function linkShopify() {
     d.style.cssText = 'position:fixed;left:16px;right:16px;bottom:16px;max-width:520px;margin:0 auto;z-index:50;background:#fffdfb;border:1px solid #eee1db;border-radius:18px;padding:20px;box-shadow:0 10px 40px rgba(0,0,0,.15)';
     d.innerHTML = `<p style="margin:0 0 10px;font-weight:600">Which brand is this Shopify store for?</p>` +
       S.programs.map(p => `<button class="b" data-p="${h(p.id)}" style="margin:4px 6px 4px 0">${h(p.name)}</button>`).join('') +
-      `<button class="b ghost" data-p="" style="margin:4px 0">Not now</button>`;
+      `<button class="b ghost" data-p="new" style="margin:4px 6px 4px 0">A new brand for this store</button><button class="b ghost" data-p="" style="margin:4px 0">Not now</button>`;
     d.onclick = e => { const b = e.target.closest('button'); if (!b) return; d.remove(); res(b.dataset.p); };
     document.body.appendChild(d);
   });
-  const pid = S.programs.length === 1 ? S.programs[0].id : await choose();
+  const pid = await choose();
   try { localStorage.removeItem('collabist-shopify-link'); } catch {}
   if (!pid) return;
+  if (pid === 'new') {
+    const { data, error } = await sb.rpc('collabist_start_from_shopify', { p_code: code });
+    if (error) return toast(kept(error.message));
+    S.brand = data; S.tab = 'today'; try { localStorage.setItem('collabist-web-brand', data); } catch {}
+    toast(kept('Your new brand is ready.')); if (await load()) render(); return;
+  }
   const { data, error } = await sb.rpc('claim_shopify_link', { p_code: code, p_program: pid });
   if (error) return toast(kept(error.message));
   toast(`${String(data).replace('.myshopify.com', '')} is linked to ${progName(pid)}.`);

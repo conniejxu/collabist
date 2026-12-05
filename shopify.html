@@ -27,6 +27,8 @@ p{margin:0 0 10px;text-wrap:pretty}
 .meta{color:var(--mute);font-size:13px}
 ol{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
 .err{color:#a3262c}
+.quick{display:flex;flex-wrap:wrap;gap:8px}.quick .b{padding:8px 14px;font-size:14px}
+.mt{margin-top:12px}
 </style>
 </head>
 <body>
@@ -64,19 +66,23 @@ function render(s) {
   <div class="card">
     <h2>Your brand</h2>
     ${s.linked.length
-      ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting and your rep page use this store.</p><button class="b" id="dash">Open your Collabist dashboard</button>`
-      : `<p>Link this store to your brand on The Collabist so rep codes, gifting orders and your rep page use it.</p>
-         <ol><li>Tap <strong>Link my brand</strong>. Your Collabist dashboard opens in a new tab.</li><li>Sign in (or create your brand) and pick which brand this store belongs to.</li></ol>
-         <p class="mt"><button class="b" id="link">Link my brand</button></p>`}
+      ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting and your rep page use this store.</p>
+         <p><button class="b" id="dash">Open your dashboard</button></p>
+         <div class="quick">${[['today','Today'],['reps','Reps'],['challenges','Challenges'],['gifting','Gifting'],['insights','Insights'],['settings','Settings']].map(([k, l]) => `<button class="b ghost" data-go="${k}">${l}</button>`).join('')}</div>`
+      : `<p>Set up takes a minute. Sign in with your email and your brand is made from this store, ready to invite reps.</p>
+         <ol><li>Tap <strong>Set up my rep program</strong>. Your dashboard opens in a new tab.</li><li>Sign in with your email. New here? That creates your account.</li><li>Follow <strong>Get set up</strong>: connect Instagram, share your application, invite reps.</li></ol>
+         <p class="meta">Already run a brand on The Collabist? Sign in with the same email and pick which brand this store is for.</p>
+         <p class="mt"><button class="b" id="link">Set up my rep program</button></p>`}
     <p class="meta" id="msg"></p>
   </div>
   <div class="card"><h2>Reps use the app</h2><p>Your reps track posts, points and rewards in The Collabist on iPhone. You manage everything from the dashboard.</p></div>`;
   document.getElementById('plans').onclick = () => open(plansUrl, '_top');
   const d = document.getElementById('dash'); if (d) d.onclick = () => open(DASH, '_blank');
+  out.querySelectorAll('[data-go]').forEach(b => b.onclick = () => open(DASH + '?tab=' + b.dataset.go, '_blank'));
   const l = document.getElementById('link');
   if (l) l.onclick = async () => {
     l.disabled = true;
-    try { const { url } = await call('link'); open(url, '_blank'); document.getElementById('msg').textContent = 'Finish in the new tab, then reload this page.'; }
+    try { const { url } = await call('link'); open(url, '_blank'); document.getElementById('msg').textContent = 'Finish in the new tab. This page updates when you come back.'; addEventListener('focus', () => call('hello').then(render).catch(() => {}), { once: true }); }
     catch (e) { document.getElementById('msg').innerHTML = `<span class="err">${esc(e.message)}</span>`; }
     l.disabled = false;
   };
