@@ -99,7 +99,7 @@ const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', dete
 
 const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
-const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways') render(); }); } };
+const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
@@ -533,7 +533,7 @@ function vGifting() {
       <div class="row"><span class="pill ${o.status === 'open' ? 'ok' : 'warn'}">${o.status === 'open' ? 'Open' : 'Closed'}</span><button class="b sm ghost" data-act="${o.status === 'open' ? 'giftClose' : 'giftOpen'}" data-id="${o.id}">${o.status === 'open' ? 'Close' : 'Reopen'}</button></div></div>
       ${picked.length ? `<p class="meta mt"><b>Picked</b></p><ul class="list">${picked.map(row).join('')}</ul>` : ''}
       <p class="meta mt"><b>Interested</b></p>${waiting.length ? `<ul class="list">${waiting.map(row).join('')}</ul>` : `<p class="meta">${kept('No one yet. Reps see this gift on their Home screen and tap to raise a hand.')}</p>`}</section>`; };
-  return `<h2>Gifting</h2>${vStoreGifts()}<div class="row sp mt"><div><h2>Partner <em>gifts</em></h2><p class="lead">${kept('Partner brands gift products to the reps who fit best. Reps raise a hand, you pick, and each partner gets a private page with where to ship and the posts.')}</p></div></div>
+  return `<h2>Gifting</h2>${CB.views.collabs ? CB.views.collabs() : ''}<div class="mt"></div>${vStoreGifts()}<div class="row sp mt"><div><h2>Partner <em>gifts</em></h2><p class="lead">${kept('Partner brands gift products to the reps who fit best. Reps raise a hand, you pick, and each partner gets a private page with where to ship and the posts.')}</p></div></div>
   <div class="grid2">
     <section class="panel"><h3>Partner brands</h3>${partners.length ? `<ul class="list">${partners.map(p => { const n = S.offers.filter(o => o.partner_id === p.id).length;
       return `<li><div><div class="who">${h(p.name)}${p.instagram ? ` <span class="meta">· ${h(p.instagram)}</span>` : ''}</div><div class="meta">${n} ${n === 1 ? 'gift' : 'gifts'}${p.contact_email ? ' · ' + h(p.contact_email) : ''}</div></div>
@@ -1375,5 +1375,6 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 })();
 </script>
 <script src="giveaways.js?v=1"></script>
+<script src="collabs.js?v=1"></script>
 </body>
 </html>
