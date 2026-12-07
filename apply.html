@@ -75,10 +75,12 @@ const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + '\u00a0' + s.slice(i + 1) : s; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); };
 const qs = new URLSearchParams(location.search);
-const formId = qs.get('form') || '';
+// One form id, or several comma-separated (e.g. "both brands"): one application goes to each.
+const formIds = [...new Set((qs.get('form') || '').split(',').map(x => x.trim()).filter(x => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 4);
 const ref = /^[0-9a-f-]{36}$/i.test(qs.get('ref') || '') ? qs.get('ref') : (() => { try { return localStorage.getItem('collabist-ref') || null; } catch { return null; } })();
 try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); } catch {}
-let user = null, form = null, brand = '', rep = null, answers = {};
+let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {};
+const names = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ', and ' + l[l.length - 1];
 
 function signIn(msg) {
   const email = (() => { try { return localStorage.getItem('collabist-apply-email') || ''; } catch { return ''; } })();
@@ -97,21 +99,33 @@ function signIn(msg) {
 function msg(title, body) { $('#view').innerHTML = `<section class="empty"><h2>${title}</h2><p>${h(kept(body))}</p></section>`; }
 
 async function start(session) {
-  if (!formId) return msg('No form <em>found</em>', 'This link is missing its form. Ask the brand for the full link.');
+  if (!formIds.length) return msg('No form <em>found</em>', 'This link is missing its form. Ask the brand for the full link.');
   if (!session) return signIn();
   user = session.user;
   const [f, dir, me, mine] = await Promise.all([
-    sb.from('application_forms').select('*').eq('id', formId).maybeSingle(),
+    sb.from('application_forms').select('*').in('id', formIds),
     sb.from('brand_directory').select('id,name'),
     sb.from('reps').select('id,first_name,last_initial,handle').eq('id', user.id).maybeSingle(),
-    sb.from('applications').select('id,status').eq('form_id', formId).eq('user_id', user.id)
+    sb.from('applications').select('id,status,form_id').in('form_id', formIds).eq('user_id', user.id)
   ]);
-  form = f.data; rep = me.data;
-  if (!form) return msg('This form is <em>closed</em>', 'It may have closed or moved. Ask the brand for a new link.');
-  if (form.closes_on && form.closes_on < new Date().toISOString().slice(0, 10)) return msg('This form is <em>closed</em>', 'Applications for this form have closed.');
-  brand = (dir.data || []).find(b => b.id === form.program_id)?.name || 'the brand';
-  $('#sub').textContent = brand + ' · ' + form.name;
-  if ((mine.data || []).length) return msg('You already <em>applied</em>', `${brand} has your application. They'll be in touch once they've reviewed it.`);
+  rep = me.data;
+  const today = new Date().toISOString().slice(0, 10);
+  const brandOf = x => (dir.data || []).find(b => b.id === x.program_id)?.name || 'the brand';
+  const open = formIds.map(id => (f.data || []).find(x => x.id === id)).filter(x => x && !(x.closes_on && x.closes_on < today));
+  if (!open.length) return msg('This form is <em>closed</em>', 'It may have closed or moved. Ask the brand for a new link.');
+  const done = new Set((mine.data || []).map(a => a.form_id));
+  forms = open.filter(x => !done.has(x.id));
+  if (!forms.length) { brand = names(open.map(brandOf)); return msg('You already <em>applied</em>', `${brand} has your application. They'll be in touch once they've reviewed it.`); }
+  form = forms[0];
+  brand = names(forms.map(brandOf));
+  // Same question on both forms? Ask it once.
+  const seen = new Map();
+  for (const x of forms.length > 1 ? forms : []) for (const q of x.questions || []) {
+    const key = String(q.text || '').trim().toLowerCase();
+    if (!seen.has(key)) seen.set(key, { ...q, id: 'm' + seen.size });
+  }
+  questions = forms.length > 1 ? [...seen.values()] : (form.questions || []);
+  $('#sub').textContent = brand + ' · ' + (forms.length > 1 ? 'Rep application' : form.name);
   render();
 }
 
@@ -123,12 +137,13 @@ function opts(q) {
 function render() {
   const basics = rep ? '' : `<div class="f2"><label>First name<input id="fn" required autocomplete="given-name"></label><label>Last initial<input id="li" maxlength="1"></label>
     <label>Instagram handle<input id="ig" autocapitalize="none" placeholder="@yourdog"></label><label>Dog's name<input id="dn"></label><label>Breed<input id="br"></label></div>`;
-  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${h(form.name)}</h2>${form.intro ? `<p class="lead">${h(kept(form.intro))}</p>` : ''}
-  <form id="af">${basics}${(form.questions || []).map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
+  const multi = forms.length > 1, intro = multi ? 'One application, sent to each brand. They each review it on their own.' : form.intro;
+  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}
+  <form id="af">${basics}${questions.map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
   <p class="meta mt">${kept('Skip anything you\'d rather not answer. Your answers go only to ' + brand + '.')}</p><button class="b mt">Send application</button></form></section>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return;
-  const q = (form.questions || []).find(x => x.id === b.dataset.q); const o = b.dataset.o; let cur = answers[q.id] || [];
+  const q = questions.find(x => x.id === b.dataset.q); const o = b.dataset.o; let cur = answers[q.id] || [];
   cur = q.type === 'multi' ? (cur.includes(o) ? cur.filter(x => x !== o) : [...cur, o]) : [o]; answers[q.id] = cur;
   b.parentElement.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', cur.includes(x.dataset.o))); });
 document.addEventListener('input', e => { if (e.target.dataset.t) answers[e.target.dataset.t] = [e.target.value]; });
@@ -144,14 +159,19 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
       if (dog) await sb.from('dogs').insert({ rep_id: user.id, name: dog, breed: breed || null });
       name = li ? `${fn} ${li}.` : fn;
     } else name = rep.last_initial ? `${rep.first_name} ${rep.last_initial}.` : rep.first_name;
-    const a = { handle, dog, breed };
-    for (const q of form.questions || []) { const v = (answers[q.id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
-    for (const k of Object.keys(a)) if (!a[k]) delete a[k];
-    const row = { program_id: form.program_id, email: user.email, name, answers: a, form_id: form.id };
-    if (ref && ref !== user.id) row.referred_by = ref;
-    let r = await sb.from('applications').insert(row);
-    if (r.error && row.referred_by) { delete row.referred_by; r = await sb.from('applications').insert(row); }
-    if (r.error) throw r.error;
+    const byText = new Map(questions.map(q => [String(q.text || '').trim().toLowerCase(), q.id]));
+    const merged = forms.length > 1;
+    for (const x of [...forms]) {
+      const a = { handle, dog, breed };
+      for (const q of x.questions || []) { const id = merged ? byText.get(String(q.text || '').trim().toLowerCase()) : q.id; const v = (answers[id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
+      for (const k of Object.keys(a)) if (!a[k]) delete a[k];
+      const row = { program_id: x.program_id, email: user.email, name, answers: a, form_id: x.id };
+      if (ref && ref !== user.id) row.referred_by = ref;
+      let r = await sb.from('applications').insert(row);
+      if (r.error && row.referred_by) { delete row.referred_by; r = await sb.from('applications').insert(row); }
+      if (r.error) throw r.error;
+      forms = forms.filter(y => y !== x);   // sent: a retry won't send it twice
+    }
     msg('You\'re on <em>the list</em>', `Thanks for applying to ${brand}. Once you're approved, sign in to the Collabist app with this same email to join the team.`);
   } catch (err) { btn.disabled = false; toast("Couldn't send: " + (err.message || 'try again')); }
 });
