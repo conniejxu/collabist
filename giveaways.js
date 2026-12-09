@@ -97,7 +97,7 @@ function editView() {
   <label>Name<input name="title" required maxlength="120" value="${h(x?.title || '')}" placeholder="12 Days of Giving"></label>
   <p class="meta">Type</p><div class="chips" style="margin-bottom:12px">${KINDS.map(([k, l]) => `<label class="chip" style="margin:0"><input type="radio" name="kind" value="${k}" ${(x?.kind || 'single') === k ? 'checked' : ''} style="width:auto;margin:0 6px 0 0">${l}</label>`).join('')}</div>
   <div class="f2"><label>Starts<input name="starts" type="date" value="${h(x?.starts_on || '')}"></label><label>Ends<input name="ends" type="date" value="${h(x?.ends_on || '')}"></label>
-  <label>Open to<select name="elig"><option value="us" ${x?.eligibility !== 'worldwide' ? 'selected' : ''}>U.S. residents</option><option value="worldwide" ${x?.eligibility === 'worldwide' ? 'selected' : ''}>Worldwide</option></select></label>
+  <label>Open to<select name="elig"><option value="us" ${x?.eligibility !== 'worldwide' ? 'selected' : ''}>U.S. residents</option>${x?.eligibility === 'worldwide' ? '<option value="worldwide" selected>Worldwide (no longer offered for new giveaways)</option>' : ''}</select></label><p class="meta">${kept('Giveaways are open to U.S. residents only. Other countries have their own giveaway rules, and some require registration first.')}</p>
   <label>Minimum age<input name="age" type="number" min="13" max="21" value="${h(x?.min_age ?? 18)}"></label></div>
   ${!x ? `<label>Number of posts<input name="ndays" type="number" min="1" max="31" value="1"><span class="meta">${kept('One post per day for a multi-day giveaway. You can add or remove days later.')}</span></label>` : ''}
   <p class="meta mt"><b>How entries count</b></p>
@@ -188,7 +188,7 @@ function dayView(x, d, ps) {
 function dayForm(x, d) {
   return `<form data-gwform="day" data-id="${d.id}" class="mt"><div class="f2"><label>Title<input name="title" maxlength="120" value="${h(d.title)}"></label>
     <label>Entries open<input name="opens" type="datetime-local" value="${h(local(d.opens_at))}"></label><label>Entries close<input name="closes" type="datetime-local" value="${h(local(d.closes_at))}"></label>
-    <label>Open to<select name="elig"><option value="">Same as the giveaway</option><option value="us" ${d.eligibility === 'us' ? 'selected' : ''}>U.S. residents</option><option value="worldwide" ${d.eligibility === 'worldwide' ? 'selected' : ''}>Worldwide</option></select></label>
+    <label>Open to<select name="elig"><option value="">Same as the giveaway</option><option value="us" ${d.eligibility === 'us' ? 'selected' : ''}>U.S. residents</option>${d.eligibility === 'worldwide' ? '<option value="worldwide" selected>Worldwide (no longer offered)</option>' : ''}</select></label>
     <label>Instagram post link<input name="url" maxlength="300" placeholder="https://www.instagram.com/p/…" value="${h(d.post_url || '')}"></label><label>Carousel or assets link<input name="assets" maxlength="500" placeholder="https://…" value="${h(d.assets_url || '')}"></label>
     <label>Partner review by<input name="review" type="date" value="${h(d.review_by || '')}"></label></div>
     <label>Draft caption (partners see and approve this)<textarea name="cap" maxlength="2200">${h(d.caption || '')}</textarea></label>
