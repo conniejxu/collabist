@@ -182,7 +182,7 @@ async function load() {
   const ids = S.programs.map(p => p.id);
   const [mem, subs, pts, ch, apps, seas, forms, invs] = await Promise.all([
     sb.from('memberships').select('rep_id,program_id,status,joined_on,discount_code,referral_link,code_status,requested_code,link_slug').in('program_id', ids),
-    sb.from('submissions').select('id,rep_id,program_id,type,link,points,status,source,posted_on,created_at,challenge_id').in('program_id', ids).order('created_at', { ascending: false }).limit(1000),
+    sb.from('submissions').select('*').in('program_id', ids).order('created_at', { ascending: false }).limit(1000),
     sb.from('rep_points').select('rep_id,program_id,points,posts').in('program_id', ids),
     sb.from('challenges').select('*').in('program_id', ids).order('due_on', { ascending: true, nullsFirst: false }),
     sb.from('applications').select('*').in('program_id', ids).order('created_at', { ascending: false }),
@@ -251,7 +251,7 @@ function render() { if (S.tour === undefined) { let seen = false; try { seen = !
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
   return `<li><div><div class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(TYPE[s.type] || s.type)}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></div>
-  <div class="meta">${h(fmt(s.posted_on))} · ${s.points} pts${s.link && /^https:\/\//.test(s.link) ? ` · <a href="${h(s.link)}" target="_blank" rel="noopener">view post</a>` : ''}</div></div>
+  <div class="meta">${h(fmt(s.posted_on))} · ${s.points} pts${s.link && /^https:\/\//.test(s.link) ? ` · <a href="${h(s.link)}" target="_blank" rel="noopener">view post</a>` : ''}${s.proof_path ? ` · <a href="#" data-act="proof" data-id="${h(s.proof_path)}">view screenshot</a>` : ''}</div>${s.status === 'rejected' && s.review_note ? `<div class="meta">Your note: ${h(s.review_note)}</div>` : ''}</div>
   <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Reject</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status)}</span>`}</div></li>`;
 }
 function vToday() {
@@ -1202,7 +1202,8 @@ document.addEventListener('click', e => {
   if (a === 'vendorLink') { const l = SELL_URL + '?from=dashboard'; return navigator.clipboard?.writeText(l).then(() => toast('Apply link copied'), () => toast(l)) ?? toast(l); }
   if (a === 'insReload') { S.ins = null; S.insKey = null; S.insErr = null; render(); return; }
   if (a === 'approve') return act(() => sb.from('submissions').update({ status: 'approved' }).eq('id', id), 'Approved');
-  if (a === 'reject') return act(() => sb.from('submissions').update({ status: 'rejected' }).eq('id', id), 'Rejected');
+  if (a === 'reject') { const note = prompt('Not approving this one. Add a note for the rep so they know what to change (optional):', ''); if (note === null) return; return act(() => sb.from('submissions').update({ status: 'rejected', review_note: note.trim() || null }).eq('id', id), 'Not approved. The rep has been told.'); }
+  if (a === 'proof') { e.preventDefault?.(); return (async () => { const r = await sb.storage.from('proofs').createSignedUrl(id, 600); if (r.error || !r.data?.signedUrl) return toast("The screenshot didn't open. Try again."); window.open(r.data.signedUrl, '_blank', 'noopener'); })(); }
   if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
   if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge reopened');
   if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
