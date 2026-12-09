@@ -2,6 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co wss://bkrhwgffmqufqlpgsssj.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <title>Collab giveaway · The Collabist</title>
@@ -61,6 +62,8 @@ const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 const sb = supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Links from brands only open if they are https (stops javascript: and other schemes).
+const hu = v => /^https:\/\/[^\s"<>]+$/.test(String(v ?? '')) ? h(v) : '#';
 const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const dt = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
 const day = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
@@ -99,8 +102,8 @@ async function partner(k) {
     const w = d.winner, ord = w && P.ships_prize ? w.tracking : null;
     return `<div class="card"><div class="row sp"><div><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no + ' · ' : ''}${d.opens_at ? 'Opens ' + h(dt(d.opens_at)) : 'Dates coming'}${d.closes_at ? ' · closes ' + h(dt(d.closes_at)) : ''} · ${d.eligibility === 'us' ? 'U.S. only' : 'Worldwide'}</p><h2>${h(d.title)}</h2></div>${d.review_by ? `<span class="pill">Review by ${h(day(d.review_by))}</span>` : ''}</div>
       ${d.caption ? `<h3>Draft caption</h3><div class="cap">${h(d.caption)}</div>` : '<p class="meta">The draft caption shows here once the host adds it.</p>'}
-      ${d.assets_url ? `<p class="mt"><a href="${h(d.assets_url)}" target="_blank" rel="noopener">See the carousel and assets ↗</a></p>` : ''}
-      ${d.post_url ? `<p><a href="${h(d.post_url)}" target="_blank" rel="noopener">The live post ↗</a></p>` : ''}
+      ${d.assets_url ? `<p class="mt"><a href="${hu(d.assets_url)}" target="_blank" rel="noopener">See the carousel and assets ↗</a></p>` : ''}
+      ${d.post_url ? `<p><a href="${hu(d.post_url)}" target="_blank" rel="noopener">The live post ↗</a></p>` : ''}
       ${d.entrants ? `<div class="kpis"><div class="kpi"><b>${d.entrants}</b><span>entrants</span></div><div class="kpi"><b>${d.entries}</b><span>entries</span></div>${d.emails ? `<div class="kpi"><b>${d.emails}</b><span>email sign-ups</span></div>` : ''}</div>` : ''}
       ${w ? `<h3>Winner: <a href="${h(ig(w.username))}" target="_blank" rel="noopener">${h(at(w.username))}</a></h3>
         ${P.ships_prize ? (w.ship_to ? `<p class="meta"><b>Ship to</b></p><div class="cap">${h(w.ship_to.name)}\n${h(w.ship_to.address)}\n${h(w.ship_to.email)}</div>
@@ -197,7 +200,7 @@ async function enter(k) {
     <label>Email<input name="em" type="email" required maxlength="200" autocomplete="email"></label>
     <label class="chk"><input type="checkbox" name="mk"> Yes, send me emails from ${h([data.host, ...data.partners].join(', '))}. (Optional. It doesn't change your chances.)</label>
     <p class="meta">${data.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${data.min_age}+. ${data.closes_at ? 'Closes ' + h(dt(data.closes_at)) + '.' : ''} No purchase necessary. Not sponsored or run by Instagram.</p>
-    <button class="b">Add my bonus entry</button>${data.post_url ? ` <a href="${h(data.post_url)}" target="_blank" rel="noopener">Go to the post ↗</a>` : ''}</form>`;
+    <button class="b">Add my bonus entry</button>${data.post_url ? ` <a href="${hu(data.post_url)}" target="_blank" rel="noopener">Go to the post ↗</a>` : ''}</form>`;
   $('#ef').onsubmit = async e => { e.preventDefault(); const f = e.target;
     const r = await sb.rpc('gw_enter', { k, em: f.em.value.trim(), ig: f.ig.value.trim(), marketing: f.mk.checked });
     if (r.error) return toast(r.error.message);
@@ -215,7 +218,7 @@ async function report(k) {
   $('#view').innerHTML = `<div class="card"><div class="kpis"><div class="kpi"><b>${tot.n}</b><span>entrants${data.days.length > 1 ? ' (all days)' : ''}</span></div><div class="kpi"><b>${tot.e}</b><span>entries</span></div><div class="kpi"><b>${tot.t}</b><span>friends tagged</span></div><div class="kpi"><b>${tot.s}</b><span>story shares</span></div>${tot.m ? `<div class="kpi"><b>${tot.m}</b><span>email sign-ups</span></div>` : ''}</div>
     <p class="meta">Entries: ${data.rules.tag_entries !== false ? '1 per unique friend tagged before the close' + (data.rules.max_tags ? ', up to ' + data.rules.max_tags : '') : '1 per person'}${Number(data.rules.story_bonus) ? ', +' + data.rules.story_bonus + ' for a story share' : ''}${Number(data.rules.email_bonus) ? ', +' + data.rules.email_bonus + ' for an email entry' : ''}. Brand accounts, self-tags and late comments don't count.</p></div>
   ${data.days.map((d, i) => `<div class="card"><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no : ''}</p><h2>${h(d.title)}</h2>
-    <p class="meta">${d.entrants} entrants · ${d.entries} entries · ${d.tags} tags · ${d.story_shares} story shares${d.post_url ? ` · <a href="${h(d.post_url)}" target="_blank" rel="noopener">the post</a>` : ''}</p>
+    <p class="meta">${d.entrants} entrants · ${d.entries} entries · ${d.tags} tags · ${d.story_shares} story shares${d.post_url ? ` · <a href="${hu(d.post_url)}" target="_blank" rel="noopener">the post</a>` : ''}</p>
     ${d.draw ? `<h3>Winner: <a href="${h(ig(d.winner))}" target="_blank" rel="noopener">${h(at(d.winner))}</a></h3>
       <p class="meta">Drawn ${h(dt(d.draw.drawn_at))} · seed ${h(d.draw.seed)} · ${h(d.draw.algorithm)}</p>
       <p><button class="b ghost sm" data-v="${i}">Check this draw</button> <span id="v${i}" class="meta"></span></p>
