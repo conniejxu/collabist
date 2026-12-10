@@ -22,7 +22,8 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
 h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
 h1 em,h2 em,h3 em{font-style:italic}
-.sub{color:var(--mute);font-size:13px;margin:2px 0 0}.so{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.so:hover{color:var(--ink)}.so:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}.addb{all:unset;cursor:pointer;padding:5px 13px;border-radius:999px;border:1px dashed var(--mute);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}.addb:hover{color:var(--ink);border-color:var(--ink)}.addb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.so{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.so:hover{color:var(--ink)}.so:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
 h3{font:400 25px/1.1 "Instrument Serif",serif;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}h3 em{font-style:italic}
 #view a:not(.tpl):not(.b):not(.chip){color:var(--ink);font-weight:500;text-decoration:none;background:linear-gradient(var(--rose,#d9a5a8),var(--rose,#d9a5a8)) 0 100%/100% 1px no-repeat;padding-bottom:1px;transition:background-size .2s,color .2s}
@@ -36,7 +37,7 @@ nav{margin-bottom:8px}.subtabs{display:flex;flex-wrap:wrap;gap:4px;margin:0 0 12
 .subtabs button{all:unset;cursor:pointer;padding:6px 13px;border-radius:999px;color:var(--mute);font-weight:500;font-size:13.5px;white-space:nowrap}
 .subtabs button[aria-current=true]{background:var(--blush);color:var(--ink);font-weight:600}.subtabs button:focus-visible,nav button:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
 nav:not([hidden])+.subtabs[hidden]{display:block;height:4px;margin:0}
-@media(max-width:600px){nav{flex-wrap:wrap;border-radius:22px;width:auto}nav button{padding:8px 12px;font-size:13.5px}}
+@media(max-width:600px){nav{display:grid;grid-template-columns:auto auto auto auto auto;justify-content:space-between;width:auto;gap:0}nav button{padding:8px 9px;font-size:12.5px;text-align:center}}
 .chips{display:flex;gap:6px;flex-wrap:wrap}
 .chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500}
 .chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}
@@ -181,6 +182,8 @@ async function load() {
   const adminAccts = new Set((ad.data || []).map(a => a.account_id));
   // The Contentist's invite program runs in the background; it isn't a brand to manage here.
   S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
+  // More than one brand is for Studio accounts; the button shows only there.
+  S.canAddBrand = null; try { const ac = await sb.from('accounts').select('id,plan').in('id', [...adminAccts]); S.canAddBrand = (ac.data || []).find(x => x.plan === 'studio')?.id || null; } catch {}
   if (!S.programs.length && !S.startedShop) {
     let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
     if (code) {
@@ -253,7 +256,7 @@ function renderChrome() {
   $('#subtabs').hidden = grp[1].length < 2;
   $('#subtabs').innerHTML = grp[1].length < 2 ? '' : grp[1].map(k => `<button data-tab="${k}" aria-current="${S.tab === k}">${TABS.find(t => t[0] === k)[1]}${tabN(k)}</button>`).join('');
   const chips = [['all', 'All brands'], ...S.programs.map(p => [p.id, p.name])];
-  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" data-tour="start">Tour</button>`;
+  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div>${!S.canAddBrand ? '' : S.brandNew ? `<form id="brandForm" class="row" style="gap:6px"><input name="name" required maxlength="60" placeholder="New brand's name" aria-label="New brand's name" style="margin:0;width:170px;font-size:14px;padding:7px 12px;border-radius:999px"><button class="b sm">Add</button><button type="button" class="b sm ghost" data-act="brandNew" data-id="">Cancel</button></form>` : `<button class="addb" data-act="brandNew" data-id="1">+ Add a brand</button>`}<button class="b sm ghost" data-tour="start">Tour</button>`;
   const season = S.seasons.find(s => inBrand(s.program_id));
   $('#acct').innerHTML = `${season ? `${h(season.name)} · ends ${h(fmt(season.ends_on))}` : 'Brand dashboard'} · <button type="button" class="so" id="so">Sign out</button>`;
   $('#so').onclick = signOut;
@@ -885,9 +888,9 @@ function igPill(r) {
 }
 function vInsights() {
   if (!S.ins && !S.insErr) { loadInsights(); }
-  const head = `<div class="row sp"><div><h2>Program <em>insights</em></h2><p class="lead">${kept('Every post, view, sale, and reward, by rep and over time. Instagram numbers refresh every 6 hours from connected accounts.')}</p></div>
-    <div class="row"><div class="chips" role="group" aria-label="Date range">${INS_RANGES.map(([k, l]) => `<button class="chip" data-act="insRange" data-id="${k}" aria-pressed="${(S.insRange || '30') === k}">${l}</button>`).join('')}</div>
-    <button class="b sm ghost" data-act="insCsv"${S.ins ? '' : ' disabled'}>Download CSV</button></div></div>`;
+  const head = `<h2>Program <em>insights</em></h2><p class="lead">${kept('Every post, view, sale, and reward, by rep and over time. Instagram numbers refresh every 6 hours from connected accounts.')}</p>
+    <div class="row" style="flex-wrap:nowrap;margin:0 0 18px"><select id="ins_range" aria-label="Date range" style="width:auto;margin:0;font-size:14px;padding:8px 12px;border-radius:999px">${INS_RANGES.map(([k, l]) => `<option value="${k}" ${(S.insRange || '30') === k ? 'selected' : ''}>${k === 'season' ? l : 'Last ' + l}</option>`).join('')}</select>
+    <button class="b sm ghost" style="white-space:nowrap" data-act="insCsv"${S.ins ? '' : ' disabled'}>Download CSV</button></div>`;
   if (S.insErr) return head + `<div class="empty"><p>${h(S.insErr)}</p><button class="b ghost" data-act="insReload">Try again</button></div>`;
   if (!S.ins) return head + `<p class="lead">Loading…</p>`;
   const { T, reps, weekly, types, top, ch, auto, pending } = S.ins;
@@ -1242,6 +1245,7 @@ document.addEventListener('click', e => {
     return (async () => { const r = await sb.rpc('network_invite', { rep: id, p: prog, note: note || null }); if (r.error) return toast(r.error.message);
       toast('Invited. They\'ll see your note in the app.'); const x = S.net.find(n => n.id === id); if (x) x.invited = true; const y = scrollY; render(); scrollTo(0, y); })(); }
   if (a === 'nameSkip') { S.nameSkipped = true; return render(); }
+  if (a === 'brandNew') { S.brandNew = !!id; renderChrome(); if (id) $('#brandForm input')?.focus(); return; }
   if (a === 'appStatus') { S.appStatus = id; const y = scrollY; render(); scrollTo(0, y); return; }
   if (a === 'vendorFilter') { S.vendorFilter = id; const y = scrollY; render(); scrollTo(0, y); return; }
   if (a === 'vendorSet') return act(() => sb.rpc('eg_vendor_set', { i: id, st: t.dataset.s }), { invited: 'Marked invited', declined: 'Declined', new: 'Moved back to new' }[t.dataset.s]);
@@ -1331,6 +1335,7 @@ document.addEventListener('submit', async e => {
   S.ownerName = n; toast('Thanks, ' + n + '!'); render();
 });
 document.addEventListener('change', e => {
+  if (e.target.id === 'ins_range') { S.insRange = e.target.value; S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
   const id = e.target.id;
   if (id === 'imp_file' && e.target.files[0]) { const pid = $('#imp_prog').value; const fr = new FileReader();
     fr.onload = () => { try { const mapped = mapRows(parseCSV(String(fr.result)), pid);
@@ -1341,6 +1346,9 @@ document.addEventListener('change', e => {
   if (S.fd && (id === 'fd_aud' || id === 'fd_prog')) { fdSync(); const y = scrollY; render(); scrollTo(0, y); }
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'brandForm') { e.preventDefault(); const name = String(new FormData(e.target).get('name') || '').trim(); if (!name) return toast('Name the brand first');
+    if (S.programs.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast('You already have a brand with that name');
+    return act(async () => { const r = await sb.from('programs').insert({ account_id: S.canAddBrand, name }).select('id').single(); if (!r.error) { S.brandNew = false; S.brand = r.data.id; S.tab = 'settings'; } return r; }, name + ' added. Connect its Instagram and Shopify here in Settings.'); }
   if (e.target.id === 'chForm' && S.ch) { e.preventDefault(); chSync(); const c = S.ch;
     if (!c.title.trim()) return toast('Add a title first');
     const survey = ['survey', 'product_test'].includes(c.kind), later = !!c.opens && c.opens > today();
