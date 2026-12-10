@@ -38,6 +38,8 @@ textarea{min-height:90px}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(8em,1fr));gap:10px;margin:12px 0}
 .kpi{background:var(--card2);border-radius:16px;padding:12px 14px}.kpi b{display:block;font:400 32px/1 "Instrument Serif",serif;color:var(--red)}.kpi span{font-size:13px;color:var(--mute)}
 table{border-collapse:collapse;width:100%;font-size:14px}th,td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.gwassets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.gwassets figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}.gwassets img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.gwassets .vid{display:grid;place-items:center;aspect-ratio:4/5;font-weight:600;text-decoration:none}.gwassets figcaption{padding:6px 8px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.brands{display:flex;flex-wrap:wrap;gap:6px 14px;margin:6px 0 0;padding:0;list-style:none;font-size:14px}.brands b{font-weight:600}
 .items{display:grid;grid-template-columns:repeat(auto-fill,minmax(220px,1fr));gap:10px;margin-top:8px}.item{border:1px solid var(--line);border-radius:16px;padding:10px;display:flex;gap:10px;align-items:center;background:var(--card2)}
 .item img{width:48px;height:48px;border-radius:10px;object-fit:cover}
 a{color:var(--red)}
@@ -63,6 +65,7 @@ const sb = supabase.createClient(URL_, KEY, { auth: { persistSession: false } })
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Links from brands only open if they are https (stops javascript: and other schemes).
+const AURL = p => URL_ + '/storage/v1/object/public/giveaway-assets/' + String(p).split('/').map(encodeURIComponent).join('/');
 const hu = v => /^https:\/\/[^\s"<>]+$/.test(String(v ?? '')) ? h(v) : '#';
 const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const dt = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
@@ -118,12 +121,22 @@ async function partner(k) {
     ${P.shop_linked ? `<h3>Prize items from your store</h3>${(P.shop_items || []).length ? `<div class="items">${P.shop_items.map(i => `<div class="item">${i.image ? `<img src="${h(i.image)}" alt="">` : ''}<div><b>${h(i.title)}</b><div class="meta">${i.variants.length} option${i.variants.length === 1 ? '' : 's'}</div></div></div>`).join('')}</div>` : '<p class="meta">Pick the products the winner chooses from. When the winner sends their details, you approve and the order is made in your Shopify.</p>'}
       <p><button class="b ghost sm" data-a="pick">${(P.shop_items || []).length ? 'Change items' : 'Pick items'}</button></p><div id="picker"></div>` : ''}
     ${g.how_to_enter ? `<h3>How to enter</h3><div class="cap">${h(g.how_to_enter)}</div>` : ''}
-    <p class="meta">With ${h(host.name)}${others.length ? ', ' + others.map(o => h(o.name)).join(', ') : ''} · ${g.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${g.min_age}+${g.starts_on ? ' · ' + h(day(g.starts_on)) + (g.ends_on && g.ends_on !== g.starts_on ? ' to ' + h(day(g.ends_on)) : '') : ''}</p>
+    ${!P.shop_linked ? `<h3>Products in your prize</h3><form id="linkF"><label>Paste a link to each product from your store, one per line (optional)<textarea name="l" rows="3" maxlength="4200" placeholder="https://yourstore.com/products/…">${h((P.product_links || []).join('\n'))}</textarea></label><button class="b ghost sm">Save product links</button></form><p class="meta">The host uses these for the caption, tags, and prize details.</p>` : ''}
+    <h3>Brands in this giveaway</h3><ul class="brands">${[{ name: host.name, instagram: host.instagram, host: true }, ...data.partners].map(o => `<li><b>${h(o.name)}</b>${o.instagram ? ` <a href="${h(ig(o.instagram))}" target="_blank" rel="noopener">${h(at(o.instagram))}</a>` : ''}${o.host ? ' <span class="meta">host</span>' : o.name === P.name ? ' <span class="meta">you</span>' : ''}</li>`).join('')}</ul>
+    <p class="meta" style="margin-top:10px">${g.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${g.min_age}+${g.starts_on ? ' · ' + h(day(g.starts_on)) + (g.ends_on && g.ends_on !== g.starts_on ? ' to ' + h(day(g.ends_on)) : '') : ''}</p>
     ${P.status !== 'approved' && P.status !== 'declined' ? `<div class="row" style="margin-top:14px"><button class="b" data-a="approve">Approve the draft</button><button class="b ghost" data-a="changes">Ask for changes</button>${P.status === 'invited' ? '<button class="b ghost" data-a="decline">Not this time</button>' : ''}</div>
       <form id="chF" hidden style="margin-top:12px"><label>What should change?<textarea name="m" maxlength="2000" required></textarea></label><button class="b">Send to the host</button></form>` : P.status === 'approved' ? `<p class="meta" style="margin-top:12px">You approved this. Need a change? <button class="b ghost sm" data-a="changes">Ask for changes</button></p><form id="chF" hidden style="margin-top:12px"><label>What should change?<textarea name="m" maxlength="2000" required></textarea></label><button class="b">Send to the host</button></form>` : ''}
     ${g.report_key ? `<p style="margin-top:14px"><a href="?r=${h(g.report_key)}">See the full results and check the draw ↗</a></p>` : ''}
     ${g.rules_text ? `<details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Official rules</summary><div class="cap" style="margin-top:8px">${h(g.rules_text)}</div></details>` : ''}</div>
+  <div class="card"><div class="row sp"><div><p class="meta">Shared with every brand</p><h2>Graphics</h2></div><label class="b ghost sm" style="cursor:pointer;margin:0"><span id="upLbl">Upload yours</span><input id="upIn" type="file" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple hidden></label></div>
+    ${(data.assets || []).length ? `<div class="gwassets">${data.assets.map(a => `<figure>${String(a.type || '').startsWith('image/') ? `<a href="${h(AURL(a.path))}" target="_blank" rel="noopener"><img src="${h(AURL(a.path))}" alt="${h(a.name || '')}" loading="lazy"></a>` : `<a class="vid" href="${h(AURL(a.path))}" target="_blank" rel="noopener">Video</a>`}<figcaption><span>${a.mine ? 'You' : h(a.by || '')}</span><a href="${h(AURL(a.path))}?download=${encodeURIComponent(a.name || 'file')}">Download</a></figcaption></figure>`).join('')}</div>` : '<p class="meta">Nothing here yet. Add your logo, product photos, or clips, and the host can use them in the posts.</p>'}
+    <p class="meta" style="margin-top:10px">Images and short videos, up to 25 MB each. Every brand in this giveaway can see and download them.</p></div>
   ${data.days.map(dayCard).join('')}`;
+  $('#upIn').onchange = async e => { const files = [...e.target.files].slice(0, 20); if (!files.length) return; let ok = 0, bad = ''; $('#upLbl').textContent = 'Uploading…'; e.target.disabled = true;
+    for (const f of files) { if (f.size > 25 * 1024 * 1024) { bad = f.name + ' is over 25 MB'; continue; }
+      const slot = await sb.rpc('gw_partner_asset_slot', { k, fname: f.name }); if (slot.error) { bad = slot.error.message; break; }
+      const up = await sb.storage.from('giveaway-assets').upload(slot.data, f, { contentType: f.type, cacheControl: '31536000' }); if (up.error) { bad = f.name + ': ' + up.error.message; continue; } ok++; }
+    toast(bad ? (ok ? ok + ' uploaded. ' : '') + bad : ok + (ok === 1 ? ' file' : ' files') + ' uploaded'); return partner(k); };
   let pick = null;
   const drawPicker = () => { const el = $('#picker'); if (!el) return; if (!pick) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="row"><input id="pq" placeholder="Search your products" value="${h(pick.q)}" style="flex:1;margin:0"><button class="b ghost sm" data-a="pq">Search</button></div>
@@ -142,6 +155,9 @@ async function partner(k) {
     if (a === 'order') { if (!confirm('Create the $0 prize order in your Shopify now?')) return; t.disabled = true; t.textContent = 'Creating…'; const r = await fn({ action: 'portal_order', key: k, winner_id: t.dataset.w }); toast(r.error || `Order ${r.order_name} is in your Shopify.`); return partner(k); }
   };
   $('#view').onsubmit = async e => { e.preventDefault(); const f = e.target;
+    if (f.id === 'linkF') { const lines = f.l.value.split(/\s+/).map(v => v.trim()).filter(Boolean); const badL = lines.find(v => !/^https:\/\/[^\s"<>]+$/.test(v));
+      if (badL) return toast('Each link starts with https://'); if (lines.length > 8) return toast('Add up to 8 product links');
+      const r = await sb.rpc('gw_partner_links', { k, links: lines }); if (r.error) return toast(r.error.message); toast('Product links saved'); return partner(k); }
     if (f.id === 'chF') { const r = await sb.rpc('gw_partner_respond', { k, act: 'changes', msg: f.m.value.trim() }); if (r.error) return toast(r.error.message); toast('Sent to the host'); return partner(k); }
     if (f.id === 'shipF') { if (!f.t.value.trim()) return toast('Add the tracking number'); const r = await sb.rpc('gw_partner_ship', { k, winner: f.dataset.w, tracking: f.t.value.trim() }); if (r.error || !r.data) return toast(r.error?.message || 'Couldn\'t save'); toast('Marked shipped. Thank you!'); return partner(k); }
   };

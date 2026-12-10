@@ -22,7 +22,10 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
 h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
 h1 em,h2 em,h3 em{font-style:italic}
-.sub{color:var(--mute);font-size:13px;margin:2px 0 0}.addb{all:unset;cursor:pointer;padding:5px 13px;border-radius:999px;border:1px dashed var(--mute);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}.addb:hover{color:var(--ink);border-color:var(--ink)}.addb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}.conn{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;font-size:14px;color:var(--ink)}.conn b{font-weight:600;overflow-wrap:anywhere}.connsub{margin:0 0 12px}
+.gwassets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.gwassets figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}.gwassets img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.gwassets .vid{display:grid;place-items:center;aspect-ratio:4/5;font-weight:600}.gwassets figcaption{padding:6px 8px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
+.lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lnk:hover{color:var(--ink)}
+.addb{all:unset;cursor:pointer;padding:5px 13px;border-radius:999px;border:1px dashed var(--mute);color:var(--mute);font-size:13px;font-weight:500;white-space:nowrap}.addb:hover{color:var(--ink);border-color:var(--ink)}.addb:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
 .so{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.so:hover{color:var(--ink)}.so:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
 h3{font:400 25px/1.1 "Instrument Serif",serif;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}h3 em{font-style:italic}
@@ -355,8 +358,8 @@ function vReps() {
   if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
-  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${(() => { const x = rwRep(pid, id); if (!x) return `<span class="pill">${h(tierOf(pid, pts).name)}</span>`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td></tr>`; }).join('')}</tbody></table></div>${codesPanel()}${importPanel()}`;
+  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
+    return `<tr><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${(() => { const x = rwRep(pid, id); if (!x) return `<span class="pill">${h(tierOf(pid, pts).name)}</span>`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -707,7 +710,7 @@ function vSettings() {
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
     ${rewardsSettings(p)}
     ${igSettings(p)}
-    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta"><span class="pill ok">Connected</span> ${h(st.shop_domain)} · ${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
+    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<div class="conn"><span class="pill ok">Connected</span><b>${h(st.shop_domain)}</b></div><p class="meta connsub">${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
     ${st.shop_domain
       ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
       : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
@@ -735,16 +738,17 @@ const IG_FIX = {
 };
 function igSettings(p) {
   const b = S.brandIg?.[p.id], on = b && (b.status === 'connected' || b.status === 'expiring');
+  const vis = Object.values(S.track || {}).filter(t => t.program_id === p.id), hidden = vis.filter(t => !t.visible).length, visN = vis.length;
   const status = !b || b.status === 'disconnected' ? `<p class="meta">${kept('Connect your brand\'s Instagram once and every rep\'s public posts that tag you are found and counted, with no setup on their side. Reps who also connect their own account add reach and views.')}</p>`
     : b.status === 'no_access' ? `<p class="meta"><span class="pill warn">Reconnect needed</span> @${h(b.username || '')} ${kept('Facebook stopped sharing this account with us, usually after a sign-in where it wasn\'t ticked. Reconnect and tick every Instagram account you run, so the others stay connected too.')}</p>`
     : b.status === 'expired' ? `<p class="meta"><span class="pill warn">Expired</span> ${kept('Reconnect so new rep posts keep counting. Facebook asks for this about every 60 days.')}</p>`
-    : `<p class="meta"><span class="pill ${b.status === 'expiring' ? 'warn' : 'ok'}">${b.status === 'expiring' ? 'Ends this week' : 'Connected'}</span> @${h(b.username || '')}${b.followers != null ? ' · ' + num(b.followers) + ' followers' : ''}${b.last_synced_at ? ' · checked ' + h(fmt(b.last_synced_at)) : ''}</p>`;
+    : `<div class="conn"><span class="pill ${b.status === 'expiring' ? 'warn' : 'ok'}">${b.status === 'expiring' ? 'Ends this week' : 'Connected'}</span><b>@${h(b.username || '')}</b></div>
+      <p class="meta connsub">${[b.followers != null ? num(b.followers) + ' followers' : '', b.last_synced_at ? 'checked ' + h(fmt(b.last_synced_at)) : '', visN ? `${num(visN - hidden)} of ${num(visN)} reps' accounts visible` : ''].filter(Boolean).join(' · ') || 'Rep posts that tag you are being counted.'}</p>`;
   const err = S.igErr && S.igErr.p === p.id ? `<p class="meta" style="color:var(--warn)"><b>That didn't connect.</b> ${h(IG_FIX[S.igErr.code] || S.igErr.msg || IG_FIX.error)} The steps below fix it.</p>` : '';
-  const vis = Object.values(S.track || {}).filter(t => t.program_id === p.id), hidden = vis.filter(t => !t.visible).length;
   return `<h3 class="mt">Instagram</h3>${status}${err}
     <div class="row"><button type="button" class="b ${on ? 'ghost' : ''}" data-act="igConnect" data-id="${p.id}">${on ? 'Reconnect' : b ? 'Reconnect Instagram' : 'Connect Instagram'}</button>
     ${on ? `<button type="button" class="b ghost" data-act="igOff" data-id="${p.id}">Disconnect</button>` : ''}</div>
-    ${on && vis.length ? `<p class="meta">${num(vis.length - hidden)} of ${num(vis.length)} reps' accounts are visible to us.${hidden ? ' ' + kept(`${hidden} can't be seen yet: see “A rep shows Can't see” below.`) : ''}</p>` : ''}
+    ${on && hidden ? `<p class="meta">${kept(`${hidden} ${hidden === 1 ? "rep's account" : "reps' accounts"} can't be seen yet: see “A rep shows Can't see” below.`)}</p>` : ''}
     ${igHelp(p, !!S.igErr && S.igErr.p === p.id)}`;
 }
 function igHelp(p, open) {
@@ -810,7 +814,13 @@ function importPanel() {
     <div class="scroll"><table><thead><tr><th>Name</th><th>Email</th><th>Code</th><th>Instagram</th></tr></thead><tbody>${ok.map(r => `<tr><td>${h(r.first_name)} ${h(r.last_initial || '')}</td><td class="meta">${h(r.email)}</td><td>${h(r.discount_code || '—')}</td><td class="meta">${h(r.handle || '')}</td></tr>`).join('')}</tbody></table></div>
     <div class="row mt"><button class="b" data-act="importGo">Import ${ok.length} reps</button><button class="b ghost" data-act="importCancel">Cancel</button></div>`
   : `<form id="impForm"><div class="f2"><label>Brand<select id="imp_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
-    <label>Export file (.csv)<input id="imp_file" type="file" accept=".csv,text/csv"></label></div></form>`}
+    <label>Export file (.csv)<input id="imp_file" type="file" accept=".csv,text/csv"></label></div></form>
+    <form id="impOne" class="mt"><h3 style="margin:0 0 2px">Or type a rep in</h3><p class="meta">${kept('For one or two reps, skip the spreadsheet. Only the name and email are needed.')}</p>
+    <div class="f2"><label>First name<input name="first" required maxlength="40" autocomplete="off"></label><label>Last name<input name="last" maxlength="40" autocomplete="off"></label>
+    <label>Email they will sign in with<input name="email" type="email" required maxlength="120" autocomplete="off"></label><label>Instagram<input name="handle" maxlength="40" placeholder="@theirhandle" autocomplete="off"></label>
+    <label>Code they already use (optional)<input name="code" maxlength="30" autocomplete="off" style="text-transform:uppercase"></label>
+    ${S.programs.length > 1 ? `<label>Brand<select name="prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>` : ''}</div>
+    <button class="b sm">Add rep</button></form>`}
   ${waiting.length ? `<h3 class="mt">Waiting to sign in</h3><p class="meta">${waiting.map(i => h(i.first_name) + (i.discount_code ? ' (' + h(i.discount_code) + ')' : '')).join(', ')}</p>
     <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>` : ''}</section>`;
 }
@@ -1302,6 +1312,11 @@ document.addEventListener('click', e => {
       const j = r ? await r.json().catch(() => ({})) : {};
       if (j.url) return location.assign(j.url);
       t.disabled = false; t.textContent = 'Connect Shopify'; toast(j.error || "Couldn't reach Shopify. Try again."); })(); }
+  if (a === 'repRemove' || a === 'repBack') { const off = a === 'repRemove', pids = (t.dataset.p || '').split(',').filter(Boolean); if (!pids.length) return;
+    const teams = pids.map(progName), names = teams.length > 1 ? teams.slice(0, -1).join(', ') + (teams.length > 2 ? ',' : '') + ' and ' + teams.slice(-1) : teams[0];
+    const codes = S.members.filter(m => m.rep_id === id && pids.includes(m.program_id) && m.discount_code).map(m => m.discount_code);
+    if (off && !confirm(`Remove ${repName(id)} from ${names}? They lose access to the team, and their past posts and points stay on record.${codes.length ? ` Their code ${codes.join(', ')} keeps working until you turn it off in Shopify.` : ''}`)) return;
+    return act(() => sb.from('memberships').update({ status: off ? 'rotated' : 'active' }).eq('rep_id', id).in('program_id', pids), off ? 'Removed from the team' : 'Back on the team'); }
   if (a === 'codeOk' || a === 'codeNo') { const ok = a === 'codeOk', p = t.dataset.p;
     return act(async () => { const r = await sb.rpc('review_code', { p, rep: id, ok, note: ok ? null : 'Please pick a different code' }); if (r.error || !ok) return r;
       const f = await sb.functions.invoke('shopify', { body: { action: 'sync_code', program_id: p, rep_id: id } });
@@ -1346,6 +1361,12 @@ document.addEventListener('change', e => {
   if (S.fd && (id === 'fd_aud' || id === 'fd_prog')) { fdSync(); const y = scrollY; render(); scrollTo(0, y); }
 });
 document.addEventListener('submit', e => {
+  if (e.target.id === 'impOne') { e.preventDefault(); const f = new FormData(e.target), g = k => String(f.get(k) || '').trim();
+    const email = g('email').toLowerCase(), first = g('first'); if (!first || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Add a first name and a full email');
+    if (S.invites.some(i => (i.email || '').toLowerCase() === email)) return toast('That email is already on your list');
+    const hd = g('handle').replace(/^@+/, ''), code = g('code').toUpperCase().replace(/[^A-Z0-9]/g, '');
+    const row = { program_id: g('prog') || S.programs[0].id, email, first_name: first, last_initial: g('last').slice(0, 1).toUpperCase() || null, handle: hd ? '@' + hd : null, discount_code: code || null, source: 'import' };
+    return act(() => sb.from('rep_invites').insert(row), first + ' added. Their spot is ready when they sign in with that email.'); }
   if (e.target.id === 'brandForm') { e.preventDefault(); const name = String(new FormData(e.target).get('name') || '').trim(); if (!name) return toast('Name the brand first');
     if (S.programs.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast('You already have a brand with that name');
     return act(async () => { const r = await sb.from('programs').insert({ account_id: S.canAddBrand, name }).select('id').single(); if (!r.error) { S.brandNew = false; S.brand = r.data.id; S.tab = 'settings'; } return r; }, name + ' added. Connect its Instagram and Shopify here in Settings.'); }
@@ -1435,7 +1456,7 @@ Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, i
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>
-<script src="giveaways.js?v=2"></script>
+<script src="giveaways.js?v=3"></script>
 <script src="collabs.js?v=1"></script>
 </body>
 </html>
