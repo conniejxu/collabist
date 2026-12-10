@@ -159,7 +159,7 @@ async function claim(k) {
   $('#view').innerHTML = `<form class="card" id="cf"><h2>Your <em>prize</em></h2>
     ${data.prizes.map(p => `<h3>${h(p.brand)}</h3><p class="meta">${h(p.prize || '')}</p>
       ${(p.items || []).map(i => i.variants?.length > 1 ? `<label>${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Pick one</option>${i.variants.map(v => `<option value="${h(v.id)}">${h(v.title)}</option>`).join('')}</select></label>` : `<p class="meta">${h(i.title)}</p>`).join('')}
-      ${p.options || !(p.items || []).length ? `<label>${h(p.options || 'Size, color or other choices (if any)')}<input name="t_${p.id}" maxlength="300"></label>` : ''}`).join('')}
+      ${p.options || !(p.items || []).length ? `<label>${h(p.options || 'Size, color, or other choices (if any)')}<input name="t_${p.id}" maxlength="300"></label>` : ''}`).join('')}
     <label>Anything to swap, or a note for the brands<input name="note" maxlength="500"></label>
     <h2 style="margin-top:20px">Where to <em>send it</em></h2>
     <div class="f2"><label>Full name<input name="name" required maxlength="120" autocomplete="name"></label><label>Email (for tracking)<input name="email" type="email" required maxlength="200" autocomplete="email"></label>

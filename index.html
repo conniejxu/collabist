@@ -296,9 +296,9 @@ function setupPanel() {
   let hidden = false; try { hidden = localStorage.getItem('collabist-setup-hidden') === '1'; } catch {}
   const ps = S.programs.filter(p => inBrand(p.id)); if (!ps.length) return '';
   const steps = [
-    ['Connect your Shopify store', ps.every(p => p.settings?.shop_domain), 'settings', 'Rep codes, links and gifts are made right in your store.'],
+    ['Connect your Shopify store', ps.every(p => p.settings?.shop_domain), 'settings', 'Rep codes, links, and gifts are made right in your store.'],
     ["Connect your brand's Instagram", brandIgOn(), 'brand', 'Posts that tag you are counted for reps automatically.'],
-    ['Share your rep application', S.forms.some(f => inBrand(f.program_id)), 'applications', 'One link for your bio, emails or packaging inserts.'],
+    ['Share your rep application', S.forms.some(f => inBrand(f.program_id)), 'applications', 'One link for your bio, emails, or packaging inserts.'],
     ['Bring in or invite your reps', S.members.some(m => inBrand(m.program_id)), 'reps', 'Moving from another app or a spreadsheet? Their codes keep working.'],
     ['Post your first challenge', S.challenges.some(c => inBrand(c.program_id)), 'challenges', 'Tell reps what to post this month and what it earns.'],
   ];
