@@ -551,6 +551,7 @@ function vGifting() {
   ${vVendors()}`;
 }
 /* ---------- gifting from the brand's own Shopify store (Dec 4, 2026) ---------- */
+const SG_GROUPS = ['A', 'B', 'C'];
 const SG_STATUS = { offered: ['Picking a size', ''], ordered: ['To pack', 'warn'], shipped: ['Shipped', 'ok'], declined: ['Cancelled', ''] };
 const shopOf = p => p?.settings?.shop_domain || p?.shopify_domain || '';
 const sgProgs = () => S.programs.filter(p => inBrand(p.id) && shopOf(p));
@@ -566,7 +567,7 @@ async function sgLoad(force) {
   const p = sgProg(); if (!p) return;
   if (S.sg && S.sg.pid === p.id && !force) return;
   const keep = S.sg && S.sg.pid === p.id ? S.sg : null;
-  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', busy: false, err: null };
+  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, busy: false, err: null };
   const g = await sb.rpc('collabist_brand_gifts', { p: p.id }); S.sg.gifts = g.data || [];
   if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); S.sg.products = r.products || []; S.sg.err = r.error || null; }
   sgRedraw();
@@ -583,6 +584,8 @@ function vStoreGifts() {
   const img = u => u && /^https:\/\//.test(u) ? `<img src="${h(u + (u.includes('?') ? '&' : '?') + 'width=120')}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none">` : '<span style="width:44px;height:44px;border-radius:10px;background:var(--card2,#f8f0eb);flex:none"></span>';
   const picked = sg ? sg.picked.map(id => (sg.products || []).find(x => x.id === id) || sg.pickedItems?.[id]).filter(Boolean) : [];
   const gifts = sg?.gifts || [];
+  const used = sg ? SG_GROUPS.filter(g => picked.some(x => sg.groups[x.id] === g)) : [];
+  const retailEach = picked.filter(x => !sg.groups[x.id]).reduce((s, x) => s + priceOf(x), 0) + used.reduce((s, g) => s + Math.max(0, ...picked.filter(x => sg.groups[x.id] === g).map(priceOf)), 0);
   const group = (title, list) => list.length ? `<p class="meta mt"><b>${title}</b></p><ul class="list">${list.map(g => { const [l, c] = SG_STATUS[g.status] || [g.status, ''];
       const what = (g.chosen?.length ? g.chosen.map(x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
       const num = (g.shopify_order_id || '').split('/').pop();
@@ -595,7 +598,10 @@ function vStoreGifts() {
       <div><p class="meta"><b>Who's it for</b> ${members.length > 1 ? `<button class="b sm ghost" data-act="sgAll">${sg.reps.length === members.length ? 'Clear' : 'All reps'}</button>` : ''}</p>
         <div class="chips">${members.length ? members.map(m => `<button class="chip" data-act="sgRep" data-id="${m.rep_id}" aria-pressed="${sg.reps.includes(m.rep_id)}">${h(repName(m.rep_id))}</button>`).join('') : '<span class="meta">No active reps yet.</span>'}</div>
         <label class="mt">Note for the rep (optional)<input id="sg_note" maxlength="300" value="${h(sg.note)}" placeholder="A little something for the holidays!"></label>
-        ${picked.length ? `<p class="meta mt"><b>Sending</b> ${picked.map(x => h(x.title)).join(', ')} · ${money(picked.reduce((s, x) => s + priceOf(x), 0))} retail each</p>` : ''}
+        ${picked.length ? `<p class="meta mt"><b>Sending</b> · ${money(retailEach)} retail each</p>
+        <ul class="list">${picked.map(x => `<li><div class="who" style="flex:1 1 160px">${h(x.title)}</div><div class="chips">${[['', 'Everyone gets this'], ...SG_GROUPS.map((g, i) => [g, 'Choice ' + (i + 1)])].map(([g, l]) => `<button class="chip" data-act="sgGroup" data-id="${h(g + '|' + x.id)}" aria-pressed="${(sg.groups[x.id] || '') === g}">${l}</button>`).join('')}</div></li>`).join('')}</ul>
+        ${used.map(g => `<label class="mt">Name for choice ${SG_GROUPS.indexOf(g) + 1} (reps pick one)<input id="sg_gn_${g}" maxlength="40" value="${h(sg.gnames[g] || '')}" placeholder="Bag charm"></label>`).join('')}
+        ${picked.length > 1 ? `<p class="meta">${kept(used.length ? 'Reps get every product marked Everyone, plus one from each choice. They pick theirs in the latest app or at thecollabist.app/gift.html.' : 'Want reps to choose between products? Put two or more in the same choice.')}</p>` : ''}` : ''}
         <button class="b mt" data-act="sgSend" ${!sg.reps.length || !picked.length || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : !sg.reps.length || !picked.length ? 'Pick reps and products' : `Offer to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}`}</button>
         <p class="meta">${kept("Nothing is ordered until each rep picks a size. Orders are $0 with free shipping.")}</p></div>
       <div><p class="meta"><b>What to send</b></p>
@@ -603,7 +609,7 @@ function vStoreGifts() {
         ${sg.err ? `<p class="meta" style="color:var(--warn)">${h(sg.err)}</p>` : ''}
         <ul class="list" style="max-height:420px;overflow:auto">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
           return `<li><div class="row" style="gap:10px;align-items:center">${img(x.image)}<div><div class="who">${h(x.title)}</div><div class="meta">${money(priceOf(x))} · ${h(sizes(x))}</div></div></div>
-          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= 6 ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
+          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= 12 ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
     </div>
     ${gifts.length ? `<div class="row sp mt"><h3 style="margin:0">Gifts</h3>${gifts.some(g => g.status === 'ordered') ? `<button class="b sm ghost" data-act="sgRefresh">Check Shopify for tracking</button>` : ''}</div>` : ''}
     ${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered'))}${group('Waiting for the rep to pick a size', gifts.filter(g => g.status === 'offered'))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Cancelled', gifts.filter(g => g.status === 'declined'))}`}
@@ -612,19 +618,24 @@ function vStoreGifts() {
 async function sgClick(a, id) {
   const sg = S.sg; if (!sg && a !== 'sgProg') return true;
   if (a === 'sgProg') { S.sgPid = id; S.sg = null; render(); return true; }
-  const keepNote = () => { const n = $('#sg_note'); if (n) sg.note = n.value; };
+  const keepNote = () => { const n = $('#sg_note'); if (n) sg.note = n.value; for (const g of SG_GROUPS) { const i = $('#sg_gn_' + g); if (i) sg.gnames[g] = i.value; } };
+  if (a === 'sgGroup') { keepNote(); const i = id.indexOf('|'), g = id.slice(0, i), pid = id.slice(i + 1); if (g) sg.groups[pid] = g; else delete sg.groups[pid]; sgRedraw(); return true; }
   if (a === 'sgRep') { keepNote(); sg.reps = sg.reps.includes(id) ? sg.reps.filter(x => x !== id) : [...sg.reps, id]; sgRedraw(); return true; }
   if (a === 'sgAll') { keepNote(); const all = S.members.filter(m => m.program_id === sg.pid && m.status === 'active').map(m => m.rep_id); sg.reps = sg.reps.length === all.length ? [] : all; sgRedraw(); return true; }
   if (a === 'sgProd') { keepNote(); sg.pickedItems = sg.pickedItems || {}; const it = (sg.products || []).find(x => x.id === id); if (it) sg.pickedItems[id] = it;
-    sg.picked = sg.picked.includes(id) ? sg.picked.filter(x => x !== id) : [...sg.picked, id].slice(0, 6); sgRedraw(); return true; }
+    sg.picked = sg.picked.includes(id) ? sg.picked.filter(x => x !== id) : [...sg.picked, id].slice(0, 12); if (!sg.picked.includes(id)) delete sg.groups[id]; sgRedraw(); return true; }
   if (a === 'sgSearch') { keepNote(); sg.q = ($('#sg_q')?.value || '').trim(); sg.products = null; sgRedraw();
     const r = await giftsFn({ action: 'products', program_id: sg.pid, q: sg.q }); sg.products = r.products || []; sg.err = r.error || null; sgRedraw(); return true; }
   if (a === 'sgSend') { keepNote(); const items = sg.picked.map(i => (sg.products || []).find(x => x.id === i) || sg.pickedItems?.[i]).filter(Boolean)
-      .map(x => ({ id: x.id, title: x.title, image: x.image, variants: (x.variants || []).filter(v => v.in_stock !== false) }));
+      .map(x => ({ id: x.id, title: x.title, image: x.image, variants: (x.variants || []).filter(v => v.in_stock !== false), ...(sg.groups[x.id] ? { group: (sg.gnames[sg.groups[x.id]] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(sg.groups[x.id]) + 1) } : {}) }));
+    const sizes = {}; for (const it of items) if (it.group) sizes[it.group] = (sizes[it.group] || 0) + 1;
+    if (new Set(Object.values(sg.groups)).size !== Object.keys(sizes).length) { toast('Give each choice its own name.'); return true; }
+    if (Object.values(sizes).some(n => n < 2)) { toast('A choice needs at least two products.'); return true; }
+    if (items.some(it => !it.variants.length)) { toast('One of these is sold out. Take it off the list first.'); return true; }
     sg.busy = true; sgRedraw();
     const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: sg.reps, items, note: sg.note.trim() || null });
     sg.busy = false; if (r.error) { toast(r.error); return sgRedraw(), true; }
-    toast(`Offered to ${r.sent || sg.reps.length}. They'll pick a size in the app.`); sg.reps = []; sg.picked = []; sg.note = ''; await sgLoad(true); return true; }
+    toast(`Offered to ${r.sent || sg.reps.length}. They'll pick a size in the app.`); sg.reps = []; sg.picked = []; sg.note = ''; sg.groups = {}; sg.gnames = {}; await sgLoad(true); return true; }
   if (a === 'sgRefresh') { const r = await giftsFn({ action: 'refresh', program_id: sg.pid }); toast(r.error || (r.shipped ? `${r.shipped} marked shipped. Those reps were notified.` : r.cancelled ? `${r.cancelled} cancelled in Shopify.` : 'Nothing new has shipped yet.')); await sgLoad(true); return true; }
   return false;
 }

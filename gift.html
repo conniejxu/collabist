@@ -1,0 +1,175 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co wss://bkrhwgffmqufqlpgsssj.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>Your gift · The Collabist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--ink:#6a0d12;--deep:#4e0a0e;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pinktext:#ecc9cb;--sage:#e6ece3;--ok:#3d6050;--sand:#eed4d5;--warn:#8a3a2a;--shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}p,li,td,span,div,label,button{text-wrap:pretty}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:1180px;margin:0 auto}
+header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 18px)}
+.top{display:flex;flex-wrap:wrap;gap:10px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
+h1 em,h2 em{font-style:italic}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
+h3{font-size:15px;font-weight:600;color:var(--ink);margin:0 0 12px}
+.lead{color:var(--mute);margin:0 0 20px;max-width:64ch}
+nav{display:flex;gap:4px;overflow-x:auto;margin:14px 0 12px;padding:4px;background:var(--card2);border:1px solid var(--line);border-radius:999px;width:max-content;max-width:100%;scrollbar-width:none}
+nav button{all:unset;cursor:pointer;padding:8px 16px;border-radius:999px;color:var(--mute);font-weight:500;font-size:14px;white-space:nowrap}
+nav button[aria-current=true]{background:var(--ink);color:#fffdfb}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}
+main{padding-block:26px 72px}
+.row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between;align-items:flex-start}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-bottom:20px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow)}
+.kpi:first-child{background:var(--deep);border-color:transparent}.kpi:first-child b{color:#fff}.kpi:first-child span{color:var(--pinktext)}
+.kpi b{display:block;font:400 40px/1 "Instrument Serif",serif;color:var(--ink);margin-bottom:6px}.kpi span{color:var(--mute);font-size:13px}
+.grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0;padding-top:2px}
+.who{font-weight:600;color:var(--ink)}.meta{color:var(--mute);font-size:13px}.meta a{color:var(--ink)}
+.pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--sage);color:var(--ok)}.pill.warn{background:var(--sand);color:var(--warn)}
+button.b{font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;min-height:40px}
+button.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}button.b.sm{padding:5px 12px;min-height:32px;font-size:13px}button.b:disabled{opacity:.45;cursor:default}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:9px 12px;width:100%}
+textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:5px}
+.f2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,190px),1fr));gap:0 12px}
+.scroll{overflow-x:auto}table{border-collapse:collapse;width:100%}th,td{text-align:left;padding:11px 10px;border-bottom:1px solid var(--line);vertical-align:middle}tr:last-child td{border-bottom:0}th{font-size:12px;color:var(--mute);font-weight:500}td.n,th.n{text-align:right;font-variant-numeric:tabular-nums;white-space:nowrap}
+.board{display:grid;gap:12px}.bar{display:grid;grid-template-columns:minmax(7em,13em) 1fr 7.5em;gap:14px;align-items:center}
+.track{position:relative;height:14px;background:var(--card2);border:1px solid var(--line);border-radius:99px;overflow:hidden}.fill{position:absolute;inset:0 auto 0 0;background:var(--ink);border-radius:99px}.tick{position:absolute;top:0;bottom:0;width:1px;background:var(--mute);opacity:.5}
+.empty{text-align:center;padding:48px 20px;background:var(--card);border:1px solid var(--line);border-radius:24px;box-shadow:var(--shadow)}.empty p{color:var(--mute);max-width:46ch;margin:8px auto 16px}
+.signin{max-width:440px;margin:8vh auto 0}
+#toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
+#toast[hidden]{display:none}
+.mt{margin-top:18px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
+@media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
+</style>
+<style>.opt{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}.opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}.q{margin:18px 0 6px;font-weight:500;color:var(--text)}.narrow{max-width:620px;margin:0 auto}</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><div class="top"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="12 12 76 76" width="30" height="30" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg></div>
+<div><h1>The <em>Collabist</em></h1><p class="sub" id="sub">Your gift</p></div></div></div><div style="height:14px"></div></div></header>
+<main class="band"><div class="wrap narrow" id="view"><p class="lead">Loading…</p></div></main>
+<div id="toast" hidden></div>
+<style>.item{display:flex;gap:12px;align-items:center}.item img,.item .ph,.pick img,.pick .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--card2);flex:none}.pick{all:unset;cursor:pointer;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.pick[aria-pressed=true]{border-color:var(--ink);background:var(--blush)}.pick:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}.sec{margin-top:22px}.hint{background:var(--card2);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--text)}</style>
+<script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script>
+(() => {
+const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
+const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3600); };
+let user = null, gifts = [], gift = null, dog = null, busy = false;
+const pick = {};      // item id -> variant id (the size picked for that product)
+const chose = {};     // choice name -> item id (the product picked from that choice)
+const addr = { first_name: '', last_name: '', address1: '', address2: '', city: '', province: '', zip: '', country: 'US', phone: '' };
+
+function signIn(msg) {
+  const email = (() => { try { return localStorage.getItem('collabist-apply-email') || ''; } catch { return ''; } })();
+  $('#view').innerHTML = `<section class="panel"><h2>Claim your <em>gift</em></h2><p class="lead">${kept('Sign in with the email you use for The Collabist. We\'ll send you a code. No password needed.')}</p>
+  <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
+  <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Continue</button></form>
+  <p class="meta mt" id="msg">${h(msg || '')}</p></section>`;
+  $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-apply-email', em); } catch {}
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.href, shouldCreateUser: false } });
+    $('#msg').textContent = error ? kept("We couldn't find that email. Use the one you signed up for The Collabist with.") : kept('Check your email and type the code here.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
+  $('#f2').onsubmit = async e => { e.preventDefault();
+    const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
+    if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
+}
+function empty(title, body) { $('#view').innerHTML = `<section class="empty"><h2>${title}</h2><p>${h(kept(body))}</p></section>`; }
+
+const img = u => u && /^https:\/\//.test(u) ? `<img src="${h(u + (u.includes('?') ? '&' : '?') + 'width=200')}" alt="">` : '<span class="ph"></span>';
+const oneSize = it => (it.variants || []).length === 1;
+const label = v => v.title === 'Default Title' ? 'One size' : v.title;
+const fixed = () => (gift.items || []).filter(it => !it.group);
+const groups = () => { const m = new Map(); for (const it of gift.items || []) if (it.group) m.set(it.group, [...(m.get(it.group) || []), it]); return [...m]; };
+const wanted = () => [...fixed(), ...groups().map(([g, list]) => list.find(it => it.id === chose[g])).filter(Boolean)];
+const ready = () => groups().every(([g]) => chose[g]) && wanted().every(it => pick[it.id]) && ['first_name', 'address1', 'city', 'zip'].every(k => addr[k].trim());
+
+function sizes(it) {
+  if (oneSize(it)) return '';
+  return `<div class="chips" style="margin-top:10px">${it.variants.map(v => `<button type="button" class="opt" data-size="${h(it.id)}" data-v="${h(v.id)}" aria-pressed="${pick[it.id] === v.id}">${h(label(v))}</button>`).join('')}</div>`;
+}
+function status(g) {
+  const what = (g.chosen?.length ? g.chosen.map(c => [c.title, c.variant && c.variant !== 'Default Title' ? c.variant : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
+  const s = g.status === 'shipped' ? ['Shipped', 'ok'] : ['Packing now', 'warn'];
+  const track = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? ` <a href="${h(g.tracking_url)}" target="_blank" rel="noopener">Track it</a>` : '';
+  return `<li><div><div class="who">From ${h(g.brand)}</div><div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}</div></div><span class="pill ${s[1]}">${s[0]}</span></li>`;
+}
+function render() {
+  const others = gifts.filter(g => g.status === 'ordered' || g.status === 'shipped');
+  const done = others.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${others.map(status).join('')}</ul></section>` : '';
+  if (!gift) { if (!others.length) return empty('No gift <em>waiting</em>', 'When a brand sends you a gift, it shows up here and in The Collabist app.'); $('#view').innerHTML = done; return; }
+  const hint = dog ? [dog.size ? 'size ' + dog.size : '', dog.neck_in ? 'neck ' + dog.neck_in + ' in' : '', dog.chest_in ? 'chest ' + dog.chest_in + ' in' : '', dog.back_in ? 'back ' + dog.back_in + ' in' : ''].filter(Boolean).join(' · ') : '';
+  $('#view').innerHTML = `<section class="panel"><h2>A gift from <em>${h(gift.brand)}</em></h2>
+    ${gift.note ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}
+    ${hint ? `<p class="hint">${h((dog.name || 'Your pup') + ': ' + hint)}</p>` : ''}
+    ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div class="who">${h(it.title)}</div></div>${sizes(it)}</div>`).join('')}
+    ${groups().map(([g, list]) => { const on = list.find(it => it.id === chose[g]); return `<div class="sec"><h3>${h(g)}: <span style="font-weight:400">choose one</span></h3>
+      <div class="picks">${list.map(it => `<button type="button" class="pick" data-choose="${h(it.id)}" data-g="${h(g)}" aria-pressed="${chose[g] === it.id}">${img(it.image)}<span class="who">${h(it.title)}</span></button>`).join('')}</div>${on ? sizes(on) : ''}</div>`; }).join('')}
+    <div class="sec"><h3>Ship to</h3><div class="f2">
+      <label>First name<input data-a="first_name" autocomplete="given-name" value="${h(addr.first_name)}"></label><label>Last name<input data-a="last_name" autocomplete="family-name" value="${h(addr.last_name)}"></label></div>
+      <label>Street address<input data-a="address1" autocomplete="address-line1" value="${h(addr.address1)}"></label>
+      <label>Apt, suite (optional)<input data-a="address2" autocomplete="address-line2" value="${h(addr.address2)}"></label>
+      <div class="f2"><label>City<input data-a="city" autocomplete="address-level2" value="${h(addr.city)}"></label><label>State<input data-a="province" autocomplete="address-level1" maxlength="2" value="${h(addr.province)}"></label></div>
+      <div class="f2"><label>ZIP<input data-a="zip" autocomplete="postal-code" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
+      <p class="meta">${h(kept(`Shared with ${gift.brand} only to ship this gift, and saved for next time.`))}</p></div>
+    <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : 'Send it to me'}</button>
+    <p class="meta mt">${h(kept(`It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`;
+}
+const redraw = () => { const y = scrollY; render(); scrollTo(0, y); };
+
+document.addEventListener('click', async e => {
+  const c = e.target.closest('[data-choose]'); if (c) { chose[c.dataset.g] = c.dataset.choose; return redraw(); }
+  const z = e.target.closest('[data-size]'); if (z) { pick[z.dataset.size] = z.dataset.v; return redraw(); }
+  if (e.target.id !== 'go' || busy || !ready()) return;
+  busy = true; redraw();
+  const picks = wanted().map(it => ({ variant_id: pick[it.id] }));
+  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'choose', gift_id: gift.id, picks, address: addr } });
+  busy = false;
+  if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} redraw(); return toast(m); }
+  const order = r.data?.order, brand = gift.brand;
+  await load();
+  $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>It's <em>yours</em></h2><p>${h(kept(`${brand} has your order${order ? ' (' + order + ')' : ''}. You'll get tracking here and in the app when it ships.`))}</p></section>`);
+  scrollTo(0, 0);
+});
+document.addEventListener('input', e => { const k = e.target.dataset.a; if (!k) return; addr[k] = e.target.value; const b = $('#go'); if (b) b.disabled = !ready() || busy; });
+
+async function load() {
+  const [g, d, p] = await Promise.all([
+    sb.rpc('collabist_my_gifts'),
+    sb.from('dogs').select('name,size,neck_in,chest_in,back_in').eq('rep_id', user.id).limit(1),
+    sb.from('rep_private').select('address').eq('rep_id', user.id).maybeSingle()
+  ]);
+  if (g.error) return empty('Something went <em>wrong</em>', 'We couldn\'t load your gifts. Refresh the page to try again.');
+  gifts = g.data || []; dog = (d.data || [])[0] || null;
+  try { const a = JSON.parse(p.data?.address || '{}'); for (const k of Object.keys(addr)) if (a[k] && !addr[k]) addr[k] = String(a[k]); } catch {}
+  gift = gifts.find(x => x.status === 'offered') || null;
+  if (gift) for (const it of gift.items || []) if (oneSize(it)) pick[it.id] = it.variants[0].id;
+  render();
+}
+async function start(session) { if (!session) return signIn(); user = session.user; await load(); }
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !user) start(session); });
+sb.auth.getSession().then(({ data }) => start(data.session));
+})();
+</script>
+</body>
+</html>
