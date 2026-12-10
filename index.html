@@ -22,7 +22,7 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
 h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
 h1 em,h2 em,h3 em{font-style:italic}
-.sub{color:var(--mute);font-size:13px;margin:2px 0 0}
+.sub{color:var(--mute);font-size:13px;margin:2px 0 0}.so{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;white-space:nowrap}.so:hover{color:var(--ink)}.so:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}
 h2{font:400 clamp(30px,4vw,40px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 6px}
 h3{font:400 25px/1.1 "Instrument Serif",serif;letter-spacing:-.01em;color:var(--ink);margin:0 0 12px}h3 em{font-style:italic}
 #view a:not(.tpl):not(.b):not(.chip){color:var(--ink);font-weight:500;text-decoration:none;background:linear-gradient(var(--rose,#d9a5a8),var(--rose,#d9a5a8)) 0 100%/100% 1px no-repeat;padding-bottom:1px;transition:background-size .2s,color .2s}
@@ -73,7 +73,14 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 #toast{position:fixed;left:50%;bottom:calc(22px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
-.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+.tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}.tpl small{color:var(--mute);font-size:11.5px;margin-top:4px;white-space:nowrap}
+.tplg{margin:16px 0 0;font-size:13px;font-weight:600;color:var(--ink)}.tplg:first-of-type{margin-top:10px}
+.reqs{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:14px 24px;margin-top:8px}.reqs h4{margin:0 0 4px;font-size:12px;font-weight:600;color:var(--ink)}
+.req{all:unset;box-sizing:border-box;cursor:pointer;display:flex;gap:8px;align-items:flex-start;width:100%;padding:5px 0;font-size:13.5px;line-height:1.35;color:var(--mute)}
+.req::before{content:"";flex:0 0 16px;height:16px;margin-top:1px;box-sizing:border-box;border:1.5px solid var(--line);border-radius:5px;background:var(--card)}
+.req[aria-pressed=true]{color:var(--ink);font-weight:500}
+.req[aria-pressed=true]::before{border-color:var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='%23fffdfb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
+.req:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-height:1.4}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
@@ -232,10 +239,10 @@ function renderChrome() {
   $('#tabs').hidden = false;
   $('#tabs').innerHTML = TABS.map(([k, l]) => { const n = k === 'applications' ? S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length : 0; return `<button data-tab="${k}" aria-current="${S.tab === k}">${l}${n ? ` (${n})` : ''}</button>`; }).join('');
   const chips = [['all', 'All brands'], ...S.programs.map(p => [p.id, p.name])];
-  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" data-tour="start">Tour</button><button class="b sm ghost" id="so">Sign out</button>`;
-  $('#so').onclick = signOut;
+  $('#topRight').innerHTML = `<div class="chips" role="group" aria-label="Brand">${chips.map(([k, l]) => `<button class="chip" data-brand="${k}" aria-pressed="${S.brand === k}">${h(l)}</button>`).join('')}</div><button class="b sm ghost" data-tour="start">Tour</button>`;
   const season = S.seasons.find(s => inBrand(s.program_id));
-  $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
+  $('#acct').innerHTML = `${season ? `${h(season.name)} · ends ${h(fmt(season.ends_on))}` : 'Brand dashboard'} · <button type="button" class="so" id="so">Sign out</button>`;
+  $('#so').onclick = signOut;
 }
 function nameAsk() {
   if (S.ownerName || S.nameSkipped) return '';
@@ -275,7 +282,11 @@ function vToday() {
 function vChallenges() {
   const list = S.challenges.filter(c => inBrand(c.program_id));
   const row = c => { const joined = S.subs.filter(s => s.challenge_id === c.id).length; return `<li><div><div class="who">${h(c.title)} <span class="meta">· ${h(progName(c.program_id))}</span></div><div class="meta">${h(KIND[c.kind] || c.kind)} · ${c.points} pts · ${c.due_on ? 'due ' + h(fmt(c.due_on)) : 'no due date'}${c.spots ? ' · ' + c.spots + ' spots' : ''}${c.min_tier ? ' · ' + h(c.min_tier) + ' and up' : ''}</div>${c.brief ? `<div class="meta">${h(kept(c.brief))}</div>` : ''}</div>
-  <div class="row">${["survey", "product_test"].includes(c.kind) && (c.questions || []).length ? `<button class="b sm" data-act="results" data-id="${c.id}">Results</button>` : ""}<span class="pill ${c.status === 'open' ? 'ok' : 'warn'}">${h(c.status)}</span>${c.status === 'open' ? `<button class="b sm ghost" data-act="closeChallenge" data-id="${c.id}">Close</button>` : `<button class="b sm ghost" data-act="openChallenge" data-id="${c.id}">Reopen</button>`}</div></li>`; };
+  <div class="row">${["survey", "product_test"].includes(c.kind) && (c.questions || []).length ? `<button class="b sm" data-act="results" data-id="${c.id}">Results</button>` : ""}<span class="pill ${c.status === 'open' ? 'ok' : 'warn'}">${c.status === 'open' ? 'Open' : c.status === 'draft' ? (c.opens_on && c.opens_on > today() ? 'Opens ' + h(fmt(c.opens_on)) : 'Draft') : 'Closed'}</span><button class="b sm ghost" data-act="editChallenge" data-id="${c.id}">Edit</button>${c.status === 'open' ? `<button class="b sm ghost" data-act="closeChallenge" data-id="${c.id}">Close</button>` : `<button class="b sm ghost" data-act="openChallenge" data-id="${c.id}">${c.status === 'draft' ? 'Open now' : 'Reopen'}</button>`}</div>
+  ${S.chEdit === c.id ? `<form class="chEditForm" data-id="${c.id}" style="flex:1 1 100%"><label>Title<input name="title" required value="${h(c.title)}"></label><label>What to post<textarea name="brief">${h(c.brief || '')}</textarea></label>
+  <div class="f2"><label>Bonus points<input name="points" type="number" min="0" value="${h(c.points)}"></label><label>Opens<input name="opens" type="date" value="${h(c.opens_on || '')}"></label><label>Due<input name="due" type="date" value="${h(c.due_on || '')}"></label></div>
+  ${c.status === 'draft' ? `<p class="meta">${kept('Reps can\'t see this yet. It opens by itself on the morning of its Opens date, or right away with Open now.')}</p>` : ''}
+  <div class="row"><button class="b sm">Save changes</button><button type="button" class="b sm ghost" data-act="editChallenge" data-id="">Cancel</button></div></form>` : ''}</li>`; };
   return `<div class="row sp"><div><h2>Open <em>challenges</em></h2><p class="lead">${kept('Reps see every open challenge in the app and pick the ones they want.')}</p></div></div>
   <div class="grid2"><section class="panel"><h3>All challenges</h3>${list.length ? `<ul class="list">${list.map(row).join('')}</ul>` : '<p class="meta">No challenges yet.</p>'}</section>
   <section class="panel"><h3>New challenge</h3>${studio()}</section></div><div id="resultsBox"></div>`;
@@ -406,7 +417,10 @@ const FORM_TPL = [
   ['creator', 'Creator invite', 'invite', 'Thanks for your interest in working with {brand}. Share a bit about your account.', [APPQ[0], APPQ[2], Q('Link your media kit, if you have one.', 'text'), APPQ[6], APPQ[8]]],
   ['casting', 'Campaign casting', 'everyone', 'We\'re casting pups for an upcoming campaign. Tell us when and where you can shoot.', CASTQ],
   ['blank', 'Blank form', 'new', '', []]];
-const REQS = ['Tag @{handle}', 'Use your code in the caption', 'Show {product} clearly', 'Add #gifted if it was gifted', 'Vertical video (9:16)', '15–30 seconds', 'Natural light', 'Raw clips, no text or filters', 'No music with lyrics', 'Post to your feed, not just stories', 'Keep it up for at least 30 days'];
+const REQS = ['Tag @{handle}', 'Use your code in the caption', 'Show {product} clearly', 'Add #gifted if it was gifted', 'Vertical video (9:16)', '15–30 seconds', 'Natural light', 'Raw clips, no text or filters', 'No music with lyrics', 'Post to your feed, not just Stories', 'Keep it up for at least 30 days'];
+const REQ_GROUPS = [['Tag and credit', [0, 1, 3]], ['What to show', [2, 6]], ['Format', [4, 5, 7, 8]], ['Posting', [9, 10]]];
+const TPL_GROUPS = [['Posts and Stories', ['seasonal', 'spotlight', 'unboxing', 'stories']], ['Feedback', ['test', 'survey', 'program']], ['Clips, meetups, and referrals', ['ads', 'meetup', 'refer']]];
+const TPL_ABOUT = { seasonal: 'A reel or carousel in a seasonal scene', spotlight: 'One product and one thing they like', unboxing: 'Opening the package and the first try', stories: 'Three Stories in one day', test: 'Two weeks of use, then a short survey', survey: 'A two-minute product survey', program: 'How the season is going for them', ads: 'Raw clips for your ads, no posting', meetup: 'A walk and photos together', refer: 'Points when a friend is approved' };
 function seasonal() { const m = new Date().getMonth() + 1;
   const [n, sc] = m >= 11 ? ['Holiday walk', 'a holiday scene, indoors or out'] : m <= 2 ? ['Cozy winter day', 'a cozy winter moment at home or on a snowy walk'] : m <= 5 ? ['Spring stroll', 'a spring walk with flowers or fresh greenery'] : m <= 8 ? ['Summer day out', 'a sunny day out: patio, beach, or park'] : ['Fall walk', 'fall leaves, layers, and golden light'];
   return ['seasonal', n, 'post', 'Style your ' + n.toLowerCase(), 'Post a reel or carousel of your dog in {product}, set in ' + sc + '.', 25, 10, [0, 2, 1, 3], []]; }
@@ -452,24 +466,25 @@ function chStart(t) { const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.i
 function chRefill() { const c = S.ch, t = c.tpl; if (!c.dirty.title) c.title = fill(t[3], c.pid, c.product); if (!c.dirty.brief) c.brief = fill(t[4], c.pid, c.product);
   c.reqs = new Set(t[7].map(i => fill(REQS[i], c.pid, c.product))); if (!c.dirty.qs) c.qs = t[8].map(q => fillQ(q, c.pid, c.product)); }
 function studio() {
-  if (!S.ch) return `<p class="meta">${kept('Pick a starting point. Everything is filled in for you, and you can change any of it.')}</p><div class="tpls">${CH_TPL().map(t => `<button type="button" class="tpl" data-act="chTpl" data-id="${t[0]}"><b>${h(t[1])}</b></button>`).join('')}<button type="button" class="tpl" data-act="chTpl" data-id="blank"><b>Start from scratch</b></button></div>`;
+  if (!S.ch) return `<p class="meta">${kept('Pick a starting point. Everything is filled in for you, and you can change any of it.')}</p>${(all => TPL_GROUPS.map(([g, ids]) => `<p class="tplg">${g}</p><div class="tpls">${ids.map(id => all.find(t => t[0] === id)).filter(Boolean).map(t => `<button type="button" class="tpl" data-act="chTpl" data-id="${t[0]}"><b>${h(t[1])}</b><span>${h(TPL_ABOUT[t[0]] || '')}</span><small>${t[5]} points · ${t[6]} days</small></button>`).join('')}</div>`).join(''))(CH_TPL())}<p class="tplg">Something else</p><div class="tpls"><button type="button" class="tpl" data-act="chTpl" data-id="blank"><b>Start from scratch</b><span>A blank challenge you fill in</span></button></div>`;
   const c = S.ch, survey = ['survey', 'product_test'].includes(c.kind);
   return `<form id="chForm"><div class="row sp"><span class="pill">${h(c.tpl[1])}</span><button type="button" class="b sm ghost" data-act="chBack">Change template</button></div>
   <div class="f2 mt"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${c.pid === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
   <label>Product<input id="c_product" value="${h(c.product)}" placeholder="e.g. Mock neck sweater"></label></div>
   <label>Title<input id="c_title" required value="${h(c.title)}"></label>
   <label>What to post<textarea id="c_brief">${h(c.brief)}</textarea></label>
-  ${c.kind === 'survey' ? '' : `<p class="meta">Checklist for reps</p><div class="chips">${REQS.map(r => fill(r, c.pid, c.product)).map(r => `<button type="button" class="chip" data-act="chReq" data-r="${h(r)}" aria-pressed="${c.reqs.has(r)}">${h(r)}</button>`).join('')}</div>`}
+  ${c.kind === 'survey' ? '' : `<p class="meta">Checklist for reps · ${c.reqs.size} ticked. The usual ones for this template are already on.</p><div class="reqs">${REQ_GROUPS.map(([g, ix]) => `<div><h4>${g}</h4>${ix.map(i => fill(REQS[i], c.pid, c.product)).map(r => `<button type="button" class="req" data-act="chReq" data-r="${h(r)}" aria-pressed="${c.reqs.has(r)}">${h(r)}</button>`).join('')}</div>`).join('')}</div>`}
   ${survey ? `<h3 class="mt">Questions <span class="meta">· ${c.qs.length} · about ${Math.max(1, Math.ceil(c.qs.length * 15 / 60))} min</span></h3>${c.qs.length > 10 ? `<p class="meta" style="color:var(--warn)">${kept('Long surveys get rushed answers. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(c.qs, 'chQ')}${bankPicker(BANK, 'chBank', c.pid, c.product, c.qs)}` : ''}
   <p class="meta mt">Bonus points</p><div class="chips">${[10, 15, 25, 40, 50, 100].map(n => `<button type="button" class="chip" data-act="chPts" data-n="${n}" aria-pressed="${c.points === n}">${n}</button>`).join('')}</div>
-  <div class="f2 mt"><label>Due<input id="c_due" type="date" value="${h(c.due)}"></label>
+  <div class="f2 mt"><label>Opens<input id="c_opens" type="date" min="${today()}" value="${h(c.opens || today())}"></label><label>Due<input id="c_due" type="date" value="${h(c.due)}"></label>
   <label>Spots (blank = unlimited)<input id="c_spots" type="number" min="1" value="${h(c.spots)}"></label>
   <label>Who can join<select id="c_tier"><option value="">Everyone</option>${tiersFor(c.pid).slice(1).map(t => `<option ${c.tier === t.name ? 'selected' : ''}>${h(t.name)}</option>`).join('')}</select></label></div>
+  <p class="meta">${kept('Opens today? Reps see it as soon as you post. Pick a later date and it waits as a draft, then opens by itself that morning.')}</p>
   <button class="b">Post challenge</button></form>`;
 }
 function chSync() { const c = S.ch; if (!c || !$('#c_title')) return; const v = k => $('#' + k).value;
   if (v('c_title') !== c.title) c.dirty.title = true; if (v('c_brief') !== c.brief) c.dirty.brief = true;
-  Object.assign(c, { title: v('c_title'), brief: v('c_brief'), due: v('c_due'), spots: v('c_spots'), tier: v('c_tier') }); }
+  Object.assign(c, { title: v('c_title'), brief: v('c_brief'), due: v('c_due'), opens: v('c_opens'), spots: v('c_spots'), tier: v('c_tier') }); }
 async function showResults(id) { const c = S.challenges.find(x => x.id === id); if (!c) return;
   const { data, error } = await sb.from('survey_responses').select('answers').eq('challenge_id', id); if (error) return toast(error.message);
   const rows = data || [];
@@ -607,7 +622,7 @@ function vStoreGifts() {
       <div><p class="meta"><b>What to send</b></p>
         <div class="row"><input id="sg_q" placeholder="Search ${h(p.name)} products" value="${h(sg.q)}" style="flex:1"><button class="b sm ghost" data-act="sgSearch">Search</button></div>
         ${sg.err ? `<p class="meta" style="color:var(--warn)">${h(sg.err)}</p>` : ''}
-        <ul class="list" style="max-height:420px;overflow:auto">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
+        <ul class="list" style="max-height:420px;overflow:auto;margin-top:16px;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
           return `<li><div class="row" style="gap:10px;align-items:center">${img(x.image)}<div><div class="who">${h(x.title)}</div><div class="meta">${money(priceOf(x))} · ${h(sizes(x))}</div></div></div>
           <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= 12 ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
     </div>
@@ -648,7 +663,7 @@ function vVendors() {
   const counts = k => S.vendors.filter(v => k === 'all' || v.status === k).length;
   return `<section class="panel mt"><div class="row sp"><div><h3 style="margin:0">Elise Galleria vendor applications</h3><p class="meta">${kept('Dog brands apply on the Sell on Elise Galleria page. Each one is screened for US, Shopify, dog products, and at least a 25% margin.')}</p></div>
     <div class="row"><button class="b sm ghost" data-act="vendorLink">Copy the apply link</button></div></div>
-    <div class="chips mt">${[['new','New'],['invited','Invited'],['declined','Declined'],['all','All']].map(([k, l]) => `<button class="chip" data-act="vendorFilter" data-id="${k}" aria-pressed="${st === k}">${l} (${counts(k)})</button>`).join('')}</div>
+    <div class="chips mt" style="flex-wrap:nowrap;overflow-x:auto">${[['new','New'],['invited','Invited'],['declined','Declined'],['all','All']].map(([k, l]) => `<button class="chip" style="padding:6px 11px;white-space:nowrap;flex:0 0 auto" data-act="vendorFilter" data-id="${k}" aria-pressed="${st === k}">${l} (${counts(k)})</button>`).join('')}</div>
     ${list.length ? `<ul class="list mt">${list.map(v => `<li><div style="flex:1 1 320px"><div class="who">${h(v.brand)} ${fitPill(v.fit)}</div>
       <div class="meta">${[v.contact_name, v.email, v.instagram].filter(Boolean).map(h).join(' · ')}${v.website && /^https?:\/\//.test(v.website) ? ` · <a href="${h(v.website)}" target="_blank" rel="noopener">website</a>` : ''}</div>
       <div class="meta">${[v.margin != null ? v.margin + '% margin' : 'no margin given', {yes:'on Collective', setting_up:'will set up Collective', no:'unsure about Collective'}[v.collective] || '', v.ship_days ? 'ships in ' + v.ship_days + ' days' : '', v.price_range || '', (v.categories || []).join(', ')].filter(Boolean).map(h).join(' · ')}</div>
@@ -671,7 +686,7 @@ function vSettings() {
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
     ${rewardsSettings(p)}
     ${igSettings(p)}
-    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta">${h(kept(`Connected to ${st.shop_domain}. Codes, short links, and shop pages go live on this store.`))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
+    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<p class="meta"><span class="pill ok">Connected</span> ${h(st.shop_domain)} · ${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
     ${st.shop_domain
       ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
       : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
@@ -1217,7 +1232,8 @@ document.addEventListener('click', e => {
   if (a === 'reject') { const note = prompt('Not approving this one. Add a note for the rep so they know what to change (optional):', ''); if (note === null) return; return act(() => sb.from('submissions').update({ status: 'rejected', review_note: note.trim() || null }).eq('id', id), 'Not approved. The rep has been told.'); }
   if (a === 'proof') { e.preventDefault?.(); return (async () => { const r = await sb.storage.from('proofs').createSignedUrl(id, 600); if (r.error || !r.data?.signedUrl) return toast("The screenshot didn't open. Try again."); window.open(r.data.signedUrl, '_blank', 'noopener'); })(); }
   if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
-  if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge reopened');
+  if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge is open to reps');
+  if (a === 'editChallenge') { S.chEdit = id || null; const y = scrollY; render(); return scrollTo(0, y); }
   if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
   if (a === 'declineApp') return act(() => sb.from('applications').update({ status: 'declined' }).eq('id', id), 'Declined');
   if (a === 'hideSetup') { try { localStorage.setItem('collabist-setup-hidden', '1'); } catch {} S.fresh = false; render(); return; }
@@ -1308,8 +1324,13 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'chForm' && S.ch) { e.preventDefault(); chSync(); const c = S.ch;
     if (!c.title.trim()) return toast('Add a title first');
-    const survey = ['survey', 'product_test'].includes(c.kind);
-    return act(async () => { const r = await sb.from('challenges').insert({ program_id: c.pid, title: c.title.trim(), brief: c.brief.trim() || null, kind: c.kind, points: c.points, opens_on: today(), due_on: c.due || null, spots: c.spots ? +c.spots : null, min_tier: c.tier || null, product: c.product || null, requirements: [...c.reqs].sort(), questions: survey ? c.qs : [], status: 'open' }); if (!r.error) S.ch = null; return r; }, 'Challenge posted'); }
+    const survey = ['survey', 'product_test'].includes(c.kind), later = !!c.opens && c.opens > today();
+    if (c.due && c.opens && c.due < c.opens) return toast('The due date is before it opens');
+    return act(async () => { const r = await sb.from('challenges').insert({ program_id: c.pid, title: c.title.trim(), brief: c.brief.trim() || null, kind: c.kind, points: c.points, opens_on: later ? c.opens : today(), due_on: c.due || null, spots: c.spots ? +c.spots : null, min_tier: c.tier || null, product: c.product || null, requirements: [...c.reqs].sort(), questions: survey ? c.qs : [], status: later ? 'draft' : 'open' }); if (!r.error) S.ch = null; return r; }, later ? 'Scheduled for ' + fmt(c.opens) : 'Challenge posted'); }
+  if (e.target.classList.contains('chEditForm')) { e.preventDefault(); const f = new FormData(e.target), id = e.target.dataset.id;
+    if (!String(f.get('title')).trim()) return toast('Add a title first');
+    if (f.get('due') && f.get('opens') && f.get('due') < f.get('opens')) return toast('The due date is before it opens');
+    return act(async () => { const r = await sb.from('challenges').update({ title: String(f.get('title')).trim(), brief: String(f.get('brief')).trim() || null, points: +f.get('points') || 0, opens_on: f.get('opens') || today(), due_on: f.get('due') || null }).eq('id', id); if (!r.error) S.chEdit = null; return r; }, 'Challenge saved'); }
   if (e.target.id === 'fdForm') { e.preventDefault(); fdSync(); const f = S.fd; if (!f.name.trim()) return toast('Name the form first');
     const row = { id: f.id, program_id: f.program_id, name: f.name.trim(), audience: f.audience, intro: f.intro || null, questions: f.questions, status: f.status, closes_on: f.closes_on };
     return act(async () => { const r = await sb.from('application_forms').upsert(row); if (!r.error) S.fd = null; return r; }, 'Form saved'); }
