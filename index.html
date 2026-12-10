@@ -343,14 +343,17 @@ function vReps() {
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
-  const list = S.apps.filter(a => inBrand(a.program_id) && (!S.formFilter || a.form_id === S.formFilter));
+  const inForm = S.apps.filter(a => inBrand(a.program_id) && (!S.formFilter || a.form_id === S.formFilter));
+  const appSt = S.appStatus || 'new', isSt = (a, k) => k === 'new' ? !['approved', 'declined'].includes(a.status) : a.status === k;
+  const list = inForm.filter(a => isSt(a, appSt));
+  const stChips = `<div class="chips" style="margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto" role="group" aria-label="Status">${[['new', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']].map(([k, l]) => `<button class="chip" style="white-space:nowrap;flex:0 0 auto" data-act="appStatus" data-id="${k}" aria-pressed="${appSt === k}">${l} (${inForm.filter(a => isSt(a, k)).length})</button>`).join('')}</div>`;
   const fname = id => S.forms.find(f => f.id === id)?.name;
   const basics = ['handle', 'dog', 'breed', 'name'];
   const filter = forms.length > 1 ? `<div class="chips" style="margin-bottom:10px">${[['', 'All forms'], ...forms.map(f => [f.id, f.name])].map(([k, l]) => `<button class="chip" data-act="formFilter" data-id="${k}" aria-pressed="${S.formFilter === k}">${h(l)}</button>`).join('')}</div>` : '';
   const apps = list.length ? `<ul class="list">${list.map(a => { const ans = a.answers || {}; const extra = Object.entries(ans).filter(([k]) => !basics.includes(k)); return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span> ${a.form_id && fname(a.form_id) ? `<span class="pill">${h(fname(a.form_id))}</span>` : ''}</div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + h(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${extra.map(([k, v]) => `<div class="meta" style="margin-top:6px"><b style="color:var(--text)">${h(k)}</b><br>${h(kept(v))}</div>`).join('')}</div>
-    <div class="row">${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul>` : `<p class="meta">${kept('No applications here yet. Share a form\'s link, or reps can apply from the app.')}</p>`;
+    <div class="row">${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul>` : `<p class="meta">${kept(appSt === 'new' ? (inForm.length ? 'Nothing waiting. Past applications are under Approved and Declined.' : 'No applications here yet. Share a form\'s link, or reps can apply from the app.') : 'None here yet.')}</p>`;
   return `<h2>Rep <em>applications</em></h2><p class="lead">${kept('Approving adds the rep to that brand right away and sends them a welcome notification.')}</p>
-  <div class="grid2"><section class="panel"><h3>Applicants</h3>${filter}${apps}</section>${formsPanel()}</div>`;
+  <div class="grid2"><section class="panel"><h3>Applicants</h3>${stChips}${filter}${apps}</section>${formsPanel()}</div>`;
 }
 function vActivity() {
   const list = S.subs.filter(s => inBrand(s.program_id)).slice(0, 300);
@@ -1224,6 +1227,7 @@ document.addEventListener('click', e => {
     return (async () => { const r = await sb.rpc('network_invite', { rep: id, p: prog, note: note || null }); if (r.error) return toast(r.error.message);
       toast('Invited. They\'ll see your note in the app.'); const x = S.net.find(n => n.id === id); if (x) x.invited = true; const y = scrollY; render(); scrollTo(0, y); })(); }
   if (a === 'nameSkip') { S.nameSkipped = true; return render(); }
+  if (a === 'appStatus') { S.appStatus = id; const y = scrollY; render(); scrollTo(0, y); return; }
   if (a === 'vendorFilter') { S.vendorFilter = id; const y = scrollY; render(); scrollTo(0, y); return; }
   if (a === 'vendorSet') return act(() => sb.rpc('eg_vendor_set', { i: id, st: t.dataset.s }), { invited: 'Marked invited', declined: 'Declined', new: 'Moved back to new' }[t.dataset.s]);
   if (a === 'vendorLink') { const l = SELL_URL + '?from=dashboard'; return navigator.clipboard?.writeText(l).then(() => toast('Apply link copied'), () => toast(l)) ?? toast(l); }
