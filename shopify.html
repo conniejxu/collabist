@@ -35,7 +35,7 @@ ol{margin:6px 0 0;padding-left:20px}li{margin:4px 0}
 <body>
 <main>
   <h1>Your rep program, <em>right here</em></h1>
-  <p class="lead">The Collabist runs your brand ambassadors: rep codes, posts, points and rewards.</p>
+  <p class="lead">The Collabist runs your brand ambassadors: rep codes, posts, points, and rewards.</p>
   <div id="out"><div class="card"><p class="meta">Loading your store…</p></div></div>
 </main>
 <script>
@@ -61,7 +61,7 @@ function render(s) {
   out.innerHTML = `
   ${paid ? '' : `<div class="card" style="border-color:var(--ink)">
     <h2>Step 1: choose your plan</h2>
-    <p>Starter is free, plus 3% of sales made with rep codes. Studio, Growth and Scale lower or remove that share. Every plan includes every feature, and you can change plans anytime.</p>
+    <p>Starter is free, plus 3% of sales made with rep codes. Studio, Growth, and Scale lower or remove that share. Every plan includes every feature, and you can change plans anytime.</p>
     <button class="b" id="plans">Choose a plan</button>
   </div>`}
   ${paid ? `<div class="card">
@@ -72,7 +72,7 @@ function render(s) {
   <div class="card">
     <h2>${paid ? 'Your brand' : 'Step 2: set up your rep program'}</h2>
     ${s.linked.length
-      ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting and your rep page use this store.</p>
+      ? `<p>Linked to <strong>${s.linked.map(esc).join(', ')}</strong>. Rep codes, gifting, and your rep page use this store.</p>
          <p><button class="b" id="dash">Open your dashboard</button></p>
          <div class="quick">${[['today','Today'],['reps','Reps'],['challenges','Challenges'],['gifting','Gifting'],['insights','Insights'],['settings','Settings']].map(([k, l]) => `<button class="b ghost" data-go="${k}">${l}</button>`).join('')}</div>`
       : `<p>Set up takes a minute. Sign in with your email and your brand is made from this store, ready to invite reps.</p>
@@ -81,7 +81,7 @@ function render(s) {
          <p class="mt"><button class="b" id="link">Set up my rep program</button></p>`}
     <p class="meta" id="msg"></p>
   </div>
-  <div class="card"><h2>Reps use the app</h2><p>Your reps track posts, points and rewards in The Collabist on iPhone. You manage everything from the dashboard.</p></div>`;
+  <div class="card"><h2>Reps use the app</h2><p>Your reps track posts, points, and rewards in The Collabist on iPhone. You manage everything from the dashboard.</p></div>`;
   document.getElementById('plans').onclick = () => open(plansUrl, '_top');
   const d = document.getElementById('dash'); if (d) d.onclick = () => open(DASH, '_blank');
   out.querySelectorAll('[data-go]').forEach(b => b.onclick = () => open(DASH + '?tab=' + b.dataset.go, '_blank'));
