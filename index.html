@@ -1418,7 +1418,7 @@ document.addEventListener('submit', e => {
     return act(() => sb.from('submissions').insert({ rep_id: $('#b_rep').value, program_id: $('#b_prog').value, type: 'bonus', points: +$('#b_pts').value || 0, status: 'approved', source: 'admin', link: /^https:\/\//.test(link) ? link : null }), 'Bonus added'); }
 });
 
-async function signOut() { await sb.auth.signOut(); S.user = null; signInView(); }
+async function signOut() { await sb.auth.signOut({ scope: "local" }); S.user = null; signInView(); }
 /* ---------- Shopify App Store install: link the store that opened this page to a brand ---------- */
 async function linkShopify() {
   let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
