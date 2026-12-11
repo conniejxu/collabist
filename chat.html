@@ -1,0 +1,430 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex">
+<meta name="referrer" content="no-referrer">
+<title>Small business chat · The Collabist</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--ink:#6a0d12;--deep:#4e0a0e;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--sage:#e6ece3;--ok:#3d6050;--sand:#eed4d5;--warn:#8a3a2a;--shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;height:100%;background:var(--bg);color:var(--text);font:15px/1.5 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}p,li,span,div,label,button{text-wrap:pretty}
+body{display:flex;flex-direction:column;min-height:100dvh}
+.band{padding-left:max(4vw,16px,env(safe-area-inset-left));padding-right:max(4vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:820px;margin:0 auto;width:100%}
+header{flex:none;background:color-mix(in srgb,var(--bg) 92%,transparent);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 16px);padding-bottom:14px}
+.top{display:flex;flex-wrap:wrap;gap:12px 20px;align-items:center;justify-content:space-between}
+.brand{display:flex;gap:12px;align-items:center;text-decoration:none}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+h1{font:400 28px/1.05 "Instrument Serif",serif;color:var(--ink);margin:0}
+h1 em,h2 em,h3 em{font-style:italic}
+.sub{color:var(--mute);font-size:13px;margin:3px 0 0}
+h2{font:400 clamp(30px,5vw,38px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 8px}
+h3{font:400 24px/1.1 "Instrument Serif",serif;color:var(--ink);margin:0 0 10px}
+.lead{color:var(--mute);margin:0 0 18px;max-width:56ch}
+.row{display:flex;flex-wrap:wrap;gap:8px;align-items:center}.sp{justify-content:space-between}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
+.gate{max-width:460px;margin:6vh auto 40px}
+.meta{color:var(--mute);font-size:13px}.meta a,.lead a{color:var(--ink)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
+.pill.ok{background:var(--sage);color:var(--ok)}.pill.warn{background:var(--sand);color:var(--warn)}
+button.b{font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;min-height:40px}
+button.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}button.b.sm{padding:5px 13px;min-height:34px;font-size:13px}button.b:disabled{opacity:.45;cursor:default}
+button.b.wide{width:100%}
+.dot{display:inline-block;min-width:18px;padding:0 5px;margin-left:6px;border-radius:99px;background:var(--ink);color:#fffdfb;font-size:11px;line-height:18px;text-align:center}
+button.b.ghost .dot{background:var(--ink)}
+input,select,textarea{font:inherit;font-size:16px;color:var(--text);background:var(--card2);border:1px solid var(--line);border-radius:12px;padding:10px 12px;width:100%}
+label{display:block;font-size:13px;font-weight:500;color:var(--mute);margin-bottom:12px}label>input,label>select,label>textarea{margin-top:5px}
+label.check a,.dlg a{color:var(--ink)}input:focus-visible,textarea:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+label.check{display:flex;gap:10px;align-items:flex-start;color:var(--text);font-size:14px;font-weight:400}label.check input{width:20px;height:20px;flex:none;margin:1px 0 0;accent-color:var(--ink)}
+.chips{display:flex;gap:6px;flex-wrap:wrap}
+.chip{all:unset;cursor:pointer;padding:6px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:13px;font-weight:500}
+.chip[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}
+.tip{all:unset;cursor:pointer;display:inline-grid;place-items:center;width:18px;height:18px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font:600 11px/1 Georgia,serif;vertical-align:1px;margin-left:4px}
+.tip:focus-visible,.chip:focus-visible,.act:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+
+main{flex:1;display:flex;flex-direction:column;min-height:0}
+#gate{padding-block:10px 60px}
+#chat{flex:1;display:flex;flex-direction:column;min-height:0}
+#chat[hidden],#gate[hidden]{display:none}
+#scroll{flex:1;overflow-y:auto;overscroll-behavior:contain;padding-block:18px 10px}
+#list{display:flex;flex-direction:column;gap:14px}
+.day{align-self:center;font-size:12px;color:var(--mute);font-weight:500;margin:6px 0 0}
+.msg{max-width:min(86%,560px);align-self:flex-start;display:flex;flex-direction:column;gap:3px}
+.msg.mine{align-self:flex-end;align-items:flex-end}
+.by{font-size:12px;color:var(--mute);padding:0 4px;display:flex;flex-wrap:wrap;gap:3px 6px;align-items:center}.by b{color:var(--ink);font-weight:600}
+.bub{background:var(--card);border:1px solid var(--line);border-radius:18px 18px 18px 5px;padding:10px 14px;white-space:pre-wrap;overflow-wrap:anywhere;box-shadow:0 1px 2px rgb(78 10 14/.04)}
+.mine .bub{background:var(--ink);border-color:var(--ink);color:#fffdfb;border-radius:18px 18px 5px 18px}
+.bub a{color:inherit}
+.q .bub{border-color:var(--ink);background:var(--blush)}.mine.q .bub{background:var(--deep);border-color:var(--deep)}
+.quote{display:block;font-size:12.5px;border-left:2px solid currentColor;padding:1px 0 1px 8px;margin-bottom:6px;opacity:.75;white-space:normal}
+.quote b{font-weight:600}
+.hid{font-size:12px;color:var(--warn);padding:0 4px}
+.under{display:flex;flex-wrap:wrap;gap:5px;align-items:center;padding:0 2px}
+.rx{all:unset;cursor:pointer;font-size:13px;padding:2px 8px;border-radius:99px;border:1px solid var(--line);background:var(--card)}
+.rx[aria-pressed=true]{border-color:var(--ink);background:var(--blush)}
+.act{all:unset;cursor:pointer;font-size:12px;font-weight:600;color:var(--mute);padding:4px 6px;border-radius:8px}
+.act:hover{color:var(--ink)}
+.emptychat{text-align:center;margin:8vh auto;max-width:40ch;color:var(--mute)}
+#composer{flex:none;border-top:1px solid var(--line);background:var(--card);padding-top:10px;padding-bottom:calc(10px + env(safe-area-inset-bottom))}
+#replying{font-size:13px;color:var(--mute);margin-bottom:8px;display:flex;gap:8px;align-items:center;justify-content:space-between}
+#replying[hidden]{display:none}
+.send{display:flex;gap:8px;align-items:flex-end}
+.send textarea{min-height:44px;max-height:160px;resize:none;border-radius:22px;padding:10px 16px;background:var(--bg)}
+.send button.go{all:unset;cursor:pointer;width:44px;height:44px;border-radius:50%;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+.send button.go:disabled{opacity:.4;cursor:default}
+.tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
+#err{color:var(--warn);font-size:13px;margin:6px 2px 0}#err:empty{display:none}
+
+dialog{border:1px solid var(--line);border-radius:24px;padding:0;background:var(--bg);color:var(--text);width:min(520px,calc(100vw - 24px));max-height:min(86dvh,760px);box-shadow:0 18px 50px rgb(78 10 14/.28)}
+dialog::backdrop{background:rgb(58 30 30/.35)}
+.dlg{padding:22px;display:flex;flex-direction:column;gap:6px}
+.dlg .x{all:unset;cursor:pointer;color:var(--mute);font-size:13px;font-weight:600;padding:6px}
+.list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:8px 10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0}
+.who{font-weight:600;color:var(--ink)}
+.sheet button{all:unset;cursor:pointer;display:block;width:100%;box-sizing:border-box;padding:13px 4px;border-top:1px solid var(--line);font-weight:500;color:var(--ink)}
+.sheet button:first-of-type{border-top:0}.sheet button.danger{color:var(--warn)}
+.react{display:flex;gap:6px;flex-wrap:wrap;margin-bottom:6px}.react button{all:unset;cursor:pointer;font-size:22px;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;background:var(--card);border:1px solid var(--line)}
+.linkbox{display:flex;gap:8px;align-items:center;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:8px 10px;font-size:12.5px;word-break:break-all}
+#toast{position:fixed;left:50%;bottom:calc(90px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--ink);color:#fffdfb;padding:10px 18px;border-radius:999px;z-index:60;max-width:90vw;box-shadow:var(--shadow);font-weight:500;font-size:14px}
+#toast[hidden]{display:none}
+.mt{margin-top:16px}
+@media(max-width:600px){h1{font-size:24px}.msg{max-width:92%}}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap top">
+  <a class="brand" href="./" aria-label="The Collabist home"><span class="mark" aria-hidden="true"><svg viewBox="12 12 76 76" width="30" height="30"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg></span>
+    <div><h1>Small business <em>chat</em></h1><p class="sub" id="sub">On The Collabist</p></div></a>
+  <div class="row" id="topRight"></div>
+</div></header>
+
+<main>
+  <div id="gate" class="band"><div class="wrap"><p class="lead">Loading…</p></div></div>
+  <div id="chat" hidden>
+    <div id="scroll" class="band"><div class="wrap"><div id="list" aria-live="polite"></div></div></div>
+    <div id="composer" class="band"><div class="wrap">
+      <div id="replying" hidden><span id="replyingTo"></span><button class="act" id="replyX" type="button">Cancel</button></div>
+      <form class="send" id="sendForm">
+        <textarea id="draft" rows="1" maxlength="2000" placeholder="Message the group" aria-label="Message the group"></textarea>
+        <button class="go" id="go" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+      </form>
+      <div class="tools"><button class="chip" id="ask" type="button" aria-pressed="false">Mark as a question</button><span class="meta" id="count"></span></div>
+      <p id="err" role="alert"></p>
+    </div></div>
+  </div>
+</main>
+<dialog id="dlg"></dialog>
+<div id="toast" hidden role="status"></div>
+
+<script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script>
+(() => {
+const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
+const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG'; // publishable: safe in a web page; the database decides what each person sees
+const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
+
+const $ = s => document.querySelector(s);
+const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+// Keeps the last two words together so no line ends on a single word.
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
+const EMOJI = ['👍', '❤️', '😂', '🙌', '💡', '🙏'];
+const REASONS = ['Spam', 'Inappropriate', 'Harassment or bullying', 'Something else'];
+const S = { user: null, home: null, feed: [], feedKey: '', reply: null, question: false, timer: null, invite: null };
+
+// The invitation code rides along through sign-in.
+(() => {
+  const q = new URLSearchParams(location.search); const i = q.get('i');
+  if (i && /^[a-z0-9]{16,64}$/i.test(i)) { try { sessionStorage.setItem('biz-invite', i); localStorage.setItem('biz-invite', i); } catch {} }
+  try { S.invite = sessionStorage.getItem('biz-invite') || localStorage.getItem('biz-invite') || null; } catch {}
+})();
+const forgetInvite = () => { S.invite = null; try { sessionStorage.removeItem('biz-invite'); localStorage.removeItem('biz-invite'); } catch {} if (location.search) history.replaceState(null, '', location.pathname); };
+
+function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
+const say = e => kept((e && e.message) || 'Something went wrong. Please try again.');
+async function rpc(fn, args) { const { data, error } = await sb.rpc(fn, args || {}); if (error) throw error; return data; }
+
+const TIP_COLLABIST = 'The Collabist is an app for running a brand rep program, with challenges, rewards, and giveaways. This chat is free to join, and you don’t need a rep program to take part.';
+const tip = () => `<button class="tip" type="button" data-tip aria-label="About The Collabist">i</button>`;
+const GUIDE = `I agree to the <a href="community.html" target="_blank" rel="noopener">community guidelines</a> and the <a href="terms.html" target="_blank" rel="noopener">terms</a>. Be kind, keep it helpful, and keep what's shared here in the group.`;
+
+/* ---------- dialogs ---------- */
+const dlg = $('#dlg');
+function openDlg(html) { dlg.innerHTML = `<div class="dlg">${html}</div>`; if (!dlg.open) dlg.showModal(); }
+const closeDlg = () => { if (dlg.open) dlg.close(); };
+dlg.addEventListener('click', e => { if (e.target === dlg || e.target.closest('[data-close]')) closeDlg(); });
+document.addEventListener('click', e => { if (e.target.closest('[data-tip]')) { e.preventDefault(); openDlg(`<h3>The <em>Collabist</em></h3><p>${kept(TIP_COLLABIST)}</p><div class="row mt"><button class="b" data-close>Got it</button></div>`); } });
+const dlgHead = (plain, italic) => `<div class="row sp"><h3>${plain}<em>${italic}</em></h3><button class="x" data-close>Close</button></div>`;
+
+/* ---------- gates: sign in, join, wait, agree ---------- */
+function showGate(html) { stopPolling(); $('#chat').hidden = true; $('#gate').hidden = false; $('#gate').innerHTML = `<div class="wrap"><div class="gate panel">${html}</div></div>`; $('#topRight').innerHTML = S.user ? `<button class="b sm ghost" id="so">Sign out</button>` : ''; if ($('#so')) $('#so').onclick = signOut; }
+async function signOut() { stopPolling(); await sb.auth.signOut(); S.user = null; S.home = null; start(); }
+
+async function signInGate(msg) {
+  let invite = null;
+  if (S.invite) { try { invite = await rpc('biz_invite_preview', { c: S.invite }); } catch {} }
+  const email = (() => { try { return localStorage.getItem('collabist-web-email') || ''; } catch { return ''; } })();
+  const intro = invite?.ok
+    ? `<span class="eyebrow">You're invited</span><h2>Join the small business <em>chat</em></h2><p class="lead">${kept(h(invite.about || 'A place for small business owners to ask questions, share what’s working, and stay in touch.'))}</p>`
+    : S.invite
+      ? `<span class="eyebrow">Small business chat</span><h2>This invitation has <em>ended</em></h2><p class="lead">${kept('Ask whoever sent it for a new link. Already a member? Sign in below.')}</p>`
+      : `<span class="eyebrow">Small business chat</span><h2>Welcome <em>back</em></h2><p class="lead">${kept('Sign in to pick up the conversation.')}</p>`;
+  showGate(`${intro}
+    <form id="f1"><label>Your work email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b wide">Email me a sign-in code</button></form>
+    <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label><button class="b wide">Sign in</button></form>
+    <p class="meta mt" id="msg" role="status">${h(msg || '')}</p>
+    <p class="meta mt">Hosted on The Collabist${tip()}</p>`);
+  $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
+    const { error } = await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
+    $('#msg').textContent = error ? say(error) : kept('Check your email. Type the code here, or open the link on this device.');
+    if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; $('#code').focus(); } };
+  $('#f2').onsubmit = async e => { e.preventDefault();
+    const { error } = await sb.auth.verifyOtp({ email: $('#em').value.trim().toLowerCase(), token: $('#code').value.trim(), type: 'email' });
+    if (error) $('#msg').textContent = kept("That code didn't work. Check it or request a new one."); };
+}
+
+function joinForm({ eyebrow, title, lead, button, note }) {
+  const s = S.home?.suggest || {};
+  return `<span class="eyebrow">${eyebrow}</span><h2>${title}</h2><p class="lead">${lead}</p>
+    <form id="jf">
+      <label>Your first name<input id="jn" required maxlength="40" autocomplete="given-name" value="${h(S.home?.me?.name || s.name || '')}"></label>
+      <label>Your business<input id="jb" required maxlength="60" autocomplete="organization" value="${h(S.home?.me?.business || s.business || '')}"></label>
+      ${note ? `<label>What do you make or sell? (optional)<textarea id="jw" maxlength="300" rows="2"></textarea></label>` : ''}
+      <label class="check"><input type="checkbox" id="ja" required><span>${GUIDE}</span></label>
+      <button class="b wide">${button}</button>
+      <p class="meta mt">${kept('Other members see your first name and business. You can change both any time.')}</p>
+      <p class="meta" id="msg" role="alert"></p>
+    </form>`;
+}
+
+async function route() {
+  let home;
+  try { home = await rpc('biz_home'); } catch (e) { return showGate(`<h2>We couldn't load the <em>chat</em></h2><p class="lead">${say(e)}</p><button class="b" id="again">Try again</button>`), $('#again').onclick = route; }
+  S.home = home;
+  const me = home.me, room = home.room;
+  if (!room) return showGate(`<h2>The chat isn't open <em>yet</em></h2><p class="lead">${kept('Check back soon.')}</p>`);
+
+  if (me?.status === 'active' && me.agreed) { forgetInvite(); return showChat(); }
+
+  if (me?.status === 'active') { // hosts and anyone added before the guidelines
+    showGate(`<span class="eyebrow">One quick thing</span><h2>Before you <em>post</em></h2><p class="lead">${kept('Everyone in the chat agrees to the same ground rules.')}</p>
+      <form id="af"><label class="check"><input type="checkbox" required><span>${GUIDE}</span></label><button class="b wide">Open the chat</button><p class="meta" id="msg" role="alert"></p></form>`);
+    $('#af').onsubmit = async e => { e.preventDefault(); try { await rpc('biz_agree', { r: room.id }); route(); } catch (x) { $('#msg').textContent = say(x); } };
+    return;
+  }
+  if (me?.status === 'pending') return showGate(`<span class="eyebrow">Request sent</span><h2>You're on the <em>list</em></h2><p class="lead">${kept('A host will review your request soon. We’ll email you as soon as you’re in.')}</p><button class="b ghost" id="again">Check again</button>`), $('#again').onclick = route;
+  if (me?.status === 'removed') return showGate(`<h2>This account can't join the <em>chat</em></h2><p class="lead">Questions? Email <a href="mailto:hello@thecollabist.app">hello@thecollabist.app</a>.</p>`);
+
+  if (S.invite) {
+    let invite = { ok: false }; try { invite = await rpc('biz_invite_preview', { c: S.invite }); } catch {}
+    if (invite.ok) {
+      showGate(joinForm({ eyebrow: "You're invited", title: 'Join the small business <em>chat</em>', lead: kept(h(room.about || '')), button: 'Join the chat' }));
+      $('#jf').onsubmit = async e => { e.preventDefault(); const btn = e.target.querySelector('button.b'); btn.disabled = true;
+        try { await rpc('biz_join', { c: S.invite, nm: $('#jn').value, biz: $('#jb').value, agree: $('#ja').checked }); forgetInvite(); route(); }
+        catch (x) { $('#msg').textContent = say(x); btn.disabled = false; } };
+      return;
+    }
+    forgetInvite();
+  }
+  if (home.can_request) {
+    showGate(joinForm({ eyebrow: 'For brand owners', title: 'Ask to join the small business <em>chat</em>', lead: kept(h(room.about || '')) + ' ' + kept('A host reviews each request.'), button: 'Ask to join', note: true }));
+    $('#jf').onsubmit = async e => { e.preventDefault(); const btn = e.target.querySelector('button.b'); btn.disabled = true;
+      try { await rpc('biz_request', { r: room.id, nm: $('#jn').value, biz: $('#jb').value, why: $('#jw').value, agree: $('#ja').checked }); route(); }
+      catch (x) { $('#msg').textContent = say(x); btn.disabled = false; } };
+    return;
+  }
+  showGate(`<span class="eyebrow">By invitation</span><h2>You'll need an <em>invitation</em></h2><p class="lead">${kept('This chat is for small business owners who were invited by a member. Open the link from your invitation, or ask a member to send you one.')}</p>`);
+}
+
+/* ---------- the chat ---------- */
+function showChat() {
+  $('#gate').hidden = true; $('#chat').hidden = false;
+  renderTop(); loadFeed(true); startPolling();
+}
+function renderTop() {
+  const { room, me, pending, reports } = S.home; const host = me.role === 'host';
+  $('#sub').textContent = `${room.members} ${room.members === 1 ? 'member' : 'members'} · on The Collabist`;
+  $('#topRight').innerHTML = `${host ? `<button class="b sm" id="bInvite">Invite</button>` : ''}
+    <button class="b sm ghost" id="bMembers">Members${host && pending ? `<span class="dot">${pending}</span>` : ''}</button>
+    ${host && reports ? `<button class="b sm ghost" id="bReports">Reports<span class="dot">${reports}</span></button>` : ''}
+    <button class="b sm ghost" id="bYou">You</button>`;
+  $('#bMembers').onclick = membersDlg; $('#bYou').onclick = youDlg;
+  if ($('#bInvite')) $('#bInvite').onclick = inviteDlg;
+  if ($('#bReports')) $('#bReports').onclick = reportsDlg;
+}
+const dayLabel = d => { const t = new Date(); const y = new Date(t); y.setDate(t.getDate() - 1);
+  return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); };
+const linkify = s => h(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+
+function renderFeed(stick) {
+  const sc = $('#scroll'); const nearBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
+  let last = '';
+  $('#list').innerHTML = S.feed.length ? S.feed.map(m => {
+    const d = new Date(m.created_at); const day = d.toDateString(); const head = day !== last ? `<div class="day">${dayLabel(d)}</div>` : ''; last = day;
+    const rx = m.reactions.map(r => `<button class="rx" data-rx="${h(r.emoji)}" data-id="${m.id}" aria-pressed="${r.mine}" aria-label="${h(r.emoji)} ${r.count}">${h(r.emoji)} ${r.count}</button>`).join('');
+    return `${head}<div class="msg${m.mine ? ' mine' : ''}${m.question ? ' q' : ''}" id="m-${m.id}">
+      <div class="by">${m.mine ? '<b>You</b>' : `<b>${h(m.name)}</b><span>${h(m.business)}</span>`}${m.host ? '<span class="pill">Host</span>' : ''}${m.question ? '<span class="pill ok">Question</span>' : ''}<span>${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}${m.edited ? ' · edited' : ''}</span></div>
+      <div class="bub">${m.reply ? `<span class="quote"><b>${h(m.reply.name)}</b> ${h(m.reply.body)}</span>` : ''}${linkify(m.body)}</div>
+      ${m.hidden ? `<div class="hid">${kept('Hidden while a host reviews it.')}</div>` : ''}
+      <div class="under">${rx}<button class="act" data-reply="${m.id}">Reply</button><button class="act" data-more="${m.id}" aria-label="More options for this message">More</button></div>
+    </div>`; }).join('')
+    : `<div class="emptychat"><h3>Start the <em>conversation</em></h3><p>${kept('Introduce yourself and your business, or ask the first question. Everyone here runs a small business too.')}</p></div>`;
+  if (stick || nearBottom) sc.scrollTop = sc.scrollHeight;
+}
+async function loadFeed(stick) {
+  if (!S.home?.room) return;
+  try {
+    const feed = await rpc('biz_feed', { r: S.home.room.id });
+    const key = JSON.stringify(feed);
+    if (key !== S.feedKey) { const grew = feed.length && feed[feed.length - 1].id !== S.feed[S.feed.length - 1]?.id; S.feed = feed; S.feedKey = key; renderFeed(stick); if (grew || stick) rpc('biz_read', { r: S.home.room.id }).catch(() => {}); }
+  } catch (e) { if (/aren't in this chat/.test(e.message || '')) return route(); }
+}
+let tick = 0;
+function startPolling() { stopPolling(); S.timer = setInterval(async () => { if (document.hidden || dlg.open) return; await loadFeed(); if (++tick % 6 === 0) { try { S.home = await rpc('biz_home'); if (S.home.me?.status !== 'active') return route(); renderTop(); } catch {} } }, 5000); }
+function stopPolling() { clearInterval(S.timer); S.timer = null; }
+document.addEventListener('visibilitychange', () => { if (!document.hidden && S.timer) loadFeed(); });
+
+const draft = $('#draft');
+const fit = () => { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, 160) + 'px'; $('#go').disabled = !draft.value.trim(); $('#count').textContent = draft.value.length > 1800 ? `${2000 - draft.value.length} characters left` : ''; };
+draft.addEventListener('input', fit);
+draft.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('#sendForm').requestSubmit(); } });
+$('#ask').onclick = () => { S.question = !S.question; $('#ask').setAttribute('aria-pressed', S.question); draft.placeholder = S.question ? 'Ask the group a question' : 'Message the group'; draft.focus(); };
+$('#replyX').onclick = () => setReply(null);
+function setReply(m) { S.reply = m; $('#replying').hidden = !m; if (m) { $('#replyingTo').textContent = `Replying to ${m.mine ? 'yourself' : m.name}`; draft.focus(); } }
+$('#sendForm').onsubmit = async e => { e.preventDefault(); const txt = draft.value.trim(); if (!txt) return; $('#go').disabled = true; $('#err').textContent = '';
+  try { await rpc('biz_send', { r: S.home.room.id, txt, reply: S.reply?.id || null, is_question: S.question });
+    draft.value = ''; setReply(null); if (S.question) $('#ask').click(); fit(); await loadFeed(true); }
+  catch (x) { $('#err').textContent = say(x); $('#go').disabled = false; } };
+
+$('#list').addEventListener('click', async e => {
+  const rx = e.target.closest('[data-rx]'); const rp = e.target.closest('[data-reply]'); const more = e.target.closest('[data-more]');
+  if (rx) { try { await rpc('biz_react', { msg: rx.dataset.id, emo: rx.dataset.rx, on_off: rx.getAttribute('aria-pressed') !== 'true' }); loadFeed(); } catch (x) { toast(say(x)); } }
+  if (rp) setReply(S.feed.find(m => m.id === rp.dataset.reply));
+  if (more) moreDlg(S.feed.find(m => m.id === more.dataset.more));
+});
+
+function moreDlg(m) {
+  if (!m) return; const host = S.home.me.role === 'host';
+  openDlg(`${dlgHead('Message ', 'options')}
+    <div class="react">${EMOJI.map(x => `<button data-emo="${x}" aria-label="React ${x}">${x}</button>`).join('')}</div>
+    <div class="sheet">
+      <button data-do="reply">Reply</button>
+      <button data-do="copy">Copy text</button>
+      ${m.mine ? `<button data-do="edit">Edit</button><button data-do="delete" class="danger">Delete</button>` : `<button data-do="report">Report message</button><button data-do="block" class="danger">Block ${h(m.name)}</button>${host ? `<button data-do="remove" class="danger">Remove message (host)</button>` : ''}`}
+    </div>`);
+  dlg.querySelectorAll('[data-emo]').forEach(b => b.onclick = async () => { const mine = m.reactions.find(r => r.emoji === b.dataset.emo)?.mine; closeDlg(); try { await rpc('biz_react', { msg: m.id, emo: b.dataset.emo, on_off: !mine }); loadFeed(); } catch (x) { toast(say(x)); } });
+  dlg.querySelectorAll('[data-do]').forEach(b => b.onclick = async () => { const a = b.dataset.do;
+    if (a === 'reply') { closeDlg(); setReply(m); }
+    if (a === 'copy') { closeDlg(); try { await navigator.clipboard.writeText(m.body); toast('Copied'); } catch { toast('Copy didn’t work on this browser'); } }
+    if (a === 'edit') editDlg(m);
+    if (a === 'delete') confirmDlg('Delete this ', 'message?', 'It disappears for everyone.', 'Delete', async () => { await rpc('biz_delete', { msg: m.id }); toast('Deleted'); });
+    if (a === 'remove') confirmDlg('Remove this ', 'message?', `It disappears for everyone. ${m.name} isn't told.`, 'Remove', async () => { await rpc('biz_delete', { msg: m.id }); toast('Removed'); });
+    if (a === 'report') reportDlg(m);
+    if (a === 'block') confirmDlg(`Block `, `${h(m.name)}?`, 'You won’t see their messages here. They aren’t told. You can undo this under Members.', 'Block', async () => { await rpc('collabist_block', { u: m.sender, on_off: true }); toast('Blocked'); });
+  });
+}
+function confirmDlg(plain, italic, text, label, run) {
+  openDlg(`${dlgHead(plain, italic)}<p>${kept(text)}</p><p class="meta" id="dmsg" role="alert"></p><div class="row mt"><button class="b" id="yes">${label}</button><button class="b ghost" data-close>Cancel</button></div>`);
+  $('#yes').onclick = async () => { $('#yes').disabled = true; try { await run(); closeDlg(); S.feedKey = ''; await loadFeed(); S.home = await rpc('biz_home'); if (S.home.me?.status !== 'active') return route(); renderTop(); } catch (x) { $('#dmsg').textContent = say(x); $('#yes').disabled = false; } };
+}
+function editDlg(m) {
+  openDlg(`${dlgHead('Edit your ', 'message')}<form id="ef"><textarea id="et" maxlength="2000" rows="5" required>${h(m.body)}</textarea><p class="meta" id="dmsg" role="alert"></p><div class="row mt"><button class="b">Save</button><button class="b ghost" type="button" data-close>Cancel</button></div></form>`);
+  $('#ef').onsubmit = async e => { e.preventDefault(); try { await rpc('biz_edit', { msg: m.id, txt: $('#et').value }); closeDlg(); loadFeed(); } catch (x) { $('#dmsg').textContent = say(x); } };
+}
+function reportDlg(m) {
+  openDlg(`${dlgHead('Report this ', 'message?')}<p class="meta">${kept('A host reviews every report within a day. The message is hidden for you right away.')}</p><div class="sheet">${REASONS.map(r => `<button data-why="${r}">${r}</button>`).join('')}</div><p class="meta" id="dmsg" role="alert"></p>`);
+  dlg.querySelectorAll('[data-why]').forEach(b => b.onclick = async () => { try { await rpc('biz_report', { msg: m.id, why: b.dataset.why }); closeDlg(); toast('Reported. Thank you.'); S.feedKey = ''; loadFeed(); } catch (x) { $('#dmsg').textContent = say(x); } });
+}
+
+/* ---------- members ---------- */
+async function membersDlg() {
+  openDlg(`${dlgHead('Who’s ', 'here')}<p class="meta">Loading…</p>`);
+  let rows; try { rows = await rpc('biz_roster', { r: S.home.room.id }); } catch (x) { return openDlg(`${dlgHead('Who’s ', 'here')}<p>${say(x)}</p>`); }
+  const host = S.home.me.role === 'host'; const pend = rows.filter(r => r.status === 'pending'); const act = rows.filter(r => r.status === 'active');
+  openDlg(`${dlgHead('Who’s ', 'here')}
+    ${pend.length ? `<span class="eyebrow">Waiting to join</span><ul class="list">${pend.map(r => `<li><div><div class="who">${h(r.name)} · ${h(r.business)}</div><div class="meta">${h(r.email || '')}${r.note ? ` · ${h(r.note)}` : ''}</div></div><div class="row"><button class="b sm" data-ok="${r.user_id}">Let in</button><button class="b sm ghost" data-no="${r.user_id}">Decline</button></div></li>`).join('')}</ul><span class="eyebrow mt">Members</span>` : ''}
+    <ul class="list">${act.map(r => `<li><div><div class="who">${h(r.name)}${r.me ? ' (you)' : ''} ${r.role === 'host' ? '<span class="pill">Host</span>' : ''}</div><div class="meta">${h(r.business)}</div></div>
+      <div class="row">${r.blocked ? `<button class="b sm ghost" data-unblock="${r.user_id}">Unblock</button>` : ''}${host && !r.me && r.role !== 'host' ? `<button class="b sm ghost" data-host="${r.user_id}" data-name="${h(r.name)}">Make host</button><button class="b sm ghost" data-kick="${r.user_id}" data-name="${h(r.name)}">Remove</button>` : ''}</div></li>`).join('')}</ul>
+    <p class="meta" id="dmsg" role="alert"></p>`);
+  const act1 = (sel, fn) => dlg.querySelectorAll(sel).forEach(b => b.onclick = async () => { b.disabled = true; try { await fn(b); S.home = await rpc('biz_home'); renderTop(); membersDlg(); } catch (x) { $('#dmsg').textContent = say(x); b.disabled = false; } });
+  act1('[data-ok]', b => rpc('biz_decide', { r: S.home.room.id, u: b.dataset.ok, approve: true }));
+  act1('[data-no]', b => rpc('biz_decide', { r: S.home.room.id, u: b.dataset.no, approve: false }));
+  act1('[data-unblock]', async b => { await rpc('collabist_block', { u: b.dataset.unblock, on_off: false }); S.feedKey = ''; loadFeed(); });
+  act1('[data-host]', b => rpc('biz_set_host', { r: S.home.room.id, u: b.dataset.host, on_off: true }));
+  dlg.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => {
+    openDlg(`${dlgHead('Remove ', `${b.dataset.name}?`)}<p>${kept('They lose access right away and can’t rejoin. They aren’t told.')}</p><label class="check"><input type="checkbox" id="hideAll"><span>Also hide everything they posted</span></label><p class="meta" id="dmsg" role="alert"></p><div class="row mt"><button class="b" id="yes">Remove</button><button class="b ghost" id="back">Back</button></div>`);
+    $('#back').onclick = membersDlg;
+    $('#yes').onclick = async () => { try { await rpc('biz_remove', { r: S.home.room.id, u: b.dataset.kick, hide_messages: $('#hideAll').checked }); S.feedKey = ''; loadFeed(); S.home = await rpc('biz_home'); renderTop(); membersDlg(); } catch (x) { $('#dmsg').textContent = say(x); } };
+  });
+}
+
+/* ---------- invitations (hosts) ---------- */
+const inviteUrl = c => `${location.origin}${location.pathname}?i=${c}`;
+async function inviteDlg() {
+  openDlg(`${dlgHead('Invite a ', 'business')}<p class="meta">Loading…</p>`);
+  let rows = []; try { rows = await rpc('biz_invites', { r: S.home.room.id }); } catch {}
+  openDlg(`${dlgHead('Invite a ', 'business')}
+    <form id="if"><div class="chips" role="group" aria-label="Kind of link"><button type="button" class="chip" data-kind="one" aria-pressed="true">For one person</button><button type="button" class="chip" data-kind="many" aria-pressed="false">Shared link</button></div>
+      <p class="meta" id="kindHelp" style="margin:10px 0">${kept('Works once and lets them straight in. Good for someone you know.')}</p>
+      <label>Who is it for? (only hosts see this)<input id="il" maxlength="60" placeholder="Their name or brand"></label>
+      <button class="b">Create link</button><p class="meta" id="dmsg" role="alert"></p></form>
+    ${rows.length ? `<span class="eyebrow mt">Open invitations</span><ul class="list">${rows.map(i => `<li><div><div class="who">${h(i.label || (i.max_uses > 1 ? 'Shared link' : 'Personal link'))}</div><div class="meta">${i.max_uses > 1 ? `${i.uses} of ${i.max_uses} used · hosts approve each person` : 'One use'} · ends ${new Date(i.expires_at).toLocaleDateString(undefined, { month: 'short', day: 'numeric' })}</div></div><div class="row"><button class="b sm ghost" data-copy="${i.code}">Copy link</button><button class="b sm ghost" data-revoke="${i.code}">End</button></div></li>`).join('')}</ul>` : ''}`);
+  let kind = 'one';
+  dlg.querySelectorAll('[data-kind]').forEach(b => b.onclick = () => { kind = b.dataset.kind; dlg.querySelectorAll('[data-kind]').forEach(x => x.setAttribute('aria-pressed', x === b)); $('#kindHelp').textContent = kind === 'one' ? kept('Works once and lets them straight in. Good for someone you know.') : kept('One link for a whole group, good for 50 people. Each person waits for a host to let them in.'); });
+  $('#if').onsubmit = async e => { e.preventDefault(); try {
+      const c = await rpc('biz_invite_create', { r: S.home.room.id, lbl: $('#il').value, uses_allowed: kind === 'one' ? 1 : 50, auto: kind === 'one', days: 30 });
+      openDlg(`${dlgHead('Your link is ', 'ready')}<p>${kept(kind === 'one' ? 'Send it to them yourself. It works once and ends in 30 days.' : 'Share it with the group. It ends in 30 days, and you approve each person under Members.')}</p><div class="linkbox"><span id="lk">${h(inviteUrl(c))}</span></div><div class="row mt"><button class="b" data-copy="${c}">Copy link</button><button class="b ghost" id="back">Back</button></div>`);
+      $('#back').onclick = inviteDlg; wireCopy();
+    } catch (x) { $('#dmsg').textContent = say(x); } };
+  const wireCopy = () => dlg.querySelectorAll('[data-copy]').forEach(b => b.onclick = async () => { try { await navigator.clipboard.writeText(inviteUrl(b.dataset.copy)); toast('Link copied'); } catch { toast('Select the link and copy it'); } });
+  wireCopy();
+  dlg.querySelectorAll('[data-revoke]').forEach(b => b.onclick = async () => { try { await rpc('biz_invite_revoke', { c: b.dataset.revoke }); inviteDlg(); } catch (x) { toast(say(x)); } });
+}
+
+/* ---------- reports (hosts) ---------- */
+async function reportsDlg() {
+  let rows = []; try { rows = await rpc('biz_reports', { r: S.home.room.id }); } catch {}
+  openDlg(`${dlgHead('Reports to ', 'review')}${rows.length ? `<ul class="list">${rows.map(r => `<li><div style="flex:1 1 240px"><div class="meta">${h(r.author)} · ${h(r.business)}${r.reports > 1 ? ` · reported ${r.reports} times` : ''}${r.reasons ? ` · ${h(r.reasons)}` : ''}</div><div>“${h(r.snapshot)}”</div></div><div class="row"><button class="b sm" data-rm="${r.message_id}">Remove it</button><button class="b sm ghost" data-keep="${r.message_id}">Keep it</button></div></li>`).join('')}</ul>` : `<p class="meta">${kept('Nothing to review. Thank you for keeping the chat a good place to be.')}</p>`}<p class="meta" id="dmsg" role="alert"></p>`);
+  const go = (sel, remove) => dlg.querySelectorAll(sel).forEach(b => b.onclick = async () => { try { await rpc('biz_resolve', { msg: b.dataset.rm || b.dataset.keep, remove }); S.feedKey = ''; loadFeed(); S.home = await rpc('biz_home'); renderTop(); reportsDlg(); } catch (x) { $('#dmsg').textContent = say(x); } });
+  go('[data-rm]', true); go('[data-keep]', false);
+}
+
+/* ---------- you ---------- */
+function youDlg() {
+  const me = S.home.me;
+  openDlg(`${dlgHead('Your ', 'details')}
+    <form id="yf"><label>Your first name<input id="yn" required maxlength="40" value="${h(me.name)}"></label>
+      <label>Your business<input id="yb" required maxlength="60" value="${h(me.business)}"></label>
+      <span class="eyebrow">Notifications in The Collabist app</span>
+      <div class="chips" role="group" aria-label="Notifications" style="margin:8px 0 14px">${[['all', 'All messages'], ['replies', 'Replies to me'], ['off', 'Off']].map(([k, l]) => `<button type="button" class="chip" data-ntf="${k}" aria-pressed="${me.notify === k}">${l}</button>`).join('')}</div>
+      <label class="check"><input type="checkbox" id="yd" ${me.digest ? 'checked' : ''}><span>${kept('Email me a daily catch-up when there are messages I haven’t read')}</span></label>
+      <button class="b">Save</button><p class="meta" id="dmsg" role="alert"></p></form>
+    <div class="sheet mt"><button data-go="community.html">Community guidelines</button><button data-go="mailto:hello@thecollabist.app?subject=Small%20business%20chat">Contact us</button><button id="so2">Sign out</button><button id="leave" class="danger">Leave the chat</button></div>`);
+  let ntf = me.notify;
+  dlg.querySelectorAll('[data-ntf]').forEach(b => b.onclick = () => { ntf = b.dataset.ntf; dlg.querySelectorAll('[data-ntf]').forEach(x => x.setAttribute('aria-pressed', x === b)); });
+  dlg.querySelectorAll('[data-go]').forEach(b => b.onclick = () => { if (b.dataset.go.startsWith('mailto:')) location.href = b.dataset.go; else window.open(b.dataset.go, '_blank', 'noopener'); });
+  $('#yf').onsubmit = async e => { e.preventDefault(); try { await rpc('biz_profile', { r: S.home.room.id, nm: $('#yn').value, biz: $('#yb').value, ntfy: ntf, dg: $('#yd').checked }); S.home = await rpc('biz_home'); S.feedKey = ''; loadFeed(); closeDlg(); toast('Saved'); } catch (x) { $('#dmsg').textContent = say(x); } };
+  $('#so2').onclick = () => { closeDlg(); signOut(); };
+  $('#leave').onclick = () => confirmDlg('Leave the ', 'chat?', 'You’ll stop getting messages. Your past messages stay unless you delete them first. You can come back with a new invitation.', 'Leave', async () => { await rpc('biz_leave', { r: S.home.room.id }); });
+}
+
+/* ---------- start ---------- */
+async function start() {
+  const { data } = await sb.auth.getSession(); S.user = data.session?.user || null;
+  if (location.hash.includes('access_token') || location.hash.includes('error')) history.replaceState(null, '', location.pathname + location.search);
+  if (!S.user) return signInGate();
+  route();
+}
+sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) { S.user = session.user; setTimeout(route, 0); } if (ev === 'SIGNED_OUT') { S.user = null; } });
+start();
+})();
+</script>
+</body>
+</html>
