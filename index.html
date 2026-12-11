@@ -47,6 +47,7 @@ nav:not([hidden])+.subtabs[hidden]{display:block;height:4px;margin:0}
 main{padding-block:26px 72px}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}.sp{justify-content:space-between;align-items:flex-start}
 .kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(10em,1fr));gap:14px;margin-bottom:20px}
+.sums{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,290px),1fr));gap:16px;margin-bottom:20px}.sum{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px 22px;box-shadow:var(--shadow)}.sum h3{margin:0 0 14px}.sum .big{font:400 52px/1 "Instrument Serif",serif;color:var(--ink)}.sum .bigl{color:var(--mute);font-size:14px;margin:6px 0 14px}.sum dl{margin:0}.sum dl div{display:flex;justify-content:space-between;align-items:baseline;gap:14px;padding:9px 0;border-top:1px solid var(--line)}.sum dt{color:var(--text);font-size:14px}.sum dt small{display:block;color:var(--mute);font-size:12px;margin-top:2px}.sum dd{margin:0;font-weight:600;color:var(--ink);font-variant-numeric:tabular-nums;white-space:nowrap}.sum.quiet .big,.sum.quiet dd{color:var(--mute)}
 .kpi{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:16px 18px;box-shadow:var(--shadow)}
 .kpi:first-child{background:var(--deep);border-color:transparent}.kpi:first-child b{color:#fff}.kpi:first-child span{color:var(--pinktext)}
 .kpi b{display:block;font:400 40px/1 "Instrument Serif",serif;color:var(--ink);margin-bottom:6px}.kpi span{color:var(--mute);font-size:13px}
@@ -844,15 +845,20 @@ ${who}`;
 }
 
 /* ---------- insights ---------- */
-const INS_RANGES = [['7','7 days'],['30','30 days'],['90','90 days'],['season','This season'],['365','12 months']];
+const INS_RANGES = [['7','7 days'],['30','30 days'],['90','90 days'],['season','This season'],['365','12 months'],['custom','Custom dates']];
+try { S.insRange = localStorage.getItem('collabist-ins-range') || S.insRange; S.insFrom = localStorage.getItem('collabist-ins-from') || ''; S.insTo = localStorage.getItem('collabist-ins-to') || ''; } catch {}
+const insSave = () => { try { localStorage.setItem('collabist-ins-range', S.insRange || '30'); localStorage.setItem('collabist-ins-from', S.insFrom || ''); localStorage.setItem('collabist-ins-to', S.insTo || ''); } catch {} };
+const isDay = v => /^\d{4}-\d{2}-\d{2}$/.test(v || '') && !isNaN(new Date(v + 'T12:00:00'));
 const num = n => Number(n || 0).toLocaleString('en-US');
 const money = n => '$' + Number(n || 0).toLocaleString('en-US', { maximumFractionDigits: Number(n) >= 1000 ? 0 : 2, minimumFractionDigits: Number(n) >= 1000 || Number(n) === 0 ? 0 : 2 });
 const pct = (a, b) => b > 0 ? (a / b * 100).toFixed(1) + '%' : '—';
 const short = n => { n = Number(n || 0); return n >= 1e6 ? (n / 1e6).toFixed(1) + 'M' : n >= 1e4 ? Math.round(n / 1e3) + 'K' : n >= 1e3 ? (n / 1e3).toFixed(1) + 'K' : String(Math.round(n)); };
 function insRange() {
   const to = today(); const r = S.insRange || '30';
+  // Custom dates: any two days, in either order, never past today.
+  if (r === 'custom' && isDay(S.insFrom) && isDay(S.insTo)) { let a = S.insFrom, b = S.insTo; if (a > b) [a, b] = [b, a]; if (b > to) b = to; if (a > b) a = b; return [a, b]; }
   if (r === 'season') { const s = S.seasons.find(x => inBrand(x.program_id)); if (s) return [s.starts_on, to < s.ends_on ? to : s.ends_on]; }
-  const d = new Date(); d.setDate(d.getDate() - Number(r === 'season' ? 90 : r)); return [d.toISOString().slice(0, 10), to];
+  const d = new Date(); d.setDate(d.getDate() - Number(r === 'season' ? 90 : r === 'custom' ? 30 : r)); return [d.toISOString().slice(0, 10), to];
 }
 async function loadInsights() {
   const [from, to] = insRange(); const key = S.brand + '|' + from + '|' + to;
@@ -878,7 +884,7 @@ async function loadInsights() {
   if (S.tab === 'insights') { const y = scrollY; render(); scrollTo(0, y); }
 }
 function chartBars(rows, key, fmtv, label) {
-  if (!rows.length) return `<p class="meta">No data in this range yet.</p>`;
+  if (!rows.length || !rows.some(r => Number(r[key] || 0) > 0)) return `<p class="meta">No data in this range yet.</p>`;
   const max = Math.max(1, ...rows.map(r => Number(r[key] || 0))); const W = 640, H = 170, gap = 6, bw = Math.max(6, (W - gap * (rows.length - 1)) / rows.length);
   const bars = rows.map((r, i) => { const v = Number(r[key] || 0); const bh = Math.max(v > 0 ? 3 : 0, v / max * (H - 24)); const x = i * (bw + gap);
     return `<rect x="${x.toFixed(1)}" y="${(H - 18 - bh).toFixed(1)}" width="${bw.toFixed(1)}" height="${bh.toFixed(1)}" rx="4" fill="var(--ink)" opacity="${i === rows.length - 1 ? 1 : .78}"><title>Week of ${fmt(r.week)}: ${fmtv(v)}</title></rect>`; }).join('');
@@ -899,14 +905,17 @@ function igPill(r) {
 function vInsights() {
   if (!S.ins && !S.insErr) { loadInsights(); }
   const head = `<h2>Program <em>insights</em></h2><p class="lead">${kept('Every post, view, sale, and reward, by rep and over time. Instagram numbers refresh every 6 hours from connected accounts.')}</p>
-    <div class="row" style="flex-wrap:nowrap;margin:0 0 18px"><select id="ins_range" aria-label="Date range" style="width:auto;margin:0;font-size:14px;padding:8px 12px;border-radius:999px">${INS_RANGES.map(([k, l]) => `<option value="${k}" ${(S.insRange || '30') === k ? 'selected' : ''}>${k === 'season' ? l : 'Last ' + l}</option>`).join('')}</select>
+    <div class="row" style="gap:12px;margin:0 0 18px"><select id="ins_range" aria-label="Date range" style="width:auto;margin:0;font-size:14px;padding:8px 12px;border-radius:999px">${INS_RANGES.map(([k, l]) => `<option value="${k}" ${(S.insRange || '30') === k ? 'selected' : ''}>${k === 'season' || k === 'custom' ? l : 'Last ' + l}</option>`).join('')}</select>
+    ${S.insRange === 'custom' ? (([a, b]) => `<label class="meta" style="display:flex;align-items:center;gap:6px;margin:0">From<input type="date" id="ins_from" value="${h(a)}" max="${today()}" style="width:auto;margin:0;font-size:14px;padding:7px 10px;border-radius:999px"></label><label class="meta" style="display:flex;align-items:center;gap:6px;margin:0">To<input type="date" id="ins_to" value="${h(b)}" max="${today()}" style="width:auto;margin:0;font-size:14px;padding:7px 10px;border-radius:999px"></label>`)(insRange()) : ''}
     <button class="b sm ghost" style="white-space:nowrap" data-act="insCsv"${S.ins ? '' : ' disabled'}>Download CSV</button></div>`;
   if (S.insErr) return head + `<div class="empty"><p>${h(S.insErr)}</p><button class="b ghost" data-act="insReload">Try again</button></div>`;
   if (!S.ins) return head + `<p class="lead">Loading…</p>`;
   const { T, reps, weekly, types, top, ch, auto, pending } = S.ins;
   const eng = pct(T.interactions, T.reach), aov = T.orders ? T.revenue / T.orders : 0, roi = T.paid > 0 ? (T.revenue / T.paid).toFixed(1) + 'x' : '—';
   const costPost = T.posts ? T.paid / T.posts : 0, noIg = T.ig_connected === 0;
-  const k = (v, l, note) => `<div class="kpi"><b>${v}</b><span>${l}${note ? `<br><small class="meta">${note}</small>` : ''}</span></div>`;
+  // One card per topic: a headline figure, then the supporting numbers as a short list.
+  const quiet = !Number(T.posts) && !Number(T.reach) && !Number(T.revenue) && !Number(T.orders);
+  const sum = (title, big, bigLabel, rows) => `<section class="sum${quiet ? ' quiet' : ''}"><h3>${title}</h3><div class="big">${big}</div><div class="bigl">${bigLabel}</div><dl>${rows.map(([l, v, note]) => `<div><dt>${l}${note ? `<small>${note}</small>` : ''}</dt><dd>${v}</dd></div>`).join('')}</dl></section>`;
   const sortK = S.insSort || 'reach', dir = S.insDir || -1;
   const rows = [...reps].sort((a, b) => { const x = a[sortK], y = b[sortK]; return (typeof x === 'string' || typeof y === 'string') ? String(x || '').localeCompare(String(y || '')) * dir : ((Number(x) || 0) - (Number(y) || 0)) * dir; });
   const th = (key, label, n = true) => `<th class="${n ? 'n' : ''}"><button class="chip" style="padding:3px 8px;border:0;background:none;font-size:12px;color:var(--mute)" data-act="insSort" data-id="${key}">${label}${sortK === key ? (dir < 0 ? ' ↓' : ' ↑') : ''}</button></th>`;
@@ -915,12 +924,12 @@ function vInsights() {
   return head + `
   ${!brandIgOn() ? `<section class="panel" style="margin-bottom:20px"><h3>Turn on automatic tracking</h3><p class="meta">${kept(`Connect your brand's Instagram once and every rep's public posts that tag you are found and counted, with no setup on their side.`)}</p><button class="b sm" data-tab="settings">Connect in Settings</button></section>`
     : noIg ? `<section class="panel" style="margin-bottom:20px"><h3>Want reach and views too?</h3><p class="meta">${kept(`Rep posts that tag you are already being counted, with likes and comments. Reps who connect their own Instagram in the app add reach, views, saves, and shares.`)}</p></section>` : ''}
-  <h3>Reach and engagement</h3>
-  <div class="kpis">${k(short(T.reach), 'people reached', noIg ? 'from connected reps' : '')}${k(short(T.views), 'views')}${k(eng, 'engagement rate', 'likes, comments, saves, and shares ÷ reach')}${k(short(T.saves), 'saves')}${k(short(T.shares), 'shares')}${k(money(T.emv), 'estimated media value')}</div>
-  <h3>Sales and cost</h3>
-  <div class="kpis">${k(money(T.revenue), 'sales from rep codes')}${k(num(T.orders), 'orders')}${k(money(aov), 'average order')}${k(money(T.paid), 'rewards paid')}${k(roi, 'return on rewards', 'sales ÷ rewards paid')}${k(money(costPost), 'reward cost per post')}</div>
-  <h3>Team</h3>
-  <div class="kpis">${k(num(T.active_reps) + ' / ' + num(T.reps), 'reps who posted')}${k(num(T.posts), 'approved posts', auto ? num(auto) + ' found automatically' : '')}${k(num(T.new_reps), 'new reps')}${k(num(T.ig_connected) + ' / ' + num(T.reps), 'Instagram connected')}${k(short(T.followers), 'combined followers')}${k(num(pending), 'waiting for approval')}</div>
+  ${quiet ? `<p class="meta" style="margin:0 0 14px">${kept(`No rep posts or sales between ${fmt(S.ins.from)} and ${fmt(S.ins.to)}. Try a longer time frame to see more.`)}</p>` : ''}
+  <div class="sums">
+  ${sum('Reach and <em>engagement</em>', short(T.reach), 'people reached' + (noIg ? ', from connected reps' : ''), [['Views', short(T.views)], ['Engagement rate', eng, 'likes, comments, saves, and shares ÷ reach'], ['Saves', short(T.saves)], ['Shares', short(T.shares)], ['Estimated media value', money(T.emv)]])}
+  ${sum('Sales and <em>cost</em>', money(T.revenue), 'sales from rep codes', [['Orders', num(T.orders)], ['Average order', money(aov)], ['Rewards paid', money(T.paid)], ['Return on rewards', roi, 'sales ÷ rewards paid'], ['Reward cost per post', money(costPost)]])}
+  ${sum('Your <em>team</em>', num(T.active_reps) + ' of ' + num(T.reps), 'reps posted', [['Approved posts', num(T.posts), auto ? num(auto) + ' found automatically' : ''], ['New reps', num(T.new_reps)], ['Instagram connected', num(T.ig_connected) + ' of ' + num(T.reps)], ['Combined followers', short(T.followers)], ['Waiting for approval', num(pending)]])}
+  </div>
   <div class="grid2">
     <section class="panel"><h3>Reach by week</h3>${chartBars(weekly, 'reach', v => num(v) + ' reached', 'Reach')}</section>
     <section class="panel"><h3>Sales by week</h3>${chartBars(weekly, 'revenue', v => money(v), 'Sales')}</section>
@@ -1350,7 +1359,8 @@ document.addEventListener('submit', async e => {
   S.ownerName = n; toast('Thanks, ' + n + '!'); render();
 });
 document.addEventListener('change', e => {
-  if (e.target.id === 'ins_range') { S.insRange = e.target.value; S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
+  if (e.target.id === 'ins_range') { if (e.target.value === 'custom' && S.insRange !== 'custom') { const [a, b] = insRange(); if (!isDay(S.insFrom) || !isDay(S.insTo)) { S.insFrom = a; S.insTo = b; } } S.insRange = e.target.value; insSave(); S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
+  if (e.target.id === 'ins_from' || e.target.id === 'ins_to') { if (!isDay(e.target.value)) return; const [a, b] = insRange(); S.insFrom = e.target.id === 'ins_from' ? e.target.value : a; S.insTo = e.target.id === 'ins_to' ? e.target.value : b; insSave(); S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
   const id = e.target.id;
   if (id === 'imp_file' && e.target.files[0]) { const pid = $('#imp_prog').value; const fr = new FileReader();
     fr.onload = () => { try { const mapped = mapRows(parseCSV(String(fr.result)), pid);
