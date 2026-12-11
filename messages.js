@@ -12,7 +12,8 @@ const prog = () => S.programs.find(p => p.id === pidNow());
 const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : null; };
 const when = v => { if (!v) return ''; const d = new Date(v), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
-const titleOf = t => t === 'team' ? 'Team chat' : (M.threads.find(x => x.thread === t)?.name || repName(t) || 'Rep');
+const BIZ = 'biz'; // the small business chat, shown in the panel from its own page
+const titleOf = t => t === BIZ ? 'Small business chat' : t === 'team' ? 'Team chat' : (M.threads.find(x => x.thread === t)?.name || repName(t) || 'Rep');
 
 async function loadThreads() {
   const pid = pidNow(); if (!pid) return;
@@ -24,7 +25,7 @@ async function loadThreads() {
 }
 
 async function loadRows(markRead = true) {
-  const pid = pidNow(), t = M.open; if (!pid || !t) return;
+  const pid = pidNow(), t = M.open; if (!pid || !t || t === BIZ) return;
   const r = await sb.from('messages').select('id, sender, body, created_at').eq('program_id', pid).eq('thread', t).order('created_at', { ascending: false }).limit(200);
   if (pid !== pidNow() || t !== M.open) return;
   if (r.error) { M.error = "Messages didn't load. Check your connection."; return; }
@@ -39,26 +40,29 @@ async function refresh(full) {
   await loadRows(on());
   await loadThreads();
   if (!on()) return;
-  if (full || !$('#msgLog')) return CB.render();
+  if (full || !$(M.open === BIZ ? '#msgFrame' : '#msgLog')) return CB.render();
   paint();
 }
 
 // Redraws only the lists, so a half-typed message stays put.
 function paint() {
-  const log = $('#msgLog'), side = $('#msgSide'); if (!log || !side) return;
+  const side = $('#msgSide'); if (!side) return;
+  const tabs = () => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.textContent = 'Messages' + (S.msgUnread ? ` (${S.msgUnread})` : ''); });
+  if (M.open === BIZ) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
+  const log = $('#msgLog'); if (!log) return;
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60, was = log.dataset.n;
   side.innerHTML = sideHtml();
   log.innerHTML = logHtml(); log.dataset.n = M.rows.length;
   if (stick || was !== String(M.rows.length)) log.scrollTop = log.scrollHeight;
   const head = $('#msgHead'); if (head) head.textContent = titleOf(M.open);
-  document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.textContent = 'Messages' + (S.msgUnread ? ` (${S.msgUnread})` : ''); });
+  tabs();
 }
 
 function bizRow() {
   const b = M.biz, n = b?.unread || 0, st = b?.me?.status;
   const line = st === 'active' ? 'Owners helping owners' : st === 'pending' ? 'Your request is with a host' : 'A private group chat for small business owners';
-  return `<a class="mrow" href="chat.html"><span class="mdot">✦</span><span class="mwho"><span class="who">Small business chat</span><span class="meta">${h(line)}</span></span>${n ? `<span class="pill">${n}</span>` : ''}<span class="meta" aria-hidden="true">↗</span></a>
-  <details class="mtip"><summary aria-label="What is the small business chat?">i</summary><p class="meta">${kept('A private group chat for small business owners to ask questions, share what works, and stay in touch. Joining is by invitation, and every member agrees to the community guidelines. It opens on its own page.')}</p></details>`;
+  return `<button type="button" class="mrow" data-msg="open" data-id="${BIZ}" aria-current="${M.open === BIZ}"><span class="mdot">✦</span><span class="mwho"><span class="who">Small business chat</span><span class="meta">${h(line)}</span></span>${n && M.open !== BIZ ? `<span class="pill">${n}</span>` : ''}</button>
+  <details class="mtip"><summary aria-label="What is the small business chat?">i</summary><p class="meta">${kept('A private group chat for small business owners to ask questions, share what works, and stay in touch. Joining is by invitation, and every member agrees to the community guidelines. It opens right here, or on its own page.')}</p></details>`;
 }
 
 function sideHtml() {
@@ -98,13 +102,15 @@ function view() {
   .mlog{display:flex;flex-direction:column;gap:10px;height:min(56vh,520px);overflow-y:auto;padding:4px 2px 10px}
   .mmsg{max-width:78%;align-self:flex-start}.mmsg.mine{align-self:flex-end;text-align:right}.mmsg .meta{font-size:11px;margin:0 6px 3px}
   .mbub{display:inline-block;text-align:left;white-space:pre-wrap;overflow-wrap:anywhere;padding:10px 14px;border-radius:18px 18px 18px 4px;background:var(--card2);border:1px solid var(--line);color:var(--text)}.mmsg.mine .mbub{border-radius:18px 18px 4px 18px;background:var(--ink);border-color:var(--ink);color:#fffdfb}
+  .mframe{display:block;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--bg)}
   .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
   <h2>Your <em>messages</em></h2><p class="lead">${kept('The same conversations as the app. Chat with the whole team, or write to one rep.')}</p>${pick}
   <div class="mwrap"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
+  ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : `
   <section class="panel"><h3 id="msgHead" style="margin:0 0 10px">${h(titleOf(M.open))}</h3>
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
-  <form id="msgForm" class="msend"><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section></div>`;
+  <form id="msgForm" class="msend"><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section></div>`}`;
 }
 
 document.addEventListener('click', e => {
