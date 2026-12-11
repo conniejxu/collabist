@@ -120,18 +120,18 @@ const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', dete
 
 const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
-const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting') render(); }); } };
+const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting' || S.tab === 'messages') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['giveaways','Giveaways'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['giveaways','Giveaways'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
-const TAB_GROUPS = [['Today', ['today']], ['Reps', ['reps', 'applications', 'network', 'board']], ['Campaigns', ['challenges', 'gifting', 'giveaways', 'activity']], ['Results', ['brand', 'insights']], ['Settings', ['settings']]];
+const TAB_GROUPS = [['Today', ['today']], ['Reps', ['reps', 'applications', 'network', 'board']], ['Campaigns', ['challenges', 'gifting', 'giveaways', 'activity']], ['Results', ['brand', 'insights']], ['Messages', ['messages']], ['Settings', ['settings']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -253,7 +253,7 @@ async function load() {
 /* ---------- render ---------- */
 function renderChrome() {
   $('#tabs').hidden = false;
-  const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length, tabN = k => k === 'applications' && newApps ? ` (${newApps})` : '';
+  const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length, tabN = k => k === 'applications' && newApps ? ` (${newApps})` : k === 'messages' && S.msgUnread ? ` (${S.msgUnread})` : '';
   const grp = TAB_GROUPS.find(([, ks]) => ks.includes(S.tab)) || TAB_GROUPS[0];
   $('#tabs').innerHTML = TAB_GROUPS.map(([l, ks]) => `<button data-tab="${ks[0]}" aria-current="${grp[0] === l}">${l}${ks.map(tabN).join('')}</button>`).join('');
   $('#subtabs').hidden = grp[1].length < 2;
@@ -274,7 +274,7 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -1458,5 +1458,6 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 </script>
 <script src="giveaways.js?v=3"></script>
 <script src="collabs.js?v=1"></script>
+<script src="messages.js?v=1"></script>
 </body>
 </html>
