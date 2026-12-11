@@ -22,6 +22,13 @@ const gwOf = id => G.list.find(x => x.id === id);
 const daysOf = gid => G.days.filter(d => d.giveaway_id === gid).sort((a, b) => a.day_no - b.day_no);
 const partnersOf = gid => G.partners.filter(p => p.giveaway_id === gid);
 const winnersOf = did => G.winners.filter(w => w.day_id === did).sort((a, b) => a.rank - b.rank);
+const linkLabel = (u, i) => { try { const x = new URL(u); const last = decodeURIComponent(x.pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ').trim(); return last ? last.slice(0, 40) : x.hostname; } catch { return 'Product ' + (i + 1); } };
+const ASSET_URL = path => CB.URL_ + '/storage/v1/object/public/giveaway-assets/' + path.split('/').map(encodeURIComponent).join('/');
+const assetsView = x => { const list = G.assets?.[x.id];
+  return `<section class="panel mt"><div class="row sp"><h3 style="margin:0">Graphics</h3><label class="b sm ghost" style="margin:0;cursor:pointer">${G.busy === 'up' + x.id ? 'Uploading…' : 'Upload files'}<input type="file" data-gwup="${x.id}" accept="image/jpeg,image/png,image/webp,video/mp4,video/quicktime" multiple hidden ${G.busy === 'up' + x.id ? 'disabled' : ''}></label></div>
+  <p class="meta">${kept('Carousel slides, logos, and clips for this giveaway. Partners see these on their page and can add their own. Images and short videos, up to 25 MB each.')}</p>
+  ${!list ? '<p class="meta">Loading…</p>' : !list.length ? '<p class="meta">Nothing uploaded yet.</p>' : `<div class="gwassets">${list.map(a => `<figure>${String(a.type || '').startsWith('image/') ? `<a href="${h(ASSET_URL(a.path))}" target="_blank" rel="noopener"><img src="${h(ASSET_URL(a.path))}" alt="${h(a.name || '')}" loading="lazy"></a>` : `<a class="vid" href="${h(ASSET_URL(a.path))}" target="_blank" rel="noopener">Video</a>`}<figcaption><span>${h(a.by || '')}</span><span><a href="${h(ASSET_URL(a.path))}?download=${encodeURIComponent(a.name || 'file')}">Download</a> · <button type="button" class="lnk" data-gw="assetDel" data-id="${a.id}" data-g="${x.id}">Remove</button></span></figcaption></figure>`).join('')}</div>`}</section>`; };
+const loadAssets = async gid => { const r = await sb.rpc('gw_assets', { g: gid }); G.assets = { ...(G.assets || {}), [gid]: r.error ? [] : (r.data || []) }; redraw(); };
 const isMine = pid => S.programs.some(p => p.id === pid);
 const shopOf = pid => { const p = S.programs.find(x => x.id === pid); return p?.settings?.shop_domain || p?.shopify_domain || ''; };
 const repLabel = id => { const r = S.reps[id]; return r ? r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '') + (r.handle ? ' (@' + handle(r.handle) + ')' : '') : 'A rep'; };
@@ -123,6 +130,7 @@ function detailView(x) {
     <button class="b sm ghost" data-gw="report" data-id="${x.id}">Copy results link</button></div></div>
   ${total >= 5000 ? `<section class="panel brief" style="margin-bottom:16px"><p><b>${money(total)} in prizes.</b> ${kept('Over $5,000, New York and Florida require the giveaway to be registered and bonded before it starts (filed at least 7 to 30 days ahead), and Rhode Island has rules for retail sweepstakes. Check with a lawyer before you go live.')}</p></section>` : ''}
   ${partnersView(x, ds, ps)}
+  ${assetsView(x)}
   ${ds.map(d => dayView(x, d, ps)).join('')}
   <section class="panel mt"><div class="row sp"><h3 style="margin:0">Posts</h3><button class="b sm ghost" data-gw="addDay" data-id="${x.id}">Add a day</button></div><p class="meta">${kept('Each post gets its own entries and its own draw.')}</p></section>
   ${rulesView(x, ds, ps, total)}
@@ -139,6 +147,7 @@ function partnersView(x, ds, ps) {
     return `<li><div><div class="who">${h(p.name)}${p.instagram ? ` <a class="meta" href="${h(igUrl(p.instagram))}" target="_blank" rel="noopener">@${h(handle(p.instagram))}</a>` : ''}</div>
       <div class="meta">${d ? 'Day ' + d.day_no + ' · ' : ''}${h(p.prize || 'Prize to add')}${p.prize_value ? ' · ' + money(p.prize_value) : ''}${p.prize_options ? ' · winner picks ' + h(p.prize_options) : ''}${p.ships_prize ? '' : ' · host ships'}</div>
       ${(p.shop_items || []).length ? `<div class="meta">In ${h(sp?.name || 'their')} store: ${p.shop_items.map(i => h(i.title)).join(', ')}</div>` : ''}
+      ${(p.product_links || []).length ? `<div class="meta">Products they picked: ${p.product_links.map((u, i) => `<a href="${h(u)}" target="_blank" rel="noopener">${h(linkLabel(u, i))}</a>`).join(', ')}</div>` : ''}
       ${p.note ? `<div class="meta" style="color:var(--warn)">“${h(p.note)}”</div>` : ''}</div>
       <div class="row"><span class="pill ${cls}">${st}</span><button class="b sm ghost" data-gw="pLink" data-id="${p.id}">Copy their link</button>${p.contact_email ? `<a class="b sm ghost" href="mailto:${h(p.contact_email)}?subject=${encodeURIComponent('Your giveaway page: ' + x.title)}&body=${encodeURIComponent(`Hi ${p.name} team,\n\nHere's your private page for ${x.title}. It has your prize, the draft caption and carousel, and the dates. Approve it or ask for changes there${p.status === 'invited' ? '' : ''}:\n\n${link(p)}\n\nThank you!`)}">Email</a>` : ''}
       ${sp && isMine(sp.id) ? `<button class="b sm ghost" data-gw="pickItems" data-id="${p.id}">${(p.shop_items || []).length ? 'Change store items' : 'Link store items'}</button>` : ''}<button class="b sm ghost" data-gw="pEdit" data-id="${p.id}">Edit</button></div>
@@ -192,6 +201,7 @@ function dayForm(x, d) {
     <label>Instagram post link<input name="url" maxlength="300" placeholder="https://www.instagram.com/p/…" value="${h(d.post_url || '')}"></label><label>Carousel or assets link<input name="assets" maxlength="500" placeholder="https://…" value="${h(d.assets_url || '')}"></label>
     <label>Partner review by<input name="review" type="date" value="${h(d.review_by || '')}"></label></div>
     <label>Draft caption (partners see and approve this)<textarea name="cap" maxlength="2200">${h(d.caption || '')}</textarea></label>
+    <p class="meta" style="margin-top:-6px"><button type="button" class="b sm ghost" data-gw="capTags" data-id="${d.id}">Add every brand's tag</button> ${kept('Adds the host and each partner on this post, once each.')}</p>
     <div class="row"><button class="b sm">Save day</button>${!d.draw ? `<button type="button" class="b sm ghost" data-gw="dayDel" data-id="${d.id}">Remove day</button>` : ''}</div></form>`;
 }
 function drawView(x, d, ws, dayPs) {
@@ -207,7 +217,7 @@ function drawView(x, d, ws, dayPs) {
       ${cur && shopPs.length && c ? `<div class="mt">${shopPs.map(p => { const s = w.shipping?.[p.id], sp = S.programs.find(q => q.id === p.shop_program_id);
         return `<div class="row meta">${h(p.name)}: ${s?.order_name ? `order ${h(s.order_name)}${s.tracking ? ' · shipped, tracking ' + (s.tracking_url ? `<a href="${h(s.tracking_url)}" target="_blank" rel="noopener">${h(s.tracking)}</a>` : h(s.tracking)) : s.cancelled ? ' · cancelled in Shopify' : ' · to pack'}` : sp ? `<button class="b sm" data-gw="order" data-id="${w.id}" data-p="${p.id}">Approve order in ${h(sp.name)}'s Shopify</button>` : `waiting on ${h(p.name)} to approve on their partner page`}</div>`; }).join('')}</div>` : ''}
       ${G.claimFor === w.id ? claimForm(x, d, w, dayPs) : ''}</div>
-      <div class="row">${cur ? `<button class="b sm ghost" data-gw="dmCopy" data-id="${w.id}">Copy DM</button><button class="b sm ghost" data-gw="claimLink" data-id="${w.id}">Copy claim link</button><button class="b sm ghost" data-gw="claimFor" data-id="${w.id}">${c ? 'Edit details' : 'Enter details'}</button><button class="b sm ghost" data-gw="skip" data-id="${w.id}">Skip</button>` : ''}</div></li>`; };
+      <div class="row">${cur ? `<button class="b sm" data-gw="dmOpen" data-id="${w.id}">Message winner</button><button class="b sm ghost" data-gw="dmCopy" data-id="${w.id}">Copy DM</button><button class="b sm ghost" data-gw="claimLink" data-id="${w.id}">Copy claim link</button><button class="b sm ghost" data-gw="claimFor" data-id="${w.id}">${c ? 'Edit details' : 'Enter details'}</button><button class="b sm ghost" data-gw="skip" data-id="${w.id}">Skip</button>` : ''}</div></li>`; };
   G._msg = msg;
   return `<div class="mt"><div class="row sp"><p class="meta"><b>Drawn ${h(dt(d.draw.drawn_at))}</b> · ${d.draw.entrants} entrants, ${d.draw.entries} entries · seed ${h(d.draw.seed)}${(d.draw.history || []).length ? ` · redrawn ${d.draw.history.length}×` : ''}</p>
     <div class="row"><button class="b sm ghost" data-gw="dmCheck" data-id="${d.id}" ${G.busy === 'dm' + d.id ? 'disabled' : ''}>${G.busy === 'dm' + d.id ? 'Checking…' : 'Check DMs and follows'}</button>${shopPs.length ? `<button class="b sm ghost" data-gw="tracking" data-id="${x.id}">Check Shopify for tracking</button>` : ''}<button class="b sm ghost" data-gw="redraw" data-id="${d.id}">Redraw</button></div></div>
@@ -300,7 +310,9 @@ document.addEventListener('click', e => {
   if (a === 'new') { G.edit = { id: null }; return redraw(); }
   if (a === 'edit') { G.edit = { id }; return redraw(); }
   if (a === 'cancelEdit') { G.edit = null; return redraw(); }
-  if (a === 'open') { G.open = id; G.dayOpen = null; scrollTo(0, 0); CB.render(); if (!G.dir) sb.from('brand_directory').select('id,name,instagram_handle').order('name').then(r => { G.dir = r.data || []; }); return; }
+  if (a === 'assetDel') { const gid = t.dataset.g, as = (G.assets?.[gid] || []).find(y => y.id === id); if (!as || !confirm('Remove this file for everyone?')) return;
+    return (async () => { const r = await sb.storage.from('giveaway-assets').remove([as.path]); if (r.error) return toast(r.error.message); const d = await sb.from('giveaway_assets').delete().eq('id', id); if (d.error) return toast(d.error.message); toast('Removed'); loadAssets(gid); })(); }
+  if (a === 'open') { loadAssets(id); G.open = id; G.dayOpen = null; scrollTo(0, 0); CB.render(); if (!G.dir) sb.from('brand_directory').select('id,name,instagram_handle').order('name').then(r => { G.dir = r.data || []; }); return; }
   if (a === 'back') { G.open = null; scrollTo(0, 0); return CB.render(); }
   if (a === 'status') return run(() => sb.from('giveaways').update({ status: t.dataset.s }).eq('id', id), { live: 'Live. Entries count from each post\'s open time.', done: 'Marked done', draft: 'Back to planning' }[t.dataset.s] || 'Saved');
   if (a === 'report') { const x = gwOf(id); return copy(SITE + 'gw.html?r=' + x.report_key, 'Results link copied. Partners can check every draw there.'); }
@@ -330,6 +342,14 @@ document.addEventListener('click', e => {
   if (a === 'dmCheck') { G.busy = 'dm' + id; redraw();
     return fn({ action: 'dm_check', day_id: id }).then(async r => { G.busy = null; const w = r.winners || [];
       toast(r.error || (w.some(x => x.messaged) ? w.filter(x => x.messaged).map(x => '@' + x.username + (x.follows_host === true ? ' follows you' : x.follows_host === false ? ' doesn\'t follow you' : ' messaged')).join(' · ') : 'No messages from the winners yet.')); await refresh(); }); }
+  if (a === 'capTags') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), ta = t.closest('form')?.querySelector('textarea[name=cap]'); if (!ta) return;
+    const host = S.programs.find(q => q.id === x.program_id);
+    const tags = [host?.instagram_handle, ...partnersOf(x.id).filter(q => q.status !== 'declined' && (!q.day_id || q.day_id === d.id)).map(q => q.instagram)].filter(Boolean).map(v => '@' + handle(v));
+    const have = ta.value.toLowerCase(), add = [...new Set(tags)].filter(v => !new RegExp(v.replace(/[.]/g, '\\.') + '(?![a-z0-9._])', 'i').test(have));
+    if (!tags.length) return toast('Add each partner\'s Instagram under Partners and prizes first');
+    if (!add.length) return toast('Every brand is already tagged');
+    ta.value = (ta.value.trim() ? ta.value.trim() + '\n\n' : '') + add.join(' '); return toast(add.length + (add.length === 1 ? ' tag' : ' tags') + ' added. Save the day to keep them.'); }
+  if (a === 'dmOpen') { const w = G.winners.find(x => x.id === id); copy(G._msg(w), 'Message copied. Paste it into the chat that opens.'); window.open('https://ig.me/m/' + encodeURIComponent(handle(w.username)), '_blank', 'noopener'); return; }
   if (a === 'dmCopy') { const w = G.winners.find(x => x.id === id); return copy(G._msg(w), 'Message copied. Send it from the host account.'); }
   if (a === 'claimLink') { const w = G.winners.find(x => x.id === id); return copy(SITE + 'gw.html?c=' + w.claim_key, 'Claim link copied'); }
   if (a === 'claimFor') { G.claimFor = G.claimFor === id ? null : id; return redraw(); }
@@ -412,3 +432,16 @@ CB.views.giveaways = view;
 CB.loaders.push(load);
 CB.ready();
 })();
+
+document.addEventListener('change', async e => {
+  const inp = e.target.closest?.('[data-gwup]'); if (!inp || !inp.files?.length) return;
+  const gid = inp.dataset.gwup, files = [...inp.files].slice(0, 20); let ok = 0, bad = '';
+  G.busy = 'up' + gid; redraw();
+  for (const f of files) {
+    if (f.size > 25 * 1024 * 1024) { bad = f.name + ' is over 25 MB'; continue; }
+    const slot = await sb.rpc('gw_host_asset_slot', { g: gid, fname: f.name }); if (slot.error) { bad = slot.error.message; break; }
+    const up = await sb.storage.from('giveaway-assets').upload(slot.data, f, { contentType: f.type, cacheControl: '31536000' }); if (up.error) { bad = f.name + ": " + up.error.message; continue; }
+    ok++;
+  }
+  G.busy = null; toast(bad ? (ok ? ok + ' uploaded. ' : '') + bad : ok + (ok === 1 ? ' file' : ' files') + ' uploaded'); loadAssets(gid);
+});
