@@ -174,7 +174,7 @@ const dlgHead = (plain, italic) => `<div class="row sp"><h3>${plain}<em>${italic
 
 /* ---------- gates: sign in, join, wait, agree ---------- */
 function showGate(html) { stopPolling(); $('#chat').hidden = true; $('#gate').hidden = false; $('#gate').innerHTML = `<div class="wrap"><div class="gate panel">${html}</div></div>`; $('#topRight').innerHTML = S.user ? `<button class="b sm ghost" id="so">Sign out</button>` : ''; if ($('#so')) $('#so').onclick = signOut; }
-async function signOut() { stopPolling(); await sb.auth.signOut(); S.user = null; S.home = null; start(); }
+async function signOut() { stopPolling(); await sb.auth.signOut({ scope: "local" }); S.user = null; S.home = null; start(); }
 
 async function signInGate(msg) {
   let invite = null;
