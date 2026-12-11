@@ -92,6 +92,7 @@ ul.list{padding-left:20px;margin:16px 0 0;color:var(--text)}ul.list li{margin:6p
 .billing .save{display:inline-block;margin-left:6px;padding:1px 8px;border-radius:999px;background:var(--blush);color:var(--red);font-size:12px}
 .billing button[aria-pressed="true"] .save{background:#fff}
 .prices .was{margin-right:6px}
+.prices .sub{font-size:12px;color:var(--mute)}
 footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-block:22px 40px}
 footer a{color:var(--mute);margin-right:16px}
 #toast{position:fixed;left:50%;bottom:calc(24px + env(safe-area-inset-bottom));transform:translateX(-50%);background:var(--deep);color:var(--ivory);padding:10px 18px;border-radius:999px;font-size:14px}
@@ -140,25 +141,23 @@ footer a{color:var(--mute);margin-right:16px}
     </ul>
     <div class="billing" role="group" aria-label="Billing">
       <button type="button" data-bill="mo" aria-pressed="true">Monthly</button>
-      <button type="button" data-bill="yr" aria-pressed="false">Yearly<span class="save">Save 16%</span></button>
+      <button type="button" data-bill="yr" aria-pressed="false">Yearly<span class="save">Save 17%</span></button>
     </div>
     <div class="tw"><table class="prices">
       <thead><tr><th>Plan</th><th>Usually</th><th>Founding</th></tr></thead>
       <tbody data-bill="mo">
-        <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
-        <tr><td>Studio</td><td><s>$49/mo + 2%</s></td><td><b>$29/mo + 2%</b></td></tr>
-        <tr><td>Growth</td><td><s>$129/mo + 1%</s></td><td><b>$77/mo + 1%</b></td></tr>
-        <tr><td>Scale</td><td><s>$299/mo</s></td><td><b>$179/mo</b></td></tr>
+        <tr><td>Studio<br><span class="sub">1 brand, up to 25 reps</span></td><td><s>$39/mo</s></td><td><b>$23/mo</b></td></tr>
+        <tr><td>Growth<br><span class="sub">2 brands, up to 100 reps</span></td><td><s>$89/mo</s></td><td><b>$53/mo</b></td></tr>
+        <tr><td>Scale<br><span class="sub">5 brands, unlimited reps</span></td><td><s>$159/mo</s></td><td><b>$95/mo</b></td></tr>
       </tbody>
       <tbody data-bill="yr" hidden>
-        <tr><td>Starter</td><td>Free + 3% of rep sales</td><td><b>Free + 3%</b></td></tr>
-        <tr><td>Studio</td><td><s class="was">$588</s>$490/yr + 2%</td><td><b>$294/yr + 2%</b></td></tr>
-        <tr><td>Growth</td><td><s class="was">$1,548</s>$1,290/yr + 1%</td><td><b>$774/yr + 1%</b></td></tr>
-        <tr><td>Scale</td><td><s class="was">$3,588</s>$2,990/yr</td><td><b>$1,794/yr</b></td></tr>
+        <tr><td>Studio<br><span class="sub">1 brand, up to 25 reps</span></td><td><s class="was">$468</s>$390/yr</td><td><b>$234/yr</b></td></tr>
+        <tr><td>Growth<br><span class="sub">2 brands, up to 100 reps</span></td><td><s class="was">$1,068</s>$890/yr</td><td><b>$534/yr</b></td></tr>
+        <tr><td>Scale<br><span class="sub">5 brands, unlimited reps</span></td><td><s class="was">$1,908</s>$1,590/yr</td><td><b>$954/yr</b></td></tr>
       </tbody>
     </table></div>
     <p class="fine" data-bill="yr" hidden>Yearly is two months free: the crossed-out price is 12 months at the monthly price. Founding brands keep 40% off either way.</p>
-    <p class="fine">Every paid plan starts with a 14-day free trial. Spots go in waitlist order, and each brand you invite moves you up.</p>
+    <p class="fine">Every plan starts with a month free, and Founding brands get three. No cut of your sales, and reps always join free. Spots go in waitlist order, and each brand you invite moves you up.</p>
   </div>
   <div class="card" id="panel"></div>
 </div></section>
