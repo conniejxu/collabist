@@ -47,7 +47,7 @@ async function refresh(full) {
 // Redraws only the lists, so a half-typed message stays put.
 function paint() {
   const side = $('#msgSide'); if (!side) return;
-  const tabs = () => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.textContent = 'Messages' + (S.msgUnread ? ` (${S.msgUnread})` : ''); });
+  const tabs = () => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); });
   if (M.open === BIZ) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
   const log = $('#msgLog'); if (!log) return;
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60, was = log.dataset.n;
@@ -132,7 +132,7 @@ document.addEventListener('submit', async e => {
 
 // Keeps the open conversation fresh, and the unread count on the tab, while the page is in view.
 setInterval(() => { if (document.hidden || !S.user || !S.programs.length) return; if (on()) refresh(false); }, 5000);
-setInterval(() => { if (document.hidden || !S.user || !S.programs.length || on()) return; loadThreads().then(() => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.textContent = 'Messages' + (S.msgUnread ? ` (${S.msgUnread})` : ''); })); }, 60000);
+setInterval(() => { if (document.hidden || !S.user || !S.programs.length || on()) return; loadThreads().then(() => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); })); }, 60000);
 
 CB.views.messages = () => { const key = pidNow() + '|' + M.open; if (key !== M.key) setTimeout(() => refresh(true), 0); return view(); };
 CB.loaders.push(async () => { await loadThreads(); if (on()) await refresh(false); });
