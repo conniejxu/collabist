@@ -128,7 +128,9 @@ async function sendDraft(id, btn) {
   const inp = document.querySelector(`[data-files="${id}"]`), files = [...(inp?.files || [])], url = document.querySelector(`[data-url="${id}"]`)?.value.trim() || '', note = document.querySelector(`[data-note="${id}"]`)?.value.trim() || '';
   if (!files.length && !url) return toast('Add a file or a link first');
   if (files.length > 10) return toast('Up to 10 files per draft');
-  const big = files.find(f => f.size > 2048 * 1024 * 1024); if (big) return toast(`${big.name} is over 2 GB. Try a shorter export or a link.`);
+  const big = files.find(f => f.size > 4096 * 1024 * 1024); if (big) return toast(`${big.name} is over 4 GB. Try a shorter export or a link.`);
+  const lim = agreedTerms()?.max_seconds || 180;
+  for (const f of files) { const sec = await videoSeconds(f); if (sec > lim + 1 && !confirm(`${f.name} runs ${clock(sec)}. You agreed to videos up to ${clock(lim)}. Upload it anyway?`)) return; }
   const prog = document.querySelector(`[data-prog="${id}"]`); btn.disabled = true; const done = [];
   for (const [i, f] of files.entries()) {
     prog.textContent = `Uploading ${i + 1} of ${files.length}…`;
@@ -158,11 +160,20 @@ function terms(t, prev) {
   const line = (label, a, b) => `<tr><th style="width:6.5em;color:var(--mute);font-weight:500;vertical-align:top">${label}</th><td style="text-wrap:balance">${prev && a !== b ? `<b>${kept(h(b))}</b> <span class="meta" style="text-decoration:line-through">${kept(h(a))}</span>` : kept(h(b))}</td></tr>`;
   const v = x => !x ? {} : { fee: money(x.fee, x.currency), when: SCHED[x.schedule], need: need(x),
     dates: [x.draft_due && 'drafts by ' + day(x.draft_due), (x.live_from || x.live_to) && 'live ' + [day(x.live_from), day(x.live_to)].filter(Boolean).join(' to '), x.keep_up_days && `kept up ${x.keep_up_days} days`].filter(Boolean).join(', ') || 'Open',
-    rights: RIGHTS[x.rights], extra: [x.revisions + ' round' + (x.revisions === 1 ? '' : 's') + ' of changes', x.exclusivity_days ? `no competing brands for ${x.exclusivity_days} days` : '', x.gift ? 'free products on top' : '', x.code_percent ? `a ${x.code_percent}% code for your followers` : ''].filter(Boolean).join(', ') };
+    rights: RIGHTS[x.rights], extra: [x.revisions + ' round' + (x.revisions === 1 ? '' : 's') + ' of changes', x.exclusivity_days ? `no competing brands for ${x.exclusivity_days} days` : '', vidLen(x), x.gift ? 'free products on top' : '', x.code_percent ? `a ${x.code_percent}% code for your followers` : ''].filter(Boolean).join(', ') };
   const a = v(prev), b = v(t);
   return `<table>${line('Fee', a.fee, b.fee)}${line('Payment', a.when, b.when)}${line('Posts', a.need, b.need)}${line('Dates', a.dates, b.dates)}${line('Usage', a.rights, b.rights)}${line('Also', a.extra, b.extra)}
     <tr><th style="color:var(--mute);font-weight:500;vertical-align:top">Label</th><td style="text-wrap:balance">${kept('Every post uses the Paid partnership label or #ad.')}</td></tr></table>
     ${t.brief ? `<h3>The <em>brief</em></h3><div class="cap">${h(t.brief)}</div>` : ''}`;
+}
+const LENS = { 60: '1 minute', 90: '90 seconds', 180: '3 minutes', 300: '5 minutes', 600: '10 minutes' };
+const vidLen = x => (x.deliverables || []).some(d => d.kind !== 'carousel' && d.count > 0) ? `videos up to ${LENS[x.max_seconds || 180] || Math.round((x.max_seconds || 180) / 60) + ' minutes'}` : '';
+const agreedTerms = () => ((D.terms || []).find(x => x.version === D.deal.agreed_version) || {}).terms;
+const clock = s => `${Math.floor(s / 60)}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+function videoSeconds(f) {
+  return new Promise(res => { if (!/^video\//.test(f.type)) return res(0); const v = document.createElement('video'), u = URL.createObjectURL(f);
+    const end = n => { URL.revokeObjectURL(u); res(n); }; v.preload = 'metadata'; v.onloadedmetadata = () => end(isFinite(v.duration) ? v.duration : 0); v.onerror = () => end(0);
+    setTimeout(() => end(0), 8000); v.src = u; });
 }
 function counterForm(t) {
   const n = name => (t.deliverables.find(x => x.kind === name) || {}).count || 0;
