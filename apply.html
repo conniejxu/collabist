@@ -57,6 +57,7 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
+.cards{display:grid;gap:10px;margin:0 0 18px}.bcard{padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card2)}.bcard .tag{font:italic 400 22px/1.15 "Instrument Serif",serif;color:var(--ink);margin:0 0 4px}.bcard .facts{margin:0}.bcard p,.bcard .facts,.bcard .vals{text-wrap:balance}.bcard .vals{margin:10px 0 0}.pill.soft{background:var(--card);border:1px solid var(--line);font-weight:500}.info{display:inline}.info summary{display:inline-block;vertical-align:middle;margin-left:6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font:600 11px/16px Georgia,serif;font-style:italic;text-align:center}.info[open] p{margin:8px 0 0}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
@@ -80,7 +81,7 @@ const qs = new URLSearchParams(location.search);
 const formIds = [...new Set((qs.get('form') || '').split(',').map(x => x.trim()).filter(x => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 4);
 const ref = /^[0-9a-f-]{36}$/i.test(qs.get('ref') || '') ? qs.get('ref') : (() => { try { return localStorage.getItem('collabist-ref') || null; } catch { return null; } })();
 try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); } catch {}
-let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {};
+let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {}, cards = [], dirNames = [];
 const names = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ', and ' + l[l.length - 1];
 
 function signIn(msg) {
@@ -109,8 +110,11 @@ async function start(session) {
     sb.from('reps').select('id,first_name,last_initial,handle').eq('id', user.id).maybeSingle(),
     sb.from('applications').select('id,status,form_id').in('form_id', formIds).eq('user_id', user.id)
   ]);
+  { const pids = [...new Set((f.data || []).map(x => x.program_id))]; // each brand's profile card (quiet if the server function isn't there yet)
+    const r = pids.length ? await sb.rpc('brand_profile_cards', { p_ids: pids }) : null; cards = (r && !r.error && r.data) || []; }
   rep = me.data;
   const today = new Date().toISOString().slice(0, 10);
+  dirNames = dir.data || [];
   const brandOf = x => (dir.data || []).find(b => b.id === x.program_id)?.name || 'the brand';
   const open = formIds.map(id => (f.data || []).find(x => x.id === id)).filter(x => x && !(x.closes_on && x.closes_on < today));
   if (!open.length) return msg('This form is <em>closed</em>', 'It may have closed or moved. Ask the brand for a new link.');
@@ -135,11 +139,29 @@ function opts(q) {
   const ends = q.type === 'scale' && q.options?.[0] ? `<div class="row sp meta" style="margin-top:4px"><span>${h(q.options[0])}</span><span>${h(q.options[1] || '')}</span></div>` : '';
   return `<div class="chips">${items.map(o => `<button type="button" class="opt" data-q="${h(q.id)}" data-o="${h(o)}" aria-pressed="${(answers[q.id] || []).includes(o)}">${h(o)}</button>`).join('')}</div>${ends}`;
 }
+const PAID_INFO = 'A paid partnership is when a brand pays a creator a fee for posts or videos, on top of any gifted products, codes, or store credit.';
+const GIFT_INFO = 'A gifted collab is a one-off: the brand sends you products for a set of posts, without joining the rep team. Some brands use it as a trial before inviting you to the team.';
+const GIFTED = { trial_or_once: 'Open to one-off gifted collabs', trial: 'Gifted collabs as a team trial', no: '' };
+const TEAM = { '1': 'Team of one', '2-5': '2 to 5 people', '6-20': '6 to 20 people', '20+': '20+ people' };
+const REPS = { lt15: 'Under 15 reps', '15-50': '15 to 50 reps', '50+': '50+ reps' };
+function profileCards() {
+  const ids = [...new Set(forms.map(x => x.program_id))], rows = ids.map(id => cards.find(r => r.id === id)).filter(r => r && r.card && Object.keys(r.card).length);
+  if (!rows.length) return '';
+  const nm = id => (dirNames.find(b => b.id === id) || {}).name || 'This brand';
+  return `<div class="cards">${rows.map(({ id, card: c }) => { const facts = [c.founded && 'Founded ' + c.founded, c.based_in, TEAM[c.team], REPS[c.reps]].filter(Boolean);
+    return `<div class="bcard">${rows.length > 1 ? `<div class="who">${h(nm(id))}</div>` : ''}${c.tagline ? `<p class="tag">${h(kept(c.tagline))}</p>` : ''}
+      ${facts.length ? `<p class="meta facts">${facts.map(x => `<span style="white-space:nowrap">${h(x)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
+      ${c.paid_open != null ? `<div style="margin-top:10px"><span class="pill ${c.paid_open ? 'ok' : ''}">${c.paid_open ? 'Paid partnerships' : 'No paid partnerships right now'}</span><details class="info"><summary aria-label="What is a paid partnership?">i</summary><p class="meta">${h(kept(PAID_INFO))}</p></details></div>${c.paid_note ? `<p class="meta" style="margin:6px 0 0">${h(kept(c.paid_note))}</p>` : ''}` : ''}
+      ${GIFTED[c.gifted] ? `<div style="margin-top:8px"><span class="pill ok">${GIFTED[c.gifted]}</span><details class="info"><summary aria-label="What is a gifted collab?">i</summary><p class="meta">${h(kept(GIFT_INFO))}</p></details></div>` : ''}
+      ${c.about ? `<p style="margin:12px 0 0">${h(kept(c.about))}</p>` : ''}
+      ${c.mission ? `<p class="meta" style="margin:10px 0 0"><b>Mission.</b> ${h(kept(c.mission))}</p>` : ''}
+      ${(c.values || []).length ? `<p class="meta vals"><b>Values.</b> ${c.values.map(v => `<span style="white-space:nowrap">${h(v)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}</div>`; }).join('')}</div>`;
+}
 function render() {
   const basics = rep ? '' : `<div class="f2"><label>First name<input id="fn" required autocomplete="given-name"></label><label>Last initial<input id="li" maxlength="1"></label>
     <label>Instagram handle<input id="ig" autocapitalize="none" placeholder="@yourdog"></label><label>Dog's name<input id="dn"></label><label>Breed<input id="br"></label></div>`;
   const multi = forms.length > 1, intro = multi ? 'One application, sent to each brand. They each review it on their own.' : form.intro;
-  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}
+  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}${profileCards()}
   <form id="af">${basics}${questions.map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
   <p class="meta mt">${kept('Skip anything you\'d rather not answer. Your answers go only to ' + brand + '.')}</p><button class="b mt">Send application</button></form></section>`;
 }
