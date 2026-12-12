@@ -778,7 +778,9 @@ function vSettings() {
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
     <label>Points per invite who joins<input name="ip" type="number" min="0" value="${h(rw.invite_points ?? 50)}"></label>
     <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
-    <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
+    <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label>
+    <label>Points per comment<input name="cmp" type="number" min="0" value="${h(rw.comment_points ?? 5)}"></label></div>
+    <p class="meta" style="margin:-4px 0 12px">${kept('Comments on your Instagram posts are found automatically: one per rep per post, within your monthly cap. Set it to 0 to turn it off.')}</p>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
     ${rewardsSettings(p)}
@@ -797,7 +799,7 @@ function rewardsSettings(p) {
     <label>${h(t1.name || 'Insider')} credit multiplier<input name="rw_m1" type="number" step="0.05" min="1" value="${h(t1.multiplier ?? 1.25)}"></label>
     <label>${h(t2.name || 'Icon')} at (points)<input name="rw_t2" type="number" min="1" value="${h(t2.min ?? 1600)}"></label>
     <label>${h(t2.name || 'Icon')} credit multiplier<input name="rw_m2" type="number" step="0.05" min="1" value="${h(t2.multiplier ?? 1.5)}"></label>
-    <label>Monthly cap on stories, shares, comments (points)<input name="rw_low" type="number" min="0" value="${h(st.low_effort_cap ?? 150)}"></label>
+    <label>Monthly cap on Stories, shares, and comments (points)<input name="rw_low" type="number" min="0" value="${h(st.low_effort_cap ?? 150)}"></label>
     <label>Budget alert ($ a month)<input name="rw_budget" type="number" min="0" value="${h(st.budget_alert_dollars ?? 400)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rw_unlock" type="checkbox" style="width:auto" ${st.unlock_requires_post !== false ? 'checked' : ''}> ${kept('Credit unlocks only after one post that month')}</label>`;
 }
@@ -1479,7 +1481,7 @@ document.addEventListener('submit', e => {
     const rwNext = f.rw_low ? { tiers_v2: tv, tiers: tv.map(x => ({ name: x.name, min: x.min })), low_effort_cap: +f.rw_low.value, budget_alert_dollars: +f.rw_budget.value, unlock_requires_post: f.rw_unlock.checked } : {};
     const next = { ...st, ...rwNext, contact_name: f.cn.value.trim() || null,
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
-      rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
+      rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0, comment_points: Math.max(0, +f.cmp.value || 0) },
       storefront_url: web || null };
     return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
 
