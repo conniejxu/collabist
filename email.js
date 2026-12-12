@@ -166,12 +166,12 @@ function styleTab() {
   const sw = p => `<button type="button" class="empal" data-em="pal" data-k="${p.key}" aria-pressed="${st.palette === p.key}" title="${h(p.label)}"><span style="background:${p.bg}"><i style="background:${p.accent}"></i><i style="background:${p.button}"></i><i style="background:${p.tint}"></i></span>${h(p.label)}</button>`;
   return `<span class="sub2">Colors</span><div class="empals">${K.PALETTES.map(sw).join('')}</div>
     <details class="mt"><summary class="who">Fine-tune each color</summary><div class="emcolors mt">${K.COLOR_KEYS.map(([k, l]) => `<label class="emcol"><input type="color" data-ems="${k}" value="${h(st[k])}"> ${h(l)}</label>`).join('')}</div></details>
-    <span class="sub2">Type</span><div class="f2"><label>Headlines<select data-ems="headingFont" data-redraw="1">${opt(K.HEADING_FONTS.map(k => [k, K.FONTS[k].label]), st.headingFont)}</select></label>
-      <label>Body text<select data-ems="bodyFont" data-redraw="1">${opt(K.BODY_FONTS.map(k => [k, K.FONTS[k].label]), st.bodyFont)}</select></label>
-      <label>Text size<select data-ems="size">${opt([['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], st.size)}</select></label></div>
-    <span class="sub2">Layout</span><div class="f2"><label>Shape<select data-ems="layout">${opt([['card', 'Card on a background'], ['full', 'Full width']], st.layout)}</select></label>
-      <label>Corners<select data-ems="radius">${opt([['square', 'Square'], ['soft', 'Soft'], ['round', 'Round']], st.radius)}</select></label>
-      <label>Alignment<select data-ems="align">${opt([['center', 'Centered'], ['left', 'Left']], st.align)}</select></label></div>
+    <span class="sub2">Type</span><div class="f2"><label>Headlines<select data-ems="headingFont" data-redraw="1">${opt(K.HEADING_FONTS.map(k => [k, K.FONTS[k].label]), st.headingFont)}</select><small class="meta emhint">Big titles</small></label>
+      <label>Body text<select data-ems="bodyFont" data-redraw="1">${opt(K.BODY_FONTS.map(k => [k, K.FONTS[k].label]), st.bodyFont)}</select><small class="meta emhint">Paragraphs</small></label>
+      <label>Text size<select data-ems="size">${opt([['s', 'Small'], ['m', 'Medium'], ['l', 'Large']], st.size)}</select><small class="meta emhint">All the text</small></label></div>
+    <span class="sub2">Layout</span><div class="f2"><label>Shape<select data-ems="layout">${opt([['card', 'Card on a background'], ['full', 'Full width']], st.layout)}</select><small class="meta emhint">Card on a background, or edge to edge</small></label>
+      <label>Corners<select data-ems="radius">${opt([['square', 'Square'], ['soft', 'Soft'], ['round', 'Round']], st.radius)}</select><small class="meta emhint">Buttons, images, and the card</small></label>
+      <label>Alignment<select data-ems="align">${opt([['center', 'Centered'], ['left', 'Left']], st.align)}</select><small class="meta emhint">Titles and paragraphs</small></label></div>
     <span class="sub2">Logo</span>${field(['style', 'logo'], ['logo', 'Logo image (PNG with a clear background looks best)', 'image'], st.logo)}
     <label>Logo width<input type="range" min="60" max="220" step="5" data-ems="logoWidth" value="${h(st.logoWidth)}"></label>
     <div class="row mt"><button type="button" class="b sm ghost" data-em="saveLook">Use this look for all my emails</button>${E.draft.template ? `<button type="button" class="lnk meta" data-em="resetLook">Back to the template's look</button>` : ''}</div>`;
@@ -214,8 +214,19 @@ function paintPreview() {
   const html = K.render(E.draft.design, { vars: varsFor(E.as), preview: true, address: E.kit?.address || 'Your mailing address', subject: E.draft.subject, preheader: E.draft.preheader,
     reason: E.draft.audience?.kind === 'invited' ? `You're getting this because ${prog().name} invited you to its rep team on The Collabist.` : undefined }).html;
   f.srcdoc = html;
-  f.onload = () => { try { f.style.height = Math.max(600, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch {} };
+  f.onload = () => { try { f.style.height = Math.max(600, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch {} if (E.pulseNext) { const n = E.pulseNext; E.pulseNext = null; pulse(n); } };
 }
+// Points at the part of the preview a control changes (preview-only data-cb tags from email-kit.js).
+const TARGET = { bg: 'bg', card: 'card', text: 'body', muted: 'body', accent: 'heading,link', button: 'button', buttonText: 'button', line: 'card', headingFont: 'heading', bodyFont: 'body', size: 'heading,body', layout: 'card,bg', radius: 'button,image,card', align: 'heading,body', logoWidth: 'image', palette: 'card,heading,button' };
+function pulse(names) {
+  const f = document.getElementById('emPreview'), doc = f?.contentDocument; if (!doc || !names) return;
+  if (!doc.getElementById('cbp')) doc.head?.insertAdjacentHTML('beforeend', '<style id="cbp">.cbp{outline:3px solid #e8a3b4!important;outline-offset:3px;transition:outline-color .4s}.cbp.cbo{outline-color:transparent!important}</style>');
+  const els = names.split(',').flatMap(n => [...doc.querySelectorAll(`[data-cb="${n}"]`)]); if (!els.length) return;
+  els.forEach(el => el.classList.remove('cbp', 'cbo')); void doc.body.offsetWidth; els.forEach(el => el.classList.add('cbp'));
+  const r = els[0].getBoundingClientRect(), fr = f.getBoundingClientRect(), y = fr.top + r.top; if (y < 80 || y > innerHeight - 80) scrollBy({ top: y - innerHeight / 3, behavior: 'smooth' });
+  clearTimeout(pulse.t); pulse.t = setTimeout(() => { els.forEach(el => el.classList.add('cbo')); setTimeout(() => els.forEach(el => el.classList.remove('cbp', 'cbo')), 400); }, 1600);
+}
+document.addEventListener('focusin', e => { if (!on()) return; const t = e.target; if (t.dataset?.ems) pulse(TARGET[t.dataset.ems]); else if (/^blocks\.\d+/.test(t.dataset?.emp || '')) pulse('block-' + t.dataset.emp.split('.')[1]); });
 const paintSoon = () => { clearTimeout(paintSoon.t); paintSoon.t = setTimeout(paintPreview, 120); };
 
 // ---------------------------------------------------------------- drafts
@@ -284,7 +295,7 @@ function paintKit() {
   const d = K.fromTemplate('welcome', E.kitDraft.style);
   if (E.kitDraft.social?.instagram || E.kitDraft.social?.website) d.design.blocks.push({ type: 'social', ...E.kitDraft.social });
   f.srcdoc = K.render(d.design, { vars: { ...varsFor('sample') }, preview: true, address: E.kitDraft.address || 'Your mailing address' }).html;
-  f.onload = () => { try { f.style.height = Math.max(600, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch {} };
+  f.onload = () => { try { f.style.height = Math.max(600, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch {} if (E.pulseNext) { const n = E.pulseNext; E.pulseNext = null; pulse(n); } };
 }
 
 // ---------------------------------------------------------------- Klaviyo / Mailchimp
@@ -372,7 +383,7 @@ document.addEventListener('input', e => {
   if (t.dataset.emd && d) { d[t.dataset.emd] = t.value; saveSoon(); const ib = document.querySelector('.eminbox b'); if (ib && t.dataset.emd === 'subject') ib.textContent = K.mergeText(t.value, varsFor(E.as)) || 'Subject line'; paintSoon(); return; }
   if (t.dataset.emp === 'kit.logo') { if (E.kitDraft) { E.kitDraft.style.logo = t.value; paintSoon2(); } return; }
   if (t.dataset.emp && d && t.type !== 'checkbox' && t.tagName !== 'SELECT') { setPath(d.design, t.dataset.emp, t.value); saveSoon(); paintSoon(); const s = t.closest('li')?.querySelector('.emb-t span'); const bi = +t.dataset.emp.split('.')[1]; if (s && d.design.blocks[bi]) s.textContent = summary(d.design.blocks[bi]); return; }
-  if (t.dataset.ems && d && t.tagName !== 'SELECT') { d.design.style[t.dataset.ems] = t.type === 'range' ? Number(t.value) : t.value; if (t.type === 'color') d.design.style.palette = 'custom'; saveSoon(); paintSoon(); return; }
+  if (t.dataset.ems && d && t.tagName !== 'SELECT') { E.pulseNext = TARGET[t.dataset.ems]; d.design.style[t.dataset.ems] = t.type === 'range' ? Number(t.value) : t.value; if (t.type === 'color') d.design.style.palette = 'custom'; saveSoon(); paintSoon(); return; }
   if (t.dataset.emkit && E.kitDraft && t.tagName !== 'SELECT') { setPath(E.kitDraft, t.dataset.emkit, t.type === 'range' ? Number(t.value) : t.value); if (t.type === 'color') E.kitDraft.style.palette = 'custom'; paintSoon2(); return; }
 });
 const paintSoon2 = () => { clearTimeout(paintSoon2.t); paintSoon2.t = setTimeout(paintKit, 150); };
@@ -384,7 +395,7 @@ document.addEventListener('change', async e => {
   if (t.dataset.emk === 'tier' && d) { d.audience.tier = t.value; E.count = null; saveSoon(); countSoon(); return redraw(); }
   if (t.dataset.emk === 'as') { E.as = t.value; return redraw(); }
   if (t.dataset.emp && d && (t.type === 'checkbox' || t.tagName === 'SELECT')) { const v = t.type === 'checkbox' ? t.checked : (/^\d+$/.test(t.value) ? Number(t.value) : t.value); setPath(d.design, t.dataset.emp, v); saveSoon(); return t.dataset.redraw ? redraw() : paintSoon(); }
-  if (t.dataset.ems && d && t.tagName === 'SELECT') { d.design.style[t.dataset.ems] = t.value; saveSoon(); return paintSoon(); }
+  if (t.dataset.ems && d && t.tagName === 'SELECT') { E.pulseNext = TARGET[t.dataset.ems]; d.design.style[t.dataset.ems] = t.value; saveSoon(); return paintSoon(); }
   if (t.dataset.emkit && E.kitDraft && t.tagName === 'SELECT') { const k = t.dataset.emkit.split('.').pop(); if (t.value) E.kitDraft.style[k] = t.value; else delete E.kitDraft.style[k]; return paintSoon2(); }
   if (t.dataset.emup) {
     const f = t.files?.[0]; if (!f) return; if (f.size > 5 * 1024 * 1024) return toast('Images can be up to 5 MB.');
@@ -445,7 +456,7 @@ document.addEventListener('click', async e => {
     saveSoon(); return redraw();
   }
   if (a === 'tag') { navigator.clipboard?.writeText(t.dataset.t).then(() => toast(`Copied ${t.dataset.t}. Paste it into any text.`), () => toast(t.dataset.t)); return; }
-  if (a === 'pal' && d) { const p = K.PALETTES.find(x => x.key === t.dataset.k); for (const [k] of K.COLOR_KEYS) d.design.style[k] = p[k]; d.design.style.palette = p.key; saveSoon(); return redraw(); }
+  if (a === 'pal' && d) { E.pulseNext = TARGET.palette; const p = K.PALETTES.find(x => x.key === t.dataset.k); for (const [k] of K.COLOR_KEYS) d.design.style[k] = p[k]; d.design.style.palette = p.key; saveSoon(); return redraw(); }
   if (a === 'person' && d) { const ids = new Set(d.audience.rep_ids || []); ids.has(t.dataset.id) ? ids.delete(t.dataset.id) : ids.add(t.dataset.id); d.audience.rep_ids = [...ids]; t.setAttribute('aria-pressed', ids.has(t.dataset.id)); E.count = null; saveSoon(); countSoon(); return; }
   if (a === 'saveLook' && d) { const style = {}; for (const k of K.KIT_KEYS) if (d.design.style[k] != null && d.design.style[k] !== '') style[k] = d.design.style[k];
     const r = await sb.from('email_kits').upsert({ program_id: E.pid, ...(E.kit ? {} : {}), style: { ...(E.kit?.style || {}), ...style } }, { onConflict: 'program_id' }).select('*').single();
