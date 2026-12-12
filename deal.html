@@ -102,7 +102,7 @@ async function sendDraft(id, btn) {
   const inp = document.querySelector(`[data-files="${id}"]`), files = [...(inp?.files || [])], url = document.querySelector(`[data-url="${id}"]`)?.value.trim() || '', note = document.querySelector(`[data-note="${id}"]`)?.value.trim() || '';
   if (!files.length && !url) return toast('Add a file or a link first');
   if (files.length > 10) return toast('Up to 10 files per draft');
-  const big = files.find(f => f.size > 50 * 1024 * 1024); if (big) return toast(`${big.name} is over 50 MB. Try a shorter export or a link.`);
+  const big = files.find(f => f.size > 500 * 1024 * 1024); if (big) return toast(`${big.name} is over 500 MB. Try a shorter export or a link.`);
   const prog = document.querySelector(`[data-prog="${id}"]`); btn.disabled = true; const done = [];
   for (const [i, f] of files.entries()) {
     prog.textContent = `Uploading ${i + 1} of ${files.length}…`;
