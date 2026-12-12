@@ -98,17 +98,45 @@ function draftFiles(x) {
     ${(f.comments || []).length ? `<div class="th">${f.comments.map(c => `<div class="cm ${c.by === 'brand' ? 'them' : 'me'}"><b>${c.by === 'brand' ? h(D.brand.name) : 'You'}</b>${h(c.text)}</div>`).join('')}</div>` : ''}
     ${D.deal.status === 'agreed' ? `<button class="lnk" data-reply="${x.id}" data-i="${i}" style="font-size:13px">Reply</button>` : ''}</div>`).join('')}`;
 }
+// Large files (4K/2K reels) go up in 6 MB pieces with the resumable upload protocol, so a dropped
+// connection picks up where it left off instead of starting over.
+async function bigUpload(path, file, onPct) {
+  const b64 = v => btoa(unescape(encodeURIComponent(v)));
+  const base = { apikey: KEY, 'Tus-Resumable': '1.0.0' };
+  const meta = [['bucketName', 'deal-drafts'], ['objectName', path], ['contentType', file.type || 'application/octet-stream'], ['cacheControl', '3600']].map(([a, v]) => a + ' ' + b64(v)).join(',');
+  let res;
+  try { res = await fetch(URL_ + '/storage/v1/upload/resumable', { method: 'POST', headers: { ...base, 'Upload-Length': String(file.size), 'Upload-Metadata': meta, 'x-upsert': 'false' } }); }
+  catch (e) { return { error: { message: 'Check your connection and try again.' } }; }
+  if (res.status !== 201) { let m = ''; try { m = (await res.json()).message || ''; } catch (e) {} return { error: { message: m } }; }
+  let loc = res.headers.get('Location'); if (loc && !/^https?:/.test(loc)) loc = new URL(loc, URL_).href;
+  const CH = 6 * 1024 * 1024; let off = 0, tries = 0;
+  while (off < file.size) {
+    try {
+      const r = await fetch(loc, { method: 'PATCH', headers: { ...base, 'Upload-Offset': String(off), 'Content-Type': 'application/offset+octet-stream' }, body: file.slice(off, off + CH) });
+      if (r.status !== 204) throw new Error(String(r.status));
+      off = Number(r.headers.get('Upload-Offset')) || off + CH; tries = 0;
+      onPct(Math.min(100, Math.round(off / file.size * 100)));
+    } catch (e) {
+      if (++tries > 5) return { error: { message: 'The connection dropped. Try again on Wi-Fi.' } };
+      await new Promise(r => setTimeout(r, 1000 * 2 ** tries));
+      try { const h = await fetch(loc, { method: 'HEAD', headers: base }); const o = Number(h.headers.get('Upload-Offset')); if (h.ok && !isNaN(o)) off = o; } catch (e2) {}
+    }
+  }
+  return { data: { path } };
+}
 async function sendDraft(id, btn) {
   const inp = document.querySelector(`[data-files="${id}"]`), files = [...(inp?.files || [])], url = document.querySelector(`[data-url="${id}"]`)?.value.trim() || '', note = document.querySelector(`[data-note="${id}"]`)?.value.trim() || '';
   if (!files.length && !url) return toast('Add a file or a link first');
   if (files.length > 10) return toast('Up to 10 files per draft');
-  const big = files.find(f => f.size > 500 * 1024 * 1024); if (big) return toast(`${big.name} is over 500 MB. Try a shorter export or a link.`);
+  const big = files.find(f => f.size > 2048 * 1024 * 1024); if (big) return toast(`${big.name} is over 2 GB. Try a shorter export or a link.`);
   const prog = document.querySelector(`[data-prog="${id}"]`); btn.disabled = true; const done = [];
   for (const [i, f] of files.entries()) {
     prog.textContent = `Uploading ${i + 1} of ${files.length}…`;
     const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'file';
     const path = `${k}/${id}/${Date.now()}-${i}-${safe}`;
-    const r = await sb.storage.from('deal-drafts').upload(path, f, { contentType: f.type || undefined, upsert: false });
+    const r = f.size > 6 * 1024 * 1024
+      ? await bigUpload(path, f, pct => { prog.textContent = `Uploading ${i + 1} of ${files.length}… ${pct}%`; })
+      : await sb.storage.from('deal-drafts').upload(path, f, { contentType: f.type || undefined, upsert: false });
     if (r.error) { btn.disabled = false; prog.textContent = ''; return toast(`${f.name} didn't upload. ${r.error.message || ''}`.trim()); }
     done.push({ path, name: f.name, type: f.type, size: f.size });
   }
