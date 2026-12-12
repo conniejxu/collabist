@@ -44,6 +44,7 @@ a{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;font-weight:500;font-size:14px}#toast[hidden]{display:none}
 .mt{margin-top:14px}
 .item select{margin-top:6px}
+.acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.acts .b{width:100%}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px;text-wrap:balance}
 </style>
 </head>
@@ -100,7 +101,7 @@ function terms(t, prev) {
 function counterForm(t) {
   const n = name => (t.deliverables.find(x => x.kind === name) || {}).count || 0;
   return `<div class="card"><h2>Your <em>counteroffer</em></h2><p class="meta">${kept('Change what you need. They can accept, counter again, or pass.')}</p>
-  <form id="cf" class="mt"><div class="f2"><label>Fee (USD)<input name="fee" type="number" min="0" step="1" value="${h(t.fee)}"></label>
+  <form id="cf" class="mt"><div class="f2"><label>Fee (USD)<input name="fee" type="number" min="1" step="1" value="${h(t.fee)}"></label>
     <label>Payment<select name="schedule">${Object.entries({ on_completion: 'When everything is done', half_upfront: 'Half up front, half when done' }).map(([a, b]) => `<option value="${a}" ${t.schedule === a ? 'selected' : ''}>${b}</option>`).join('')}</select></label></div>
     <div class="f2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))">${KINDS.map(([a, , many]) => `<label>${many}<input name="${a}" type="number" min="0" max="20" value="${n(a)}"></label>`).join('')}</div>
     <div class="f2"><label>Drafts by<input name="draft_due" type="date" value="${h(t.draft_due || '')}"></label><label>Live by<input name="live_to" type="date" value="${h(t.live_to || '')}"></label>
@@ -121,7 +122,8 @@ function show() {
     html += `<div class="card"><div class="row sp"><h2>${ital(d.title)}</h2><span class="pill">${cur.by === 'brand' ? 'Their offer' : 'Your counteroffer'} · version ${cur.version}</span></div>
       ${cur.note ? `<p>“${h(cur.note)}”</p>` : ''}${prev ? `<p class="meta">${kept('What changed since the last version is in bold.')}</p>` : ''}${terms(cur.terms, prev?.terms)}
       ${d.turn === 'creator' ? `<label class="chk mt"><input type="checkbox" id="agree"> <span>${kept('I agree to these terms, and I will mark every post with the Paid partnership label or #ad.')}</span></label>
-      <div class="row mt"><button class="b" id="accept">Accept</button><button class="b ghost" id="counter">Counter</button><button class="b ghost" id="pass">Pass</button></div>` : `<p class="meta mt">${kept(`Waiting for ${D.brand.name} to answer.`)}</p>`}</div>`;
+      <div class="acts mt"><button class="b" id="accept">Accept</button><button class="b ghost" id="counter">Counter with new terms</button></div>
+      <p class="meta mt"><button class="lnk" id="pass">Pass on this offer</button></p>` : `<p class="meta mt">${kept(`Waiting for ${D.brand.name} to answer.`)}</p>`}</div>`;
     if (counter) html += counterForm(cur.terms);
   }
   if (agreed) {
@@ -155,6 +157,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'cf') return; e.preventDefault();
   const f = e.target, base = (D.terms || []).slice(-1)[0].terms;
+  if (!(+f.fee.value >= 1)) return toast('Add a fee of at least $1');
   const t = { ...base, fee: +f.fee.value || 0, schedule: f.schedule.value, deliverables: KINDS.map(([a]) => ({ kind: a, count: +f[a].value || 0 })),
     draft_due: f.draft_due.value || null, live_to: f.live_to.value || null, revisions: +f.revisions.value || 0 };
   if (!t.deliverables.some(x => x.count > 0)) return toast('Keep at least one post');

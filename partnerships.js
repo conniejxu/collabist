@@ -7,6 +7,9 @@
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
 const SITE = 'https://thecollabist.app';
+if (!document.getElementById('ppCss')) { const st = document.createElement('style'); st.id = 'ppCss';
+  st.textContent = '.ppActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.ppActs .b{width:100%;justify-content:center;text-align:center}.ppLink{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}';
+  document.head.appendChild(st); }
 const P = S.pp = { list: [], terms: [], dels: [], pays: [], events: [], missing: false, open: null, edit: null, busy: false, showOld: false };
 const money = (n, cur = 'USD') => n == null || n === '' ? '' : (cur === 'USD' ? '$' : cur + ' ') + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const day = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
@@ -74,7 +77,7 @@ function form() {
       : `<div class="f2"><label>First name<input name="fn" maxlength="60" value="${h(f.fn)}"></label><label>Instagram<input name="ig" maxlength="31" placeholder="@handle" value="${h(f.ig)}"></label></div>
         <label>Email (to send the private link)<input name="em" type="email" maxlength="200" value="${h(f.em)}"></label>`}
       <label>Name for this deal<input name="title" maxlength="80" placeholder="Holiday harness launch" value="${h(f.title)}"></label>`}
-      <div class="f2"><label>Fee (USD)<input name="fee" type="number" min="0" step="1" required value="${h(f.fee)}"></label><label>When they're paid${sel('schedule', SCHED, f.schedule)}</label></div>
+      <div class="f2"><label>Fee (USD)<input name="fee" type="number" min="1" step="1" required value="${h(f.fee)}"></label><label>When they're paid${sel('schedule', SCHED, f.schedule)}</label></div>
       <p class="meta mt"><b>What you're asking for</b></p>
       <div class="f2" style="grid-template-columns:repeat(auto-fit,minmax(min(100%,130px),1fr))">${KINDS.map(([k, one, many]) => `<label>${h(many)}<input name="${k}" type="number" min="0" max="20" value="${h(f[k])}"></label>`).join('')}</div>
       <label>Brief (what to show, key points, anything to avoid)<textarea name="brief" rows="4" maxlength="4000">${h(f.brief)}</textarea></label>
@@ -89,6 +92,7 @@ function form() {
         <label>Code for followers (% off)<input name="code_percent" type="number" min="5" max="50" placeholder="None" value="${h(f.code_percent)}"></label></div>
       <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="gift" type="checkbox" style="width:auto" ${f.gift ? 'checked' : ''}> ${kept('Products are sent free on top of the fee')}</label>
       <label class="mt">Note to them (optional)<input name="note" maxlength="500" placeholder="${counter ? 'Two reels works for that date' : 'We love your walks with Winnie!'}" value="${h(f.note)}"></label>
+      <p class="meta">${kept('Gifting products only, with no fee? Use a gifted collab in Gifting instead.')}</p>
       <p class="meta">${kept('Paid posts must be marked with the Paid partnership label or #ad. That is always part of the terms.')}</p>
       <button class="b mt" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Sending…' : counter ? 'Send counteroffer' : 'Send offer'}</button>
       <p class="meta">${kept(counter ? 'They can accept, counter again, or pass.' : 'Nothing is agreed until they accept. They can accept, counter, or pass.')}</p>
@@ -129,7 +133,8 @@ function dealView(d) {
     <div class="row"><span class="pill ${status[1]}">${h(status[0])}</span>${!d.rep_id && !['declined', 'withdrawn', 'cancelled'].includes(d.status) ? btn('copyLink', 'Copy their link') : ''}</div></div>
   ${d.status === 'open' && tr ? `<div class="mt"><p class="meta"><b>${t.proposed_by === 'brand' ? 'Your offer' : 'Their counteroffer'}, version ${d.version}</b> · ${day(t.created_at)}${prevT ? ' · changes in bold' : ''}</p>
       ${t.note ? `<p style="margin:6px 0">“${h(t.note)}”</p>` : ''}${termsTable(tr, prevT?.terms)}
-      <div class="row mt">${d.turn === 'brand' ? btn('accept', 'Accept these terms', false) + btn('counter', 'Counter') : ''}${btn('withdraw', 'Withdraw the offer')}</div>
+      ${d.turn === 'brand' ? `<div class="ppActs mt">${btn('accept', 'Accept these terms', false)}${btn('counter', 'Counter with new terms')}</div>` : ''}
+      <p class="meta mt"><button class="ppLink" data-pp="withdraw" data-id="${d.id}">Withdraw the offer</button></p>
       ${d.turn === 'brand' ? '' : `<p class="meta">${kept(`Waiting for ${who(d)} to accept, counter, or pass.`)}</p>`}</div>` : ''}
   ${at ? `<div class="mt"><p class="meta"><b>Agreed terms</b> · ${day(d.agreed_at)}</p>${termsTable(at)}</div>` : ''}
   ${d.close_note ? `<p class="meta mt"><b>Note</b> ${h(d.close_note)}</p>` : ''}
@@ -140,9 +145,10 @@ function dealView(d) {
       <div class="meta">${[x.draft_due && 'draft due ' + day(x.draft_due), x.live_by && 'live by ' + day(x.live_by), x.revisions_used ? `${x.revisions_used} round${x.revisions_used === 1 ? '' : 's'} of changes used` : ''].filter(Boolean).join(' · ')}</div>
       ${draft && /^https:\/\//.test(draft.url) ? `<div class="meta"><a href="${h(draft.url)}" target="_blank" rel="noopener">Latest draft</a>${draft.note ? ' · ' + h(draft.note) : ''}</div>` : ''}
       ${fb && x.status === 'changes' ? `<div class="meta">You asked: ${h(fb.text)}</div>` : ''}
+      ${x.status === 'draft' ? `<div class="ppActs mt">${btn('approve', 'Approve the draft', false, x.id)}${btn('changes', over ? 'Ask for changes (extra round)' : 'Ask for changes', true, x.id)}</div>` : ''}
       ${x.post_url && /^https:\/\//.test(x.post_url) ? `<div class="meta"><a href="${h(x.post_url)}" target="_blank" rel="noopener">Live post</a>${x.up_until ? ' · stays up until ' + day(x.up_until) : ''}${x.metrics?.likes != null ? ` · ${x.metrics.likes} likes, ${x.metrics.comments ?? 0} comments` : ''}${x.disclosure_ok ? ' · paid label seen' : ''}</div>` : ''}</div>
       <div class="row"><span class="pill ${tone}">${h(l)}</span>
-        ${x.status === 'draft' ? btn('approve', 'Approve', false, x.id) + btn('changes', over ? 'Ask for changes (extra round)' : 'Ask for changes', true, x.id) : ''}
+        
         ${['approved', 'todo', 'changes'].includes(x.status) && d.status === 'agreed' ? btn('markLive', 'Add the live link', true, x.id) : ''}
         ${x.status === 'live' && !x.disclosure_ok ? btn('label', 'Paid label is on', true, x.id) : ''}
         ${x.status === 'live' ? btn('delDone', 'Mark done', false, x.id) : ''}</div></li>`; }).join('')}</ul></section>` : ''}
@@ -222,7 +228,7 @@ document.addEventListener('change', e => { const fm = e.target.closest('#ppForm'
 document.addEventListener('submit', e => {
   if (e.target.id !== 'ppForm') return; e.preventDefault(); keepForm();
   const ed = P.edit, f = ed.f;
-  if (f.fee === '' || +f.fee < 0) return toast('Add a fee of $0 or more');
+  if (!(+f.fee >= 1)) return toast('Add a fee. For products only, use a gifted collab in Gifting.');
   if (!KINDS.some(([k]) => +f[k] > 0)) return toast('Ask for at least one post or video');
   if (!ed.counter) {
     if (f.to === 'rep' && !f.rep) return toast('Pick a rep');
