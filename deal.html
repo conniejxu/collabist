@@ -44,6 +44,7 @@ a{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;font-weight:500;font-size:14px}#toast[hidden]{display:none}
 .mt{margin-top:14px}
 .item select{margin-top:6px}
+.th{display:flex;flex-direction:column;gap:6px;margin:6px 0 4px}.cm{background:var(--card);border-radius:12px;padding:8px 12px;font-size:14.5px;line-height:1.4;border-left:3px solid var(--ok)}.cm.them{border-left-color:var(--pink)}.cm b{display:block;font-size:12px;font-weight:600;color:var(--red);margin-bottom:1px}.cm.me b{color:var(--ok)}
 .fl{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.up{border-top:1px solid var(--line);padding-top:12px}.up input[type=file]{background:var(--card);padding:8px}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.acts .b{width:100%}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px;text-wrap:balance}
@@ -94,7 +95,7 @@ function draftFiles(x) {
   const r = (x.drafts || []).slice(-1)[0]; if (!r || !(r.files || []).length) return r?.url ? `<p class="meta">Draft ${r.round || ''} sent ${day(r.at)} · <a href="${h(r.url)}" target="_blank" rel="noopener">link</a></p>` : '';
   return `<p class="meta"><b>Draft ${r.round}</b> · sent ${day(r.at)}${r.url ? ` · <a href="${h(r.url)}" target="_blank" rel="noopener">link</a>` : ''}</p>${r.files.map((f, i) => `<div class="fl"><div class="row sp"><span>${h(f.name)}</span>${FILE_ST[f.status] ? `<span class="pill ${FILE_ST[f.status][1]}">${FILE_ST[f.status][0]}</span>` : '<span class="meta" style="margin:0">Not reviewed yet</span>'}</div>
     ${(f.reactions || []).length ? `<p class="meta" style="margin:2px 0 0">${D.brand.name ? h(D.brand.name) + ' reacted ' : ''}${f.reactions.join(' ')}</p>` : ''}
-    ${(f.comments || []).map(c => `<p class="meta" style="margin:2px 0 0"><b>${c.by === 'brand' ? h(D.brand.name) : 'You'}</b> ${h(c.text)}</p>`).join('')}
+    ${(f.comments || []).length ? `<div class="th">${f.comments.map(c => `<div class="cm ${c.by === 'brand' ? 'them' : 'me'}"><b>${c.by === 'brand' ? h(D.brand.name) : 'You'}</b>${h(c.text)}</div>`).join('')}</div>` : ''}
     ${D.deal.status === 'agreed' ? `<button class="lnk" data-reply="${x.id}" data-i="${i}" style="font-size:13px">Reply</button>` : ''}</div>`).join('')}`;
 }
 async function sendDraft(id, btn) {
