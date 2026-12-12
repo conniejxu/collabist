@@ -80,7 +80,15 @@ const DSTAT = { todo: 'Not started', draft: 'Draft sent, waiting for them', chan
 const PSTAT = { waiting: 'Not due yet', due: 'Due from them', paid: 'They marked it sent', confirmed: 'Received', refunded: 'Refunded' };
 const ital = s => { s = h(s); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' <em>' + s.slice(i + 1) + '</em>' : '<em>' + s + '</em>'; };
 const need = t => (t.deliverables || []).map(x => `${x.count} ${(x.count === 1 ? KIND[x.kind] : KINDS.find(y => y[0] === x.kind)[2]).toLowerCase()}`).join(', ');
-let D = null, counter = false;
+let D = null, counter = false, editPay = false;
+function payoutForm() {
+  if (D.payout === undefined) return '';
+  const o = D.payout || {};
+  if (D.payout && !editPay) return `<p class="meta mt"><b>You get paid by</b> ${[o.paypal && 'PayPal (' + h(o.paypal) + ')', o.venmo && 'Venmo (@' + h(o.venmo) + ')'].filter(Boolean).join(' or ')} · <button class="lnk" id="payEdit">Change</button></p>`;
+  return `<form id="pf" class="mt"><p class="meta"><b>How would you like to be paid?</b> ${kept(`${D.brand.name} gets a pay button with the amount filled in.`)}</p>
+    <div class="f2"><label>PayPal.me name or PayPal email<input name="pp" maxlength="120" autocapitalize="none" placeholder="paypal.me/yourname" value="${h(o.paypal || '')}"></label><label>Venmo username<input name="vm" maxlength="31" autocapitalize="none" placeholder="@your-name" value="${h(o.venmo ? '@' + o.venmo : '')}"></label></div>
+    <button class="b sm">Save</button>${D.payout ? ' <button type="button" class="lnk" id="payCancel">Cancel</button>' : ''}</form>`;
+}
 const FILE_ST = { approved: ['Approved', 'ok'], changes: ['Needs changes', ''] };
 function draftFiles(x) {
   const r = (x.drafts || []).slice(-1)[0]; if (!r || !(r.files || []).length) return r?.url ? `<p class="meta">Draft ${r.round || ''} sent ${day(r.at)} · <a href="${h(r.url)}" target="_blank" rel="noopener">link</a></p>` : '';
@@ -115,7 +123,7 @@ async function load() {
   if (!k || !/^[0-9a-f-]{36}$/i.test(k)) return fail('Link not <em>found</em>', 'This link looks incomplete. Ask the brand to send it again.');
   const r = await sb.rpc('pp_get', { p_key: k });
   if (r.error || !r.data) return fail('Link not <em>found</em>', 'This link may have ended. Ask the brand to send it again.');
-  D = r.data; show();
+  D = r.data; const po = await sb.rpc('pp_payout_get', { p_key: k }); D.payout = po.error ? undefined : (po.data || null); show();
 }
 function terms(t, prev) {
   const line = (label, a, b) => `<tr><th style="width:6.5em;color:var(--mute);font-weight:500;vertical-align:top">${label}</th><td style="text-wrap:balance">${prev && a !== b ? `<b>${kept(h(b))}</b> <span class="meta" style="text-decoration:line-through">${kept(h(a))}</span>` : kept(h(b))}</td></tr>`;
@@ -168,6 +176,7 @@ function show() {
           <button class="b sm" data-send="${x.id}">Send draft</button> <span class="meta" data-prog="${x.id}"></span></div>` : ''}
         ${d.status === 'agreed' && ['approved', 'live'].includes(x.status) ? `<div class="row mt"><input placeholder="Link to the live post" data-url="${x.id}" style="flex:1;margin:0"><button class="b sm" data-step="live" data-id="${x.id}">${x.status === 'live' ? 'Update the link' : "It's live"}</button></div>` : ''}</div>`; }).join('')}</div>`;
     if ((D.payments || []).length) html += `<div class="card"><h2>Your <em>payments</em></h2><p class="meta">${kept(`${D.brand.name} pays you directly. Confirm here once the money arrives.`)}</p>
+      ${payoutForm()}
       ${D.payments.map(x => `<div class="row sp mt"><div><b>${x.milestone === 'upfront' ? 'Up front' : 'On completion'} · ${money(x.amount, x.currency)}</b><p class="meta">${h(PSTAT[x.status] || x.status)}${x.paid_at && ['paid', 'confirmed'].includes(x.status) ? ' on ' + day(x.paid_at) : ''}${x.paid_note && ['paid', 'confirmed'].includes(x.status) ? ' · ' + h(x.paid_note) : ''}</p></div>
         ${x.status === 'paid' ? `<div class="row"><button class="b sm" data-pay="confirm" data-id="${x.id}">I got it</button><button class="b sm ghost" data-pay="not_received" data-id="${x.id}">Not yet</button></div>` : ''}</div>`).join('')}</div>`;
   }
@@ -182,6 +191,8 @@ document.addEventListener('click', async e => {
   if (t.id === 'counter') { counter = true; show(); return document.getElementById('cf')?.scrollIntoView({ behavior: 'smooth' }); }
   if (t.id === 'cfCancel') { counter = false; return show(); }
   if (t.id === 'pass') { const n = prompt('Pass on this offer? Add a short note for them (optional).'); if (n == null) return; return go('pp_close', { p_id: d.id, p_note: n.trim() || null }, 'Passed. We let them know.'); }
+  if (t.id === 'payEdit') { editPay = true; return show(); }
+  if (t.id === 'payCancel') { editPay = false; return show(); }
   if (t.dataset.send) return sendDraft(t.dataset.send, t);
   if (t.dataset.reply) { const n = prompt('Your reply'); if (!n || !n.trim()) return; return go('pp_file_review', { p_deliverable: t.dataset.reply, p_file: +t.dataset.i, p_action: 'comment', p_text: n.trim() }, 'Reply sent'); }
   if (t.dataset.step) { const u = document.querySelector(`[data-url="${t.dataset.id}"]`)?.value.trim(); if (!u) return toast('Paste the link first');
@@ -189,6 +200,9 @@ document.addEventListener('click', async e => {
   if (t.dataset.pay) return go('pp_payment', { p_payment: t.dataset.id, p_action: t.dataset.pay }, t.dataset.pay === 'confirm' ? 'Thanks for confirming!' : 'We let them know it has not arrived.');
 });
 document.addEventListener('submit', async e => {
+  if (e.target.id === 'pf') { e.preventDefault(); const f = e.target; if (!f.pp.value.trim() && !f.vm.value.trim()) return toast('Add PayPal, Venmo, or both');
+    const b = f.querySelector('button.b'); b.disabled = true; const r = await rpc('pp_set_payout', { p_id: D.deal.id, p_paypal: f.pp.value, p_venmo: f.vm.value }); b.disabled = false;
+    if (r.error) return toast(r.error); editPay = false; toast('Saved'); return load(); }
   if (e.target.id !== 'cf') return; e.preventDefault();
   const f = e.target, base = (D.terms || []).slice(-1)[0].terms;
   if (!(+f.fee.value >= 1)) return toast('Add a fee of at least $1');
