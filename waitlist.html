@@ -240,10 +240,10 @@ function card(d, fresh) {
 }
 
 async function stats() {
-  const { data } = await sb.rpc('waitlist_stats');
-  if (!data) return;
-  const left = data.founding_left ?? 50;
-  $('#count').innerHTML = `<b>${h(left)}</b> Founding spots left · 40% off for life` + (data.total >= 25 ? ` · ${h(data.total)} brands waiting` : '');
+  const [{ data }, spots] = await Promise.all([sb.rpc('waitlist_stats'), sb.rpc('collabist_founding_spots_left')]);
+  if (!data && typeof spots.data !== 'number') return;
+  const left = typeof spots.data === 'number' ? spots.data : (data?.founding_left ?? 50);
+  $('#count').innerHTML = `<b>${h(left)}</b> Founding spots left · 40% off for life` + (data?.total >= 25 ? ` · ${h(data.total)} brands waiting` : '');
 }
 
 (async () => {
