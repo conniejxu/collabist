@@ -140,8 +140,18 @@ function opts(q) {
   return `<div class="chips">${items.map(o => `<button type="button" class="opt" data-q="${h(q.id)}" data-o="${h(o)}" aria-pressed="${(answers[q.id] || []).includes(o)}">${h(o)}</button>`).join('')}</div>${ends}`;
 }
 const PAID_INFO = 'A paid partnership is when a brand pays a creator a fee for posts or videos, on top of any gifted products, codes, or store credit.';
-const GIFT_INFO = 'A gifted collab is a one-off: the brand sends you products for a set of posts, without joining the rep team. Some brands use it as a trial before inviting you to the team.';
-const GIFTED = { trial_or_once: 'Open to one-off gifted collabs', trial: 'Gifted collabs as a team trial', no: '' };
+const GIFT_INFO2 = 'A gifted collab is a one-off: the brand sends you products, with no fee, for a set of posts, without joining the rep team.';
+// One tag that says how a brand works with creators: paid, gifted, both, or rep team only.
+function collabTag(c) {
+  const paid = c.paid_open, gift = c.gifted === 'trial_or_once' || c.gifted === 'trial', trial = c.gifted === 'trial';
+  if (paid == null && c.gifted == null) return '';
+  let label, info, tone = 'ok';
+  if (paid && gift) { label = 'Paid and gifted collabs'; info = PAID_INFO + ' ' + GIFT_INFO2; }
+  else if (paid) { label = 'Paid partnerships'; info = PAID_INFO; }
+  else if (gift) { label = trial ? 'Gifted collabs only, as a team trial' : 'Gifted collabs only'; info = GIFT_INFO2 + (paid === false ? ' This brand does not do paid partnerships right now.' : '') + (trial ? ' They use it as a trial before inviting you to the team.' : ' Some brands use it as a trial before inviting you to the team.'); }
+  else { label = 'Rep team only'; tone = ''; info = 'This brand works with creators through its rep team, not paid partnerships or one-off gifted collabs.'; }
+  return `<div style="margin-top:10px"><span class="pill ${tone}">${label}</span><details class="info"><summary aria-label="What does this mean?">i</summary><p class="meta">${h(kept(info))}</p></details></div>${c.paid_note && !paid ? `<p class="meta" style="margin:6px 0 0">${h(kept(c.paid_note))}</p>` : ''}`;
+}
 const TEAM = { '1': 'Team of one', '2-5': '2 to 5 people', '6-20': '6 to 20 people', '20+': '20+ people' };
 const REPS = { lt15: 'Under 15 reps', '15-50': '15 to 50 reps', '50+': '50+ reps' };
 function profileCards() {
@@ -151,8 +161,7 @@ function profileCards() {
   return `<div class="cards">${rows.map(({ id, card: c }) => { const facts = [c.founded && 'Founded ' + c.founded, c.based_in, TEAM[c.team], REPS[c.reps]].filter(Boolean);
     return `<div class="bcard">${rows.length > 1 ? `<div class="who">${h(nm(id))}</div>` : ''}${c.tagline ? `<p class="tag">${h(kept(c.tagline))}</p>` : ''}
       ${facts.length ? `<p class="meta facts">${facts.map(x => `<span style="white-space:nowrap">${h(x)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
-      ${c.paid_open != null ? `<div style="margin-top:10px"><span class="pill ${c.paid_open ? 'ok' : ''}">${c.paid_open ? 'Paid partnerships' : 'No paid partnerships right now'}</span><details class="info"><summary aria-label="What is a paid partnership?">i</summary><p class="meta">${h(kept(PAID_INFO))}</p></details></div>${c.paid_note ? `<p class="meta" style="margin:6px 0 0">${h(kept(c.paid_note))}</p>` : ''}` : ''}
-      ${GIFTED[c.gifted] ? `<div style="margin-top:8px"><span class="pill ok">${GIFTED[c.gifted]}</span><details class="info"><summary aria-label="What is a gifted collab?">i</summary><p class="meta">${h(kept(GIFT_INFO))}</p></details></div>` : ''}
+      ${collabTag(c)}
       ${c.about ? `<p style="margin:12px 0 0">${h(kept(c.about))}</p>` : ''}
       ${c.mission ? `<p class="meta" style="margin:10px 0 0"><b>Mission.</b> ${h(kept(c.mission))}</p>` : ''}
       ${(c.values || []).length ? `<p class="meta vals"><b>Values.</b> ${c.values.map(v => `<span style="white-space:nowrap">${h(v)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}</div>`; }).join('')}</div>`;
