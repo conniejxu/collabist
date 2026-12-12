@@ -1,7 +1,7 @@
 /* The Collabist: Help chat (brand dashboard, Dec 12, 2026).
    An AI assistant that answers questions about how The Collabist works, from our own help guide
    (help/collabist.md in the shared help-chat Edge Function). Same backend as the iPhone app.
-   POST /functions/v1/help-chat { app: 'collabist', messages, handoff?, note? } -> { reply, handoff?, remaining?, error? }
+   POST /functions/v1/help-chat { app: 'collabist', messages, handoff?, note? } -> { reply, offer_handoff?, handoff?, remaining?, error? }
    The function checks the sign-in, rate limits per person, and keeps the API key on the server.
    "Talk to our team" sends the conversation to The Collabist team (push to staff + saved request).
    Opens from the ⋯ menu, from any element with data-help="open", or from ?help=1 in the address.
@@ -113,7 +113,7 @@ async function ask(text) {
   if (j.reply) { H.msgs.push({ role: 'assistant', content: String(j.reply) }); save(); }
   else { H.err = j.error || (status === 429 ? "You've asked a lot of questions in a short time. Try again a little later, or talk to our team." : "That didn't go through. Try again in a moment."); }
   if (typeof j.remaining === 'number') H.remaining = j.remaining;
-  if (j.handoff) H.team = true;
+  if (j.offer_handoff || (j.handoff && !j.handoff.sent)) H.team = true;
   draw(true);
 }
 
