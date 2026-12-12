@@ -142,6 +142,7 @@ ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-
 .empeople{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 14px;max-height:260px;overflow:auto;margin-bottom:8px}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
+.cardrow{padding:10px 0;border-top:1px solid var(--line)}.cardrow:first-of-type{border-top:0}
 </style>
 </head>
 <body>
@@ -781,6 +782,7 @@ function vSettings() {
     <label>Points per share<input name="sp" type="number" min="0" value="${h(rw.share_points ?? 5)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rev" type="checkbox" style="width:auto" ${cr.review_custom !== false ? 'checked' : ''}> ${kept('Approve custom codes before they go live')}</label>
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
+    ${cardSettings(p)}
     ${rewardsSettings(p)}
     ${igSettings(p)}
     <h3 class="mt">Shopify</h3>${st.shop_domain ? `<div class="conn"><span class="pill ok">Connected</span><b>${h(st.shop_domain)}</b></div><p class="meta connsub">${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
@@ -788,6 +790,24 @@ function vSettings() {
       ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
       : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
     <button class="b">Save</button></form></section>`; }).join('')}</div>${connectorSettings()}`;
+}
+const PP_NOTE = { yes: ['What creators should know (optional)', 'Budgets start at $150 per Reel. We look for dog lovers with an engaged local audience.'],
+  no: ['Why not, in a sentence or two (optional)', 'As a small, independent brand, we put our budget into our whole community instead of one-off posts.'] };
+function cardSettings(p) { const c = (p.settings || {}).profile_card || {}, on = c.show || {}, pv = c.paid_open === true ? 'yes' : c.paid_open === false ? 'no' : '';
+  const sw = k => `<input type="checkbox" name="cs_${k}" style="width:auto;margin:0" ${on[k] ? 'checked' : ''} aria-label="Show on your profile card">`;
+  const row = (k, label, field) => `<div class="cardrow"><label style="display:flex;gap:8px;align-items:center;margin:0 0 6px;color:var(--text)">${sw(k)} ${h(label)}</label>${field || ''}</div>`;
+  const opt = (v, cur, t) => `<option value="${v}" ${cur === v ? 'selected' : ''}>${t}</option>`;
+  return `<h3 class="mt">Profile card</h3><p class="meta" style="margin:0 0 10px">${kept('Creators see the details you switch on, on your brand page and apply form. Everything starts hidden.')}</p>
+    ${row('paid', 'Paid partnerships', `<select name="cp_open" data-pp="${p.id}" aria-label="Paid partnerships">${opt('', pv, 'Choose one')}${opt('yes', pv, 'Yes, we do paid partnerships')}${opt('no', pv, 'Not right now')}</select>
+      <label id="ppn_${p.id}" style="margin:8px 0 0" ${pv ? '' : 'hidden'}><span>${(PP_NOTE[pv] || PP_NOTE.no)[0]}</span><textarea name="cp_note" maxlength="500" placeholder="${h((PP_NOTE[pv] || PP_NOTE.no)[1])}">${h(c.paid_note || '')}</textarea></label>`)}
+    ${row('tagline', 'Tagline', `<input name="cp_tagline" maxlength="80" placeholder="Everyday luxury for the dogs we love" value="${h(c.tagline || '')}" aria-label="Tagline">`)}
+    ${row('about', 'About the business', `<textarea name="cp_about" maxlength="400" placeholder="What you make, who it's for, and what makes it yours." aria-label="About the business">${h(c.about || '')}</textarea>`)}
+    ${row('mission', 'Mission', `<textarea name="cp_mission" maxlength="300" placeholder="Why the brand exists, in a sentence or two." aria-label="Mission">${h(c.mission || '')}</textarea>`)}
+    ${row('values', 'Brand values', `<input name="cp_values" maxlength="120" placeholder="Thoughtful design, small batches, kindness" value="${h((c.values || []).join(', '))}" aria-label="Brand values, separated by commas"><p class="meta" style="margin:4px 0 0">${kept('Up to five, separated by commas.')}</p>`)}
+    ${row('founded', 'Founded', `<input name="cp_founded" type="number" min="1900" max="${new Date().getFullYear()}" placeholder="2021" value="${h(c.founded || '')}" aria-label="Year founded">`)}
+    ${row('based_in', 'Based in', `<input name="cp_based" maxlength="60" placeholder="Chicago, IL" value="${h(c.based_in || '')}" aria-label="Based in">`)}
+    ${row('team', 'Team behind the brand', `<select name="cp_team" aria-label="Team size">${opt('', c.team || '', 'Choose one')}${opt('1', c.team, 'Just me')}${opt('2-5', c.team, '2 to 5 people')}${opt('6-20', c.team, '6 to 20 people')}${opt('20+', c.team, '20+ people')}</select>`)}
+    ${row('reps', 'Reps on the team', `<p class="meta" style="margin:0">${kept('Shown as a range (under 15, 15 to 50, or 50+), counted for you.')}</p>`)}`;
 }
 function rewardsSettings(p) {
   const st = p.settings || {}, tiers = st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}];
@@ -1431,7 +1451,9 @@ document.addEventListener('submit', async e => {
   const r = await sb.rpc('set_owner_name', { n }); if (r.error) return toast("Couldn't save: " + r.error.message);
   const first = !S.ownerName; S.ownerName = n; toast(first ? 'Thanks, ' + n + '!' : 'Name saved'); render();
 });
+document.addEventListener('input', e => { const r = e.target.closest?.('.cardrow'); if (!r || e.target.type === 'checkbox') return; const c = r.querySelector('input[type=checkbox]'); if (c && String(e.target.value).trim()) c.checked = true; });
 document.addEventListener('change', e => {
+  if (e.target.dataset.pp) { const n = PP_NOTE[e.target.value], l = document.getElementById('ppn_' + e.target.dataset.pp); if (l) { l.hidden = !n; if (n) { l.querySelector('span').textContent = n[0]; l.querySelector('textarea').placeholder = n[1]; } } return; }
   if (e.target.id === 'ins_range') { if (e.target.value === 'custom' && S.insRange !== 'custom') { const [a, b] = insRange(); if (!isDay(S.insFrom) || !isDay(S.insTo)) { S.insFrom = a; S.insTo = b; } } S.insRange = e.target.value; insSave(); S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
   if (e.target.id === 'ins_from' || e.target.id === 'ins_to') { if (!isDay(e.target.value)) return; const [a, b] = insRange(); S.insFrom = e.target.id === 'ins_from' ? e.target.value : a; S.insTo = e.target.id === 'ins_to' ? e.target.value : b; insSave(); S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
   const id = e.target.id;
@@ -1481,6 +1503,12 @@ document.addEventListener('submit', e => {
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
       storefront_url: web || null };
+    if (f.cp_open) { const yr = +f.cp_founded.value || null; if (yr && (yr < 1900 || yr > new Date().getFullYear())) return toast('Founded is a year, like 2021');
+      next.profile_card = { show: Object.fromEntries(['paid', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
+        paid_open: f.cp_open.value ? f.cp_open.value === 'yes' : null, paid_note: f.cp_note.value.trim().slice(0, 500) || null,
+        founded: yr, based_in: f.cp_based.value.trim() || null, team: f.cp_team.value || null, tagline: f.cp_tagline.value.trim() || null, about: f.cp_about.value.trim() || null, mission: f.cp_mission.value.trim() || null,
+        values: f.cp_values.value.split(',').map(x => x.trim().slice(0, 30)).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 5) };
+      if (next.profile_card.show.paid && next.profile_card.paid_open == null) return toast('Choose Yes or Not right now for paid partnerships'); }
     return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
 
   if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();
