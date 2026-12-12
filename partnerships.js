@@ -8,7 +8,7 @@ const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
 const SITE = 'https://thecollabist.app';
 if (!document.getElementById('ppCss')) { const st = document.createElement('style'); st.id = 'ppCss';
-  st.textContent = '.ppActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.ppActs .b{width:100%;justify-content:center;text-align:center}.ppLink{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}';
+  st.textContent = '.ppActs{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.ppActs .b{width:100%;justify-content:center;text-align:center}.ppFiles{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(46%,220px),1fr));gap:10px}@media (max-width:600px){.ppFile:last-child:nth-child(odd){grid-column:1/-1}.ppFile:last-child:nth-child(odd) .ppThumb{aspect-ratio:16/10}}.ppImg{display:block;padding:0;border:0;background:none}.ppFile{border:1px solid var(--line);border-radius:16px;padding:10px;background:var(--card2,#f8f0eb)}.ppThumb{display:block;width:100%;aspect-ratio:1;object-fit:cover;border-radius:12px;background:#000}.ppEmpty{display:flex;align-items:center;justify-content:center;background:var(--card);color:var(--mute);font-size:13px;padding:8px;text-align:center;word-break:break-word}.ppEmo{display:grid;grid-template-columns:repeat(auto-fill,minmax(30px,1fr));gap:4px;margin-top:6px}.ppEmo button{border:1px solid var(--line);background:var(--card);border-radius:99px;padding:2px 0;font-size:14px;cursor:pointer;line-height:1.4}.ppEmo button.on{background:var(--blush);border-color:var(--ink)}.ppTwo{display:grid;grid-template-columns:repeat(auto-fit,minmax(70px,1fr));gap:6px;margin-top:6px}.ppTwo .b{width:100%;padding-left:4px;padding-right:4px}.ppFile .meta{word-break:break-word}.ppLink{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}';
   document.head.appendChild(st); }
 const P = S.pp = { list: [], terms: [], dels: [], pays: [], events: [], missing: false, open: null, edit: null, busy: false, showOld: false };
 const money = (n, cur = 'USD') => n == null || n === '' ? '' : (cur === 'USD' ? '$' : cur + ' ') + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -27,7 +27,7 @@ const PSTAT = { waiting: ['Not due yet', ''], due: ['Due', 'warn'], paid: ['Mark
 const who = d => d.rep_id ? CB.repName(d.rep_id) : (d.guest?.first_name || 'Creator');
 const ig = d => handle(d.rep_id ? S.reps[d.rep_id]?.handle : d.guest?.handle);
 const termsOf = (d, v) => P.terms.find(t => t.partnership_id === d.id && t.version === (v ?? d.version));
-const need = t => (t?.deliverables || []).map(x => `${x.count} ${x.count === 1 ? KIND[x.kind] : (KINDS.find(k => k[0] === x.kind)?.[2] || x.kind)}`.toLowerCase().replace(/^(\d+) (.)/, (m, n, c) => n + ' ' + c)).join(', ');
+const need = t => t?.rights_only ? 'rights extension, no new posts' : (t?.deliverables || []).map(x => `${x.count} ${x.count === 1 ? KIND[x.kind] : (KINDS.find(k => k[0] === x.kind)?.[2] || x.kind)}`.toLowerCase().replace(/^(\d+) (.)/, (m, n, c) => n + ' ' + c)).join(', ');
 
 async function load() {
   const ids = S.programs.map(p => p.id); if (!ids.length) return;
@@ -62,6 +62,7 @@ const termsFrom = f => ({ fee: +f.fee || 0, currency: 'USD', schedule: f.schedul
   exclusivity_days: +f.exclusivity_days || 0, revisions: +f.revisions || 0, gift: !!f.gift, code_percent: f.code_percent === '' ? null : +f.code_percent, brief: f.brief.trim() });
 function teamReps(pid) { return S.members.filter(m => m.program_id === pid && m.status === 'active').map(m => m.rep_id).filter((v, i, a) => a.indexOf(v) === i); }
 function form() {
+  if (P.edit.ext) return extForm();
   const e = P.edit, f = e.f, counter = !!e.counter;
   const progs = S.programs.filter(p => CB.inBrand(p.id)), pid = e.pid || progs[0]?.id;
   const reps = teamReps(pid);
@@ -105,6 +106,53 @@ function keepForm() {
   for (const el of fm.elements) { if (!el.name) continue; if (el.name === 'pid') { P.edit.pid = el.value; continue; } f[el.name] = el.type === 'checkbox' ? el.checked : el.value; }
 }
 
+/* ---------- usage rights window ---------- */
+const RDAYS = { ads_30: 30, ads_90: 90, whitelist_30: 30, whitelist_90: 90 };
+const agreedTerms = x => termsOf(x, x.agreed_version)?.terms;
+function rightsWindow(d) {
+  const t = agreedTerms(d); if (!t || !RDAYS[t.rights]) return null;
+  const lives = P.dels.filter(x => x.partnership_id === d.id && x.live_at).map(x => x.live_at).sort();
+  const ext = P.list.filter(x => ['agreed', 'done'].includes(x.status) && agreedTerms(x)?.extends === d.id).reduce((n, x) => n + (RDAYS[agreedTerms(x).rights] || 0), 0);
+  if (!lives.length) return { days: RDAYS[t.rights] + ext, end: null, ext };
+  const end = new Date(new Date(lives[0]).getTime() + (RDAYS[t.rights] + ext) * 864e5).toISOString().slice(0, 10);
+  return { days: RDAYS[t.rights] + ext, end, ext, left: Math.round((new Date(end + 'T12:00:00') - new Date(new Date().toISOString().slice(0, 10) + 'T12:00:00')) / 864e5) };
+}
+function extForm() {
+  const e = P.edit, f = e.f, base = e.ext;
+  const opts = { ads_30: 'Ads for 30 more days', ads_90: 'Ads for 90 more days', whitelist_30: 'Ads from their account for 30 more days', whitelist_90: 'Ads from their account for 90 more days' };
+  return `<section class="panel mt"><div class="row sp"><h3 style="margin:0">Extend ad rights</h3><button type="button" class="b sm ghost" data-pp="cancelForm">Cancel</button></div>
+  <p class="meta">${kept(`An add-on to "${base.title}" for ${who(base)} to accept, counter, or pass. There are no new posts: you keep using what they made for longer.`)}</p>
+  <form id="ppForm" class="mt" style="max-width:520px"><div class="f2"><label>Extension<select name="rights">${Object.entries(opts).map(([k, t]) => `<option value="${k}" ${f.rights === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
+    <label>Fee (USD)<input name="fee" type="number" min="1" step="1" required value="${h(f.fee)}"></label></div>
+    <label>Note to them (optional)<input name="note" maxlength="500" placeholder="The reel is doing great in ads!" value="${h(f.note)}"></label>
+    <button class="b mt" ${P.busy ? 'disabled' : ''}>${P.busy ? 'Sending…' : 'Send extension offer'}</button></form></section>`;
+}
+
+/* ---------- draft files: view, approve, changes, react, comment ---------- */
+const EMOJI = ['❤️', '🔥', '😍', '👏', '✨', '😂'];
+P.urls = {};
+async function loadUrls(id) {
+  const paths = P.dels.filter(x => x.partnership_id === id).flatMap(x => ((x.drafts || []).slice(-1)[0]?.files || []).map(f => f.path)).filter(p => p && !P.urls[p]);
+  if (!paths.length || !sb.storage) return;
+  const r = await sb.storage.from('deal-drafts').createSignedUrls(paths, 3600);
+  for (const u of r.data || []) if (u.signedUrl) P.urls[u.path] = u.signedUrl;
+  redraw();
+}
+function filesBlock(x, draft, d, over) {
+  const live = x.status === 'draft', files = draft.files;
+  const nOk = files.filter(f => f.status === 'approved').length, nCh = files.filter(f => f.status === 'changes').length, nOpen = files.length - nOk - nCh;
+  const media = f => { const u = P.urls[f.path]; if (!u) return `<div class="ppThumb ppEmpty">${h(f.name)}</div>`;
+    return /^video\//.test(f.type) ? `<video class="ppThumb" src="${h(u)}" controls preload="metadata" playsinline></video>` : /^image\//.test(f.type) ? `<a class="chip ppImg" href="${h(u)}" target="_blank" rel="noopener"><img class="ppThumb" src="${h(u)}" alt="${h(f.name)}" loading="lazy"></a>` : `<a class="chip ppThumb ppEmpty" href="${h(u)}" target="_blank" rel="noopener">${h(f.name)}</a>`; };
+  const b = (act, txt, i, ghost = true) => `<button class="b sm ${ghost ? 'ghost' : ''}" data-pp="${act}" data-id="${x.id}" data-i="${i}">${txt}</button>`;
+  return `<div class="ppFiles mt">${files.map((f, i) => `<div class="ppFile">${media(f)}
+      <div class="row sp" style="margin-top:6px"><span class="meta" style="margin:0">${h(f.name)}</span>${f.status ? `<span class="pill ${f.status === 'approved' ? 'ok' : 'warn'}">${f.status === 'approved' ? 'Approved' : 'Needs changes'}</span>` : ''}</div>
+      <div class="ppEmo" role="group" aria-label="React">${EMOJI.map(e => `<button class="${(f.reactions || []).includes(e) ? 'on' : ''}" data-pp="fReact" data-id="${x.id}" data-i="${i}" data-e="${e}" aria-pressed="${(f.reactions || []).includes(e)}">${e}</button>`).join('')}</div>
+      ${(f.comments || []).map(c => `<p class="meta" style="margin:4px 0 0"><b>${c.by === 'brand' ? 'You' : h(who(d))}</b> ${h(c.text)}</p>`).join('')}
+      ${live ? `<div class="ppTwo">${f.status !== 'approved' ? b('fOk', 'Approve', i, false) : ''}${f.status !== 'changes' ? b('fCh', 'Changes', i) : ''}</div>` : ''}
+      <button class="ppLink" style="font-size:13px;margin-top:6px" data-pp="fCm" data-id="${x.id}" data-i="${i}">Comment</button></div>`).join('')}</div>
+    ${live ? `<div class="ppActs mt">${nCh ? b('fSend', `Send changes to ${h(who(d))}${over ? ' (extra round)' : ''}`, -1, false) : nOpen ? `<span class="meta">${kept(`Approve or mark changes on ${nOpen === files.length ? 'each file' : nOpen + ' more file' + (nOpen === 1 ? '' : 's')} to finish the review.`)}</span>` : b('fSend', 'Approve the post', -1, false)}</div>` : ''}`;
+}
+
 /* ---------- one deal ---------- */
 function diffRow(label, a, b) { const ch = a !== undefined && String(a) !== String(b); return `<tr><td class="meta" style="padding:4px 12px 4px 0;white-space:nowrap;vertical-align:top">${h(label)}</td><td style="padding:4px 0;text-wrap:balance">${ch ? `<b>${kept(h(b))}</b> <span class="meta" style="text-decoration:line-through">${kept(h(a))}</span>` : kept(h(b))}</td></tr>`; }
 function termsTable(t, prev) {
@@ -137,15 +185,18 @@ function dealView(d) {
       <p class="meta mt"><button class="ppLink" data-pp="withdraw" data-id="${d.id}">Withdraw the offer</button></p>
       ${d.turn === 'brand' ? '' : `<p class="meta">${kept(`Waiting for ${who(d)} to accept, counter, or pass.`)}</p>`}</div>` : ''}
   ${at ? `<div class="mt"><p class="meta"><b>Agreed terms</b> · ${day(d.agreed_at)}</p>${termsTable(at)}</div>` : ''}
+  ${(() => { const w = at && rightsWindow(d); if (!w) return '';
+    return `<p class="meta mt"><b>Ad rights</b> · ${w.end ? (w.left >= 0 ? `through ${day(w.end)} (${w.left} day${w.left === 1 ? '' : 's'} left)` : `ended ${day(w.end)}. Pause any ads using this content.`) : `${w.days} days, counting from the first live post`}${w.ext ? ` · includes ${w.ext} extra days` : ''}</p>
+      ${d.status !== 'cancelled' ? `<p class="meta"><button class="ppLink" data-pp="extend" data-id="${d.id}">Extend ad rights</button></p>` : ''}`; })()}
   ${d.close_note ? `<p class="meta mt"><b>Note</b> ${h(d.close_note)}</p>` : ''}
   </section>
   ${dels.length ? `<section class="panel mt"><h3 style="margin:0">Posts</h3><ul class="list mt">${dels.map(x => { const [l, tone] = DSTAT[x.status] || [x.status, ''];
     const draft = (x.drafts || []).slice(-1)[0], fb = (x.feedback || []).slice(-1)[0], over = x.revisions_used >= (at?.revisions ?? 1);
     return `<li><div style="flex:1 1 300px"><div class="who">${x.n}. ${h(KIND[x.kind] || x.kind)}</div>
       <div class="meta">${[x.draft_due && 'draft due ' + day(x.draft_due), x.live_by && 'live by ' + day(x.live_by), x.revisions_used ? `${x.revisions_used} round${x.revisions_used === 1 ? '' : 's'} of changes used` : ''].filter(Boolean).join(' · ')}</div>
-      ${draft && /^https:\/\//.test(draft.url) ? `<div class="meta"><a href="${h(draft.url)}" target="_blank" rel="noopener">Latest draft</a>${draft.note ? ' · ' + h(draft.note) : ''}</div>` : ''}
+      ${draft ? `<div class="meta">Draft ${draft.round || ''}${draft.at ? ' · sent ' + day(draft.at) : ''}${draft.url && /^https:\/\//.test(draft.url) ? ` · <a href="${h(draft.url)}" target="_blank" rel="noopener">Link</a>` : ''}${draft.note ? ' · “' + h(draft.note) + '”' : ''}</div>` : ''}
       ${fb && x.status === 'changes' ? `<div class="meta">You asked: ${h(fb.text)}</div>` : ''}
-      ${x.status === 'draft' ? `<div class="ppActs mt">${btn('approve', 'Approve the draft', false, x.id)}${btn('changes', over ? 'Ask for changes (extra round)' : 'Ask for changes', true, x.id)}</div>` : ''}
+      ${draft?.files?.length ? filesBlock(x, draft, d, over) : x.status === 'draft' ? `<div class="ppActs mt">${btn('approve', 'Approve the draft', false, x.id)}${btn('changes', over ? 'Ask for changes (extra round)' : 'Ask for changes', true, x.id)}</div>` : ''}
       ${x.post_url && /^https:\/\//.test(x.post_url) ? `<div class="meta"><a href="${h(x.post_url)}" target="_blank" rel="noopener">Live post</a>${x.up_until ? ' · stays up until ' + day(x.up_until) : ''}${x.metrics?.likes != null ? ` · ${x.metrics.likes} likes, ${x.metrics.comments ?? 0} comments` : ''}${x.disclosure_ok ? ' · paid label seen' : ''}</div>` : ''}</div>
       <div class="row"><span class="pill ${tone}">${h(l)}</span>
         
@@ -205,14 +256,15 @@ document.addEventListener('click', e => {
   if (a === 'new') { P.edit = { pid: S.brand !== 'all' ? S.brand : S.programs[0]?.id, f: blank() }; return redraw(); }
   if (a === 'cancelForm') { P.edit = null; return redraw(); }
   if (a === 'old') { P.showOld = !P.showOld; return redraw(); }
-  if (a === 'open') { P.open = id; P.edit = null; P.events = []; scrollTo(0, 0); redraw(); return loadEvents(id); }
+  if (a === 'open') { P.open = id; P.edit = null; P.events = []; scrollTo(0, 0); redraw(); loadUrls(id); return loadEvents(id); }
   if (a === 'back') { P.open = null; P.edit = null; return redraw(); }
   if (a === 'copyLink' && d) return copy(`${SITE}/deal.html?k=${d.page_key}`, `Link copied. Send it to ${who(d)}.`);
+  if (a === 'extend' && d) { P.edit = { ext: d, f: { rights: agreedTerms(d)?.rights || 'ads_30', fee: '', note: '' } }; redraw(); return setTimeout(() => document.getElementById('ppForm')?.scrollIntoView({ behavior: 'smooth', block: 'center' }), 50); }
   if (a === 'counter' && d) { const tr = termsOf(d)?.terms; P.edit = { counter: d, f: tr ? fromTerms(tr) : blank() }; return redraw(); }
   const run = async (name, args, ok) => {
     t.disabled = true; const r = await rpc(name, args); t.disabled = false;
     if (r.error) return toast(r.error);
-    toast(ok); await load(); redraw(); if (P.open) loadEvents(P.open);
+    if (ok) toast(ok); await load(); redraw(); if (P.open) { loadEvents(P.open); loadUrls(P.open); }
   };
   if (a === 'accept' && d) { if (!confirm(`Accept version ${d.version}? These terms lock in for both of you.`)) return; return run('pp_accept', { p_id: d.id, p_version: d.version }, 'Agreed. The posts are on the tracker now.'); }
   if (a === 'withdraw' && d) { const n = ask('Withdraw this offer? Add a short note for them (optional).'); if (n == null) return; return run('pp_close', { p_id: d.id, p_note: n || null }, 'Offer withdrawn'); }
@@ -220,6 +272,14 @@ document.addEventListener('click', e => {
   if (a === 'changes') { const n = ask('What should they change?'); if (!n) return; return run('pp_brand_step', { p_deliverable: id, p_action: 'changes', p_text: n }, 'Sent. They will share a new draft.'); }
   if (a === 'markLive') { const n = ask('Paste the link to the live post (https://...)'); if (!n) return; return run('pp_brand_step', { p_deliverable: id, p_action: 'live', p_text: n }, 'Marked live'); }
   if (a === 'label') return run('pp_brand_step', { p_deliverable: id, p_action: 'disclosure_ok' }, 'Noted: the paid label is on');
+  const fi = +t.dataset.i;
+  if (a === 'fOk') return run('pp_file_review', { p_deliverable: id, p_file: fi, p_action: 'approve' }, '');
+  if (a === 'fReact') return run('pp_file_review', { p_deliverable: id, p_file: fi, p_action: 'react', p_text: t.dataset.e }, '');
+  if (a === 'fCh') { const n = ask('What should they change in this file?'); if (!n) return; return run('pp_file_review', { p_deliverable: id, p_file: fi, p_action: 'changes', p_text: n }, 'Noted. Send the review when you have looked at every file.'); }
+  if (a === 'fCm') { const n = ask('Your comment'); if (!n) return; return run('pp_file_review', { p_deliverable: id, p_file: fi, p_action: 'comment', p_text: n }, 'Comment added'); }
+  if (a === 'fSend') { const x = P.dels.find(y => y.id === id), files = (x?.drafts || []).slice(-1)[0]?.files || [], ch = files.some(f => f.status === 'changes');
+    const n = ch ? ask('Anything to add for them? (optional)') : null; if (ch && n == null) return;
+    return run('pp_send_review', { p_deliverable: id, p_text: n || null }, ch ? 'Sent. They will share a new draft.' : 'Post approved. They can post it now.'); }
   if (a === 'delDone') return run('pp_brand_step', { p_deliverable: id, p_action: 'done' }, 'Marked done');
   if (a === 'paid') { const x = P.pays.find(y => y.id === id); const n = ask(`Mark ${money(x?.amount, x?.currency)} as sent? Add how you paid (optional), like "PayPal, Dec 12".`); if (n == null) return;
     return run('pp_payment', { p_payment: id, p_action: 'paid', p_note: n || null }, 'Marked sent. They will confirm when it arrives.'); }
@@ -228,6 +288,16 @@ document.addEventListener('change', e => { const fm = e.target.closest('#ppForm'
 document.addEventListener('submit', e => {
   if (e.target.id !== 'ppForm') return; e.preventDefault(); keepForm();
   const ed = P.edit, f = ed.f;
+  if (ed.ext) {
+    if (!(+f.fee >= 1)) return toast('Add a fee for the extension');
+    const base = ed.ext; P.busy = true; redraw();
+    return (async () => {
+      const r = await rpc('pp_offer', { p_program: base.program_id, p_rep: base.rep_id, p_guest: base.rep_id ? null : base.guest, p_title: 'Ad rights extension: ' + base.title,
+        p_terms: { fee: +f.fee, currency: 'USD', schedule: 'on_completion', deliverables: [], rights: f.rights, rights_only: true, extends: base.id }, p_note: f.note.trim() || null });
+      P.busy = false; if (r.error) { toast(r.error); return redraw(); }
+      P.edit = null; await load(); if (r.id) { P.open = r.id; loadEvents(r.id); }
+      toast(base.rep_id ? `Extension offer sent to ${who(base)}.` : `Extension offer created. Copy the link and send it to ${who(base)}.`); redraw(); })();
+  }
   if (!(+f.fee >= 1)) return toast('Add a fee. For products only, use a gifted collab in Gifting.');
   if (!KINDS.some(([k]) => +f[k] > 0)) return toast('Ask for at least one post or video');
   if (!ed.counter) {

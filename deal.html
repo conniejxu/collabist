@@ -44,6 +44,7 @@ a{color:var(--red)}
 #toast{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);background:var(--red);color:#fffdfb;padding:11px 18px;border-radius:999px;z-index:30;max-width:90vw;font-weight:500;font-size:14px}#toast[hidden]{display:none}
 .mt{margin-top:14px}
 .item select{margin-top:6px}
+.fl{border-top:1px solid var(--line);padding:8px 0;font-size:15px}.up{border-top:1px solid var(--line);padding-top:12px}.up input[type=file]{background:var(--card);padding:8px}
 .acts{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,180px),1fr));gap:8px;max-width:440px}.acts .b{width:100%}.lnk{background:none;border:0;padding:0;font:inherit;color:var(--mute);text-decoration:underline;text-underline-offset:3px;cursor:pointer}
 footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px;text-wrap:balance}
 </style>
@@ -80,6 +81,34 @@ const PSTAT = { waiting: 'Not due yet', due: 'Due from them', paid: 'They marked
 const ital = s => { s = h(s); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' <em>' + s.slice(i + 1) + '</em>' : '<em>' + s + '</em>'; };
 const need = t => (t.deliverables || []).map(x => `${x.count} ${(x.count === 1 ? KIND[x.kind] : KINDS.find(y => y[0] === x.kind)[2]).toLowerCase()}`).join(', ');
 let D = null, counter = false;
+const FILE_ST = { approved: ['Approved', 'ok'], changes: ['Needs changes', ''] };
+function draftFiles(x) {
+  const r = (x.drafts || []).slice(-1)[0]; if (!r || !(r.files || []).length) return r?.url ? `<p class="meta">Draft ${r.round || ''} sent ${day(r.at)} · <a href="${h(r.url)}" target="_blank" rel="noopener">link</a></p>` : '';
+  return `<p class="meta"><b>Draft ${r.round}</b> · sent ${day(r.at)}${r.url ? ` · <a href="${h(r.url)}" target="_blank" rel="noopener">link</a>` : ''}</p>${r.files.map((f, i) => `<div class="fl"><div class="row sp"><span>${h(f.name)}</span>${FILE_ST[f.status] ? `<span class="pill ${FILE_ST[f.status][1]}">${FILE_ST[f.status][0]}</span>` : '<span class="meta" style="margin:0">Not reviewed yet</span>'}</div>
+    ${(f.reactions || []).length ? `<p class="meta" style="margin:2px 0 0">${D.brand.name ? h(D.brand.name) + ' reacted ' : ''}${f.reactions.join(' ')}</p>` : ''}
+    ${(f.comments || []).map(c => `<p class="meta" style="margin:2px 0 0"><b>${c.by === 'brand' ? h(D.brand.name) : 'You'}</b> ${h(c.text)}</p>`).join('')}
+    ${D.deal.status === 'agreed' ? `<button class="lnk" data-reply="${x.id}" data-i="${i}" style="font-size:13px">Reply</button>` : ''}</div>`).join('')}`;
+}
+async function sendDraft(id, btn) {
+  const inp = document.querySelector(`[data-files="${id}"]`), files = [...(inp?.files || [])], url = document.querySelector(`[data-url="${id}"]`)?.value.trim() || '', note = document.querySelector(`[data-note="${id}"]`)?.value.trim() || '';
+  if (!files.length && !url) return toast('Add a file or a link first');
+  if (files.length > 10) return toast('Up to 10 files per draft');
+  const big = files.find(f => f.size > 200 * 1024 * 1024); if (big) return toast(`${big.name} is over 200 MB. Try a shorter export or a link.`);
+  const prog = document.querySelector(`[data-prog="${id}"]`); btn.disabled = true; const done = [];
+  for (const [i, f] of files.entries()) {
+    prog.textContent = `Uploading ${i + 1} of ${files.length}…`;
+    const safe = f.name.replace(/[^A-Za-z0-9._-]+/g, '-').slice(-80) || 'file';
+    const path = `${k}/${id}/${Date.now()}-${i}-${safe}`;
+    const r = await sb.storage.from('deal-drafts').upload(path, f, { contentType: f.type || undefined, upsert: false });
+    if (r.error) { btn.disabled = false; prog.textContent = ''; return toast(`${f.name} didn't upload. ${r.error.message || ''}`.trim()); }
+    done.push({ path, name: f.name, type: f.type, size: f.size });
+  }
+  prog.textContent = 'Sending…';
+  const r = await rpc('pp_submit_draft', { p_deliverable: id, p_files: done, p_url: url || null, p_note: note || null });
+  btn.disabled = false; prog.textContent = '';
+  if (r.error) return toast(r.error);
+  toast(`Draft sent. ${D.brand.name} will review each file.`); load();
+}
 
 async function rpc(name, args) { const r = await sb.rpc(name, { ...args, p_key: k }); if (r.error) return { error: String(r.error.message || 'Something went wrong') }; return r.data || {}; }
 async function load() {
@@ -133,7 +162,10 @@ function show() {
         <p class="meta">${[x.draft_due && 'Draft by ' + day(x.draft_due), x.live_by && 'live by ' + day(x.live_by)].filter(Boolean).join(' · ')}</p>
         ${fb && x.status === 'changes' ? `<p class="meta"><b>They asked:</b> ${h(fb.text)}</p>` : ''}
         ${x.post_url && /^https:\/\//.test(x.post_url) ? `<p class="meta"><a href="${h(x.post_url)}" target="_blank" rel="noopener">Your live post</a>${x.up_until ? ' · keep it up until ' + day(x.up_until) : ''}</p>` : ''}
-        ${d.status === 'agreed' && ['todo', 'changes', 'draft'].includes(x.status) ? `<div class="row mt"><input placeholder="Link to your draft" title="A Google Drive, Dropbox, or unlisted post link" data-url="${x.id}" style="flex:1;margin:0"><button class="b sm" data-step="draft" data-id="${x.id}">${x.status === 'draft' ? 'Send a new draft' : 'Send draft'}</button></div>` : ''}
+        ${draftFiles(x)}
+        ${d.status === 'agreed' && ['todo', 'changes', 'draft'].includes(x.status) ? `<div class="up mt" data-up="${x.id}"><label>${x.status === 'draft' ? 'Send a new version' : 'Your draft'}: photos, videos, or a PDF (up to 10)<input type="file" multiple accept="image/*,video/*,application/pdf" data-files="${x.id}"></label>
+          <div class="f2"><label>Or a link (optional)<input placeholder="Google Drive or Dropbox" data-url="${x.id}"></label><label>Note (optional)<input maxlength="300" placeholder="Two takes, your pick" data-note="${x.id}"></label></div>
+          <button class="b sm" data-send="${x.id}">Send draft</button> <span class="meta" data-prog="${x.id}"></span></div>` : ''}
         ${d.status === 'agreed' && ['approved', 'live'].includes(x.status) ? `<div class="row mt"><input placeholder="Link to the live post" data-url="${x.id}" style="flex:1;margin:0"><button class="b sm" data-step="live" data-id="${x.id}">${x.status === 'live' ? 'Update the link' : "It's live"}</button></div>` : ''}</div>`; }).join('')}</div>`;
     if ((D.payments || []).length) html += `<div class="card"><h2>Your <em>payments</em></h2><p class="meta">${kept(`${D.brand.name} pays you directly. Confirm here once the money arrives.`)}</p>
       ${D.payments.map(x => `<div class="row sp mt"><div><b>${x.milestone === 'upfront' ? 'Up front' : 'On completion'} · ${money(x.amount, x.currency)}</b><p class="meta">${h(PSTAT[x.status] || x.status)}${x.paid_at && ['paid', 'confirmed'].includes(x.status) ? ' on ' + day(x.paid_at) : ''}${x.paid_note && ['paid', 'confirmed'].includes(x.status) ? ' · ' + h(x.paid_note) : ''}</p></div>
@@ -150,6 +182,8 @@ document.addEventListener('click', async e => {
   if (t.id === 'counter') { counter = true; show(); return document.getElementById('cf')?.scrollIntoView({ behavior: 'smooth' }); }
   if (t.id === 'cfCancel') { counter = false; return show(); }
   if (t.id === 'pass') { const n = prompt('Pass on this offer? Add a short note for them (optional).'); if (n == null) return; return go('pp_close', { p_id: d.id, p_note: n.trim() || null }, 'Passed. We let them know.'); }
+  if (t.dataset.send) return sendDraft(t.dataset.send, t);
+  if (t.dataset.reply) { const n = prompt('Your reply'); if (!n || !n.trim()) return; return go('pp_file_review', { p_deliverable: t.dataset.reply, p_file: +t.dataset.i, p_action: 'comment', p_text: n.trim() }, 'Reply sent'); }
   if (t.dataset.step) { const u = document.querySelector(`[data-url="${t.dataset.id}"]`)?.value.trim(); if (!u) return toast('Paste the link first');
     return go('pp_creator_step', { p_deliverable: t.dataset.id, p_action: t.dataset.step, p_url: u }, t.dataset.step === 'draft' ? 'Draft sent. They will approve it or ask for changes.' : 'Marked live. Thank you!'); }
   if (t.dataset.pay) return go('pp_payment', { p_payment: t.dataset.id, p_action: t.dataset.pay }, t.dataset.pay === 'confirm' ? 'Thanks for confirming!' : 'We let them know it has not arrived.');
