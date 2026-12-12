@@ -767,10 +767,13 @@ function vVendors() {
 
 /* ---------- settings ---------- */
 function vSettings() {
-  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Contact name, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
+  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
+  <section class="panel" style="margin-bottom:18px"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:1 1 220px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
   <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
-    <label>Contact name<input name="cn" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
+    <label>Name reps see on messages<input name="cn" maxlength="60" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
+    ${S.ownerName ? `<div class="chips" role="group" aria-label="Quick fill" style="margin:-4px 0 6px">${[p.name, S.ownerName, S.ownerName + ' at ' + p.name].map(v => `<button type="button" class="chip" data-act="cnFill" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>` : ''}
+    <p class="meta" style="margin:0 0 12px">${kept(`Shows as the sender in the team chat, private chats, and notes to reps. Leave it blank to use ${p.name}.`)}</p>
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
     <label>Points per invite who joins<input name="ip" type="number" min="0" value="${h(rw.invite_points ?? 50)}"></label>
     <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
@@ -1332,6 +1335,7 @@ document.addEventListener('click', e => {
     return (async () => { const r = await sb.rpc('network_invite', { rep: id, p: prog, note: note || null }); if (r.error) return toast(r.error.message);
       toast('Invited. They\'ll see your note in the app.'); const x = S.net.find(n => n.id === id); if (x) x.invited = true; const y = scrollY; render(); scrollTo(0, y); })(); }
   if (a === 'nameSkip') { S.nameSkipped = true; return render(); }
+  if (a === 'cnFill') { const f = t.closest('form'); if (f?.cn) { f.cn.value = t.dataset.v; f.cn.focus(); } return; }
   if (a === 'brandNew') { S.brandNew = !!id; renderChrome(); if (id) $('#brandForm input')?.focus(); return; }
   if (a === 'appStatus') { S.appStatus = id; const y = scrollY; render(); scrollTo(0, y); return; }
   if (a === 'vendorFilter') { S.vendorFilter = id; const y = scrollY; render(); scrollTo(0, y); return; }
@@ -1424,7 +1428,7 @@ document.addEventListener('submit', async e => {
   if (e.target.id !== 'nameForm') return; e.preventDefault();
   const n = $('#ownerFirst').value.trim(); if (!n) return;
   const r = await sb.rpc('set_owner_name', { n }); if (r.error) return toast("Couldn't save: " + r.error.message);
-  S.ownerName = n; toast('Thanks, ' + n + '!'); render();
+  const first = !S.ownerName; S.ownerName = n; toast(first ? 'Thanks, ' + n + '!' : 'Name saved'); render();
 });
 document.addEventListener('change', e => {
   if (e.target.id === 'ins_range') { if (e.target.value === 'custom' && S.insRange !== 'custom') { const [a, b] = insRange(); if (!isDay(S.insFrom) || !isDay(S.insTo)) { S.insFrom = a; S.insTo = b; } } S.insRange = e.target.value; insSave(); S.ins = null; S.insKey = null; const y = scrollY; render(); scrollTo(0, y); return; }
