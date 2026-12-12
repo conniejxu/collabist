@@ -232,7 +232,7 @@ async function load() {
   // The Contentist's invite program runs in the background; it isn't a brand to manage here.
   S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
   // More than one brand is for Studio accounts; the button shows only there.
-  S.canAddBrand = null; try { const ac = await sb.from('accounts').select('id,plan').in('id', [...adminAccts]); S.canAddBrand = (ac.data || []).find(x => x.plan === 'studio')?.id || null; } catch {}
+  S.canAddBrand = null; try { const ac = await sb.from('accounts').select('id,plan').in('id', [...adminAccts]); const ok = ['house', 'scale', 'growth', 'studio', 'trial']; S.canAddBrand = (ac.data || []).filter(x => ok.includes(String(x.plan || '').toLowerCase())).sort((a, b) => ok.indexOf(String(a.plan).toLowerCase()) - ok.indexOf(String(b.plan).toLowerCase()))[0]?.id || null; } catch {}
   if (!S.programs.length && !S.startedShop) {
     let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
     if (code) {
