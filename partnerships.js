@@ -51,15 +51,17 @@ async function rpc(name, args) {
   return r.data || {};
 }
 
+const LENS = { 60: '1 minute', 90: '90 seconds', 180: '3 minutes', 300: '5 minutes', 600: '10 minutes' };
+const vidLen = x => (x.deliverables || []).some(d => d.kind !== 'carousel' && d.count > 0) ? `videos up to ${LENS[x.max_seconds || 180] || Math.round((x.max_seconds || 180) / 60) + ' minutes'}` : '';
 /* ---------- the offer / counter form ---------- */
 const blank = () => ({ to: 'rep', rep: '', fn: '', ig: '', em: '', title: '', fee: '', schedule: 'on_completion', reel: 1, carousel: 0, story: 0, tiktok: 0, ugc: 0,
-  draft_due: '', live_from: '', live_to: '', keep_up_days: 30, rights: 'repost', exclusivity_days: 0, revisions: 1, gift: false, code_percent: '', brief: '', note: '' });
+  draft_due: '', live_from: '', live_to: '', keep_up_days: 30, rights: 'repost', exclusivity_days: 0, revisions: 1, max_seconds: 180, gift: false, code_percent: '', brief: '', note: '' });
 const fromTerms = t => ({ ...blank(), fee: t.fee, schedule: t.schedule, ...Object.fromEntries(KINDS.map(([k]) => [k, (t.deliverables.find(x => x.kind === k) || {}).count || 0])),
   draft_due: t.draft_due || '', live_from: t.live_from || '', live_to: t.live_to || '', keep_up_days: t.keep_up_days, rights: t.rights, exclusivity_days: t.exclusivity_days,
-  revisions: t.revisions, gift: !!t.gift, code_percent: t.code_percent ?? '', brief: t.brief || '' });
+  revisions: t.revisions, max_seconds: t.max_seconds || 180, gift: !!t.gift, code_percent: t.code_percent ?? '', brief: t.brief || '' });
 const termsFrom = f => ({ fee: +f.fee || 0, currency: 'USD', schedule: f.schedule, deliverables: KINDS.map(([k]) => ({ kind: k, count: +f[k] || 0 })),
   draft_due: f.draft_due || null, live_from: f.live_from || null, live_to: f.live_to || null, keep_up_days: +f.keep_up_days || 0, rights: f.rights,
-  exclusivity_days: +f.exclusivity_days || 0, revisions: +f.revisions || 0, gift: !!f.gift, code_percent: f.code_percent === '' ? null : +f.code_percent, brief: f.brief.trim() });
+  exclusivity_days: +f.exclusivity_days || 0, revisions: +f.revisions || 0, max_seconds: +f.max_seconds || 180, gift: !!f.gift, code_percent: f.code_percent === '' ? null : +f.code_percent, brief: f.brief.trim() });
 function teamReps(pid) { return S.members.filter(m => m.program_id === pid && m.status === 'active').map(m => m.rep_id).filter((v, i, a) => a.indexOf(v) === i); }
 function form() {
   if (P.edit.ext) return extForm();
@@ -90,7 +92,8 @@ function form() {
       <p class="meta mt"><b>Terms</b></p>
       <label>Usage rights${sel('rights', RIGHTS, f.rights)}</label>
       <div class="f2"><label>Rounds of changes<input name="revisions" type="number" min="0" max="5" value="${h(f.revisions)}"></label><label>No competing brands (days)<input name="exclusivity_days" type="number" min="0" max="365" value="${h(f.exclusivity_days)}"></label>
-        <label>Code for followers (% off)<input name="code_percent" type="number" min="5" max="50" placeholder="None" value="${h(f.code_percent)}"></label></div>
+        <label>Code for followers (% off)<input name="code_percent" type="number" min="5" max="50" placeholder="None" value="${h(f.code_percent)}"></label>
+        <label>Videos up to${sel('max_seconds', LENS, String(f.max_seconds))}</label></div>
       <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="gift" type="checkbox" style="width:auto" ${f.gift ? 'checked' : ''}> ${kept('Products are sent free on top of the fee')}</label>
       <label class="mt">Note to them (optional)<input name="note" maxlength="500" placeholder="${counter ? 'Two reels works for that date' : 'We love your walks with Winnie!'}" value="${h(f.note)}"></label>
       <p class="meta">${kept('Gifting products only, with no fee? Use a gifted collab in Gifting instead.')}</p>
@@ -170,7 +173,7 @@ function termsTable(t, prev) {
   const v = x => x ? {
     fee: money(x.fee, x.currency), when: SCHED[x.schedule], need: need(x) || 'nothing',
     dates: [x.draft_due && 'drafts ' + day(x.draft_due), (x.live_from || x.live_to) && 'live ' + [day(x.live_from), day(x.live_to)].filter(Boolean).join(' to '), x.keep_up_days && `up ${x.keep_up_days} days`].filter(Boolean).join(', ') || 'open',
-    rights: RIGHTS[x.rights], extra: [x.revisions + ' round' + (x.revisions === 1 ? '' : 's') + ' of changes', x.exclusivity_days ? `no competing brands for ${x.exclusivity_days} days` : '', x.gift ? 'free products' : '', x.code_percent ? `${x.code_percent}% code` : ''].filter(Boolean).join(', ')
+    rights: RIGHTS[x.rights], extra: [x.revisions + ' round' + (x.revisions === 1 ? '' : 's') + ' of changes', x.exclusivity_days ? `no competing brands for ${x.exclusivity_days} days` : '', vidLen(x), x.gift ? 'free products' : '', x.code_percent ? `${x.code_percent}% code` : ''].filter(Boolean).join(', ')
   } : {};
   const a = v(prev), b = v(t);
   return `<table style="border-collapse:collapse;margin-top:6px">${[['Fee', 'fee'], ['Payment', 'when'], ['Posts', 'need'], ['Dates', 'dates'], ['Usage', 'rights'], ['Also', 'extra']].map(([l, k]) => diffRow(l, prev ? a[k] : undefined, b[k])).join('')}</table>
