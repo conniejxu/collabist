@@ -95,6 +95,27 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 .req[aria-pressed=true]::before{border-color:var(--ink);background:var(--ink) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 12 12'%3E%3Cpath d='M2.5 6.2l2.4 2.4 4.6-5' fill='none' stroke='%23fffdfb' stroke-width='1.8' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center/11px no-repeat}
 .req:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:6px}
 ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-height:1.4}
+.emts{display:grid;grid-template-columns:repeat(auto-fill,minmax(168px,1fr));gap:14px;margin-top:10px}.emts.nine{grid-template-columns:repeat(3,minmax(0,1fr))}@media(max-width:640px){.emts.nine{grid-template-columns:none;grid-auto-flow:column;grid-auto-columns:62%;overflow-x:auto;scroll-snap-type:x mandatory;padding-bottom:6px}.emts.nine .emt{scroll-snap-align:start}}@media(min-width:1100px){.emts.nine .emt-frame{aspect-ratio:4/3}}
+.emt{all:unset;box-sizing:border-box;cursor:pointer;position:relative;display:flex;flex-direction:column;gap:3px;padding:10px 10px 12px;border:1px solid var(--line);border-radius:18px;background:var(--card);transition:transform .15s,box-shadow .15s}.emt:hover{transform:translateY(-2px);box-shadow:var(--shadow)}.emt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
+.emt-frame{display:block;position:relative;width:100%;aspect-ratio:3/4;overflow:hidden;border-radius:12px;background:var(--card2);margin-bottom:8px}.emt-frame iframe{position:absolute;top:0;left:0;width:640px;height:853px;border:0;transform-origin:0 0;transform:scale(var(--s,.26));pointer-events:none}
+.emt b{font-size:14px;color:var(--ink);font-weight:600}.emt span:not(.emt-frame):not(.emt-x){font-size:12px;color:var(--mute);line-height:1.35}
+.emt-x{position:absolute;top:14px;right:14px;width:26px;height:26px;border-radius:99px;background:var(--card);border:1px solid var(--line);display:grid;place-items:center;color:var(--mute);font-size:16px}
+.emed{display:grid;grid-template-columns:minmax(0,420px) minmax(0,1fr);gap:20px;align-items:start}.emside{display:grid;gap:14px}.emprev{position:sticky;top:150px}
+@media(max-width:900px){.emed{grid-template-columns:1fr}.emprev{position:static}}
+.emed.locked .emside .panel:not(:first-child){opacity:.6;pointer-events:none}
+.emtabs{margin:0}.emframe{background:var(--card2);border:1px solid var(--line);border-radius:22px;padding:14px;overflow:hidden}.emframe iframe{display:block;width:100%;min-height:600px;border:0;border-radius:12px;background:#fff;margin:0 auto}.emframe.phone iframe{width:390px;max-width:100%}
+.eminbox{display:grid;gap:2px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:12px 16px;margin-bottom:10px;font-size:14px}.eminbox b{color:var(--text)}.eminbox span{color:var(--mute);font-size:13px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emblocks{list-style:none;margin:0;padding:0;display:grid;gap:6px}.emblocks li{border:1px solid var(--line);border-radius:14px;background:var(--card)}.emblocks li.open{border-color:var(--ink)}
+.emb-head{display:flex;align-items:center;gap:6px;padding:4px 6px 4px 12px}.emb-t{all:unset;cursor:pointer;flex:1;min-width:0;padding:8px 0;display:grid}.emb-t b{font-size:13.5px;color:var(--ink);font-weight:600}.emb-t span{font-size:12px;color:var(--mute);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.emb-acts{display:flex;gap:2px}.emb-acts button{all:unset;cursor:pointer;width:28px;height:28px;border-radius:8px;display:grid;place-items:center;color:var(--mute);font-size:14px}.emb-acts button:hover{background:var(--blush);color:var(--ink)}.emb-acts button:disabled{opacity:.3;cursor:default;background:none}.emb-acts button:focus-visible,.emb-t:focus-visible{outline:2px solid var(--ink);outline-offset:1px}
+.emb-body{padding:4px 12px 4px;border-top:1px solid var(--line)}.emb-body label:first-child{margin-top:10px}
+.emitems{display:grid;gap:8px;margin-bottom:12px}.emitem{border:1px dashed var(--line);border-radius:12px;padding:10px 12px 0}.emitem label{margin-bottom:8px}
+.emtog{display:flex;align-items:center;gap:8px;color:var(--text);font-size:14px}.emtog input{width:auto;margin:0;accent-color:var(--ink)}
+.emup{cursor:pointer;white-space:nowrap;display:inline-flex;align-items:center}
+.empals{display:grid;grid-template-columns:repeat(auto-fill,minmax(92px,1fr));gap:8px}.empal{all:unset;cursor:pointer;display:grid;gap:5px;font-size:11.5px;color:var(--mute);text-align:center}.empal>span{display:flex;gap:4px;align-items:flex-end;justify-content:center;height:40px;border-radius:12px;border:1px solid var(--line);padding:7px}.empal i{display:block;width:14px;height:14px;border-radius:99px;border:1px solid rgb(0 0 0/.06)}
+.empal[aria-pressed=true]>span{outline:2px solid var(--ink);outline-offset:2px}.empal[aria-pressed=true]{color:var(--ink);font-weight:600}.empal:focus-visible>span{outline:2px solid var(--ink);outline-offset:2px}
+input[type=range]{accent-color:var(--ink);background:none;border:0;padding:0}.emcolors{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 12px}.emcol{display:flex;align-items:center;gap:8px;font-size:13px;margin:0 0 6px}.emcol input{width:34px;height:28px;padding:0;border-radius:8px;flex:none;margin:0}
+.empeople{display:grid;grid-template-columns:repeat(auto-fill,minmax(140px,1fr));gap:2px 14px;max-height:260px;overflow:auto;margin-bottom:8px}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
@@ -121,18 +142,18 @@ const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', dete
 
 const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
-const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify') render(); }); } };
+const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['giveaways','Giveaways'],['notify','Notifications'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['giveaways','Giveaways'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
-const TAB_GROUPS = [['Today', ['today']], ['Reps', ['reps', 'applications', 'network', 'board']], ['Campaigns', ['challenges', 'gifting', 'giveaways', 'notify', 'activity']], ['Results', ['brand', 'insights']], ['Messages', ['messages']], ['Settings', ['settings']]];
+const TAB_GROUPS = [['Today', ['today']], ['Reps', ['reps', 'applications', 'network', 'board']], ['Campaigns', ['challenges', 'email', 'gifting', 'giveaways', 'notify', 'activity']], ['Results', ['brand', 'insights']], ['Messages', ['messages']], ['Settings', ['settings']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -276,7 +297,7 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 function subRow(s) {
@@ -823,8 +844,8 @@ function importPanel() {
     <label>Code they already use (optional)<input name="code" maxlength="30" autocomplete="off" style="text-transform:uppercase"></label>
     ${S.programs.length > 1 ? `<label>Brand<select name="prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>` : ''}</div>
     <button class="b sm">Add rep</button></form>`}
-  ${waiting.length ? `<h3 class="mt">Waiting to sign in</h3><p class="meta">${waiting.map(i => h(i.first_name) + (i.discount_code ? ' (' + h(i.discount_code) + ')' : '')).join(', ')}</p>
-    <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>` : ''}</section>`;
+  ${waiting.length ? (CB.nudgeList ? CB.nudgeList(waiting) : `<h3 class="mt">Waiting to sign in</h3><p class="meta">${waiting.map(i => h(i.first_name) + (i.discount_code ? ' (' + h(i.discount_code) + ')' : '')).join(', ')}</p>
+    <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>`) : ''}</section>`;
 }
 function welcomeEmail() {
   const p = S.programs.find(x => x.id === (S.brand !== 'all' ? S.brand : S.invites[0]?.program_id)) || S.programs[0];
@@ -1463,7 +1484,7 @@ sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) 
 (() => { const q = new URLSearchParams(location.search); const st = q.get('shopify'); if (!st) return; const m = q.get('msg') || '';
   history.replaceState(null, '', location.pathname); if (st === 'connected') S.tab = 'settings';
   setTimeout(() => toast(st === 'connected' ? (m || 'Store connected') : ("Shopify didn't connect. " + m)), 600); })();
-Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, inBrand, URL_, KEY });
+Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, inBrand, repName, URL_, KEY });
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>
@@ -1471,5 +1492,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="collabs.js?v=1"></script>
 <script src="messages.js?v=2"></script>
 <script src="notify.js?v=1"></script>
+<script src="email-kit.js?v=1"></script>
+<script src="email.js?v=1"></script>
 </body>
 </html>
