@@ -241,7 +241,11 @@ function render(design, ctx) {
   const v = Object.assign({}, ctx.vars || {});
   const st = look(design && design.style);
   const blocks = (design && Array.isArray(design.blocks) ? design.blocks : []).slice(0, 60);
-  const body = blocks.map(b => { const def = BLOCKS[b && b.type]; if (!def) return ''; try { return def[2](Object.assign({}, def[1], b), st, v, ctx); } catch (e) { return ''; } }).join('');
+  // Preview only: data-cb marks what each style control changes, so an editor can point at it. Sent HTML never has these.
+  const mark = (h, b, i) => !ctx.preview || !h ? h : h.replace(/^<tr/, `<tr data-cb="block-${i}" data-cb-type="${esc(b.type)}"`)
+    .replace(/<h1 /g, '<h1 data-cb="heading" ').replace(/<p /g, '<p data-cb="body" ').replace(/<img /g, '<img data-cb="image" ')
+    .replace(/<a ([^>]*style="[^"]*background:)/g, '<a data-cb="button" $1').replace(/<a (?!data-cb)/g, '<a data-cb="link" ');
+  const body = blocks.map((b, i) => { const def = BLOCKS[b && b.type]; if (!def) return ''; try { return mark(def[2](Object.assign({}, def[1], b), st, v, ctx), b, i); } catch (e) { return ''; } }).join('');
   const full = st.layout === 'full';
   const fonts = [...new Set([st.headingFont, st.bodyFont, blocks.some(b => b && b.type === 'signoff' && b.script !== false) ? 'pinyon' : null].filter(Boolean))].map(k => FONTS[k].css);
   const fontLink = fonts.length ? `<link href="https://fonts.googleapis.com/css2?${fonts.map(f => 'family=' + f).join('&')}&display=swap" rel="stylesheet">` : '';
@@ -256,9 +260,9 @@ function render(design, ctx) {
 <title>${esc(mergeText(ctx.subject || '', v))}</title>${fontLink}
 <style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{text-decoration-thickness:1px;text-underline-offset:2px}img{-ms-interpolation-mode:bicubic}
 @media (max-width:620px){.px{padding-left:24px!important;padding-right:24px!important}.stack{display:block!important;width:100%!important;padding:0 0 12px!important;border-left:0!important}.outer{padding:0!important}.card{border-radius:0!important;border-left:0!important;border-right:0!important}h1{font-size:90%}}</style></head>
-<body style="margin:0;padding:0;background:${st.bg}">${pre}
+<body${ctx.preview ? ' data-cb="bg"' : ''} style="margin:0;padding:0;background:${st.bg}">${pre}
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${st.bg}"><tr><td class="outer" align="center" style="padding:${full ? '0' : '28px 14px'}">
-<table role="presentation" class="card" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:${full ? st.bg : st.card};${full ? '' : `border:1px solid ${st.line};border-radius:${st.r}px;`}overflow:hidden;border-collapse:separate">
+<table role="presentation" class="card"${ctx.preview ? ' data-cb="card"' : ''} width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:${full ? st.bg : st.card};${full ? '' : `border:1px solid ${st.line};border-radius:${st.r}px;`}overflow:hidden;border-collapse:separate">
 ${body}<tr><td style="height:40px;line-height:1px;font-size:1px">&nbsp;</td></tr></table>
 <table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">${foot}</table>
 </td></tr></table></body></html>`;
