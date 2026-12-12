@@ -77,6 +77,23 @@ function sideHtml() {
   ${others.length ? `<label class="meta" style="display:block;margin:14px 4px 0">Message a rep<select data-msg="pickRep" style="margin-top:6px"><option value="">Choose a rep</option>${others.map(m => `<option value="${h(m.rep_id)}">${h(repName(m.rep_id))}</option>`).join('')}</select></label>` : ''}`;
 }
 
+// Who's in the team chat: the brand first, then every active or paused rep. Tapping a rep opens a private chat.
+function peopleOf() {
+  const pid = pidNow();
+  return S.members.filter(m => m.program_id === pid && ['active', 'paused'].includes(m.status) && S.reps[m.rep_id])
+    .map(m => ({ id: m.rep_id, name: repName(m.rep_id), r: S.reps[m.rep_id], d: S.dogs.find(x => x.rep_id === m.rep_id), paused: m.status === 'paused' }))
+    .sort((a, b) => a.name.localeCompare(b.name));
+}
+function peopleHtml() {
+  const list = peopleOf(), p = prog(), pic = r => r.avatar_url || r.photo_url || '';
+  const face = (img, letter) => img ? `<span class="mdot" style="background:center/cover no-repeat url('${h(img)}')" aria-hidden="true"></span>` : `<span class="mdot" aria-hidden="true">${h(letter)}</span>`;
+  return `<div class="row sp" style="align-items:baseline;margin:0 4px 8px"><h3 style="margin:0">In this <em>chat</em></h3><span class="meta">${list.length + 1}</span></div>
+  <div class="mrow" style="cursor:default">${face('', (p?.name || 'B').slice(0, 1))}<span class="mwho"><span class="who">${h(p?.name || 'Your brand')}</span><span class="meta">${h(p?.instagram_handle ? '@' + String(p.instagram_handle).replace(/^@/, '') : 'Your team')}</span></span><span class="pill">Brand</span></div>
+  ${list.map(x => `<button type="button" class="mrow" data-msg="open" data-id="${h(x.id)}" title="Message ${h(x.name)}">${face(pic(x.r), x.name.slice(0, 1))}<span class="mwho"><span class="who">${h(x.name)}</span><span class="meta">${h([x.d?.name, x.r.handle && '@' + String(x.r.handle).replace(/^@/, '')].filter(Boolean).join(' · ') || 'Rep')}</span></span>${x.paused ? '<span class="pill warn">Paused</span>' : ''}</button>`).join('')}
+  ${list.length ? '' : `<p class="meta" style="margin:8px 4px">${kept('Reps show up here once they join your team.')}</p>`}
+  <button type="button" class="b sm ghost" data-msg="seeReps" style="margin:12px 4px 2px">See all reps</button>`;
+}
+
 function logHtml() {
   if (M.error && !M.rows.length) return `<p class="meta" style="text-align:center;margin:auto">${h(M.error)}</p>`;
   if (!M.loaded) return `<p class="meta" style="text-align:center;margin:auto">Loading…</p>`;
@@ -93,6 +110,9 @@ function view() {
   setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; }, 0);
   return `<style>
   .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:760px){.mwrap{grid-template-columns:1fr}}
+  .mwrap.team{grid-template-columns:minmax(220px,280px) 1fr 250px}.mppl{padding:12px;max-height:min(72vh,680px);overflow-y:auto}.mpbtn{display:none}
+  @media(max-width:1180px){.mwrap.team{grid-template-columns:minmax(240px,320px) 1fr}.mwrap.team>.mppl{display:none}.mpbtn{display:inline-flex}.mppl.drop{display:block;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;max-height:340px}}
+  @media(max-width:760px){.mwrap.team{grid-template-columns:1fr}}
   .mrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;border-radius:14px;cursor:pointer}.mrow:hover,.mrow[aria-current="true"]{background:var(--card2)}.mrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .mdot{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--blush);color:var(--ink);font-family:"Instrument Serif",serif;font-size:19px}
   .mwho{flex:1;min-width:0;display:grid}.mwho .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -106,16 +126,19 @@ function view() {
   .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
   <h2>Your <em>messages</em></h2><p class="lead">${kept('The same conversations as the app. Chat with the whole team, or write to one rep.')}</p>${pick}
-  <div class="mwrap"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
+  <div class="mwrap${M.open === 'team' ? ' team' : ''}"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
   ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : `
-  <section class="panel"><h3 id="msgHead" style="margin:0 0 10px">${h(titleOf(M.open))}</h3>
+  <section class="panel"><div class="row sp" style="align-items:center;margin:0 0 10px"><h3 id="msgHead" style="margin:0">${h(titleOf(M.open))}</h3>${M.open === 'team' ? `<button type="button" class="b sm ghost mpbtn" data-msg="people" aria-expanded="${!!M.showPeople}">${peopleOf().length + 1} people</button>` : ''}</div>
+  ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
-  <form id="msgForm" class="msend"><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section></div>`}`;
+  <form id="msgForm" class="msend"><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
 }
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-msg]'); if (!t || t.tagName === 'SELECT') return;
-  if (t.dataset.msg === 'open') { M.open = t.dataset.id; refresh(true); }
+  if (t.dataset.msg === 'open') { M.open = t.dataset.id; M.showPeople = false; refresh(true); }
+  if (t.dataset.msg === 'people') { M.showPeople = !M.showPeople; CB.render(); }
+  if (t.dataset.msg === 'seeReps') { S.tab = 'reps'; try { localStorage.setItem('collabist-web-tab', 'reps'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'brand') { M.pid = t.dataset.id; M.open = 'team'; M.threads = []; refresh(true); }
 });
 document.addEventListener('change', e => { const t = e.target.closest('select[data-msg="pickRep"]'); if (t && t.value) { M.open = t.value; refresh(true); } });
