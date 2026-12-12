@@ -57,7 +57,7 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 #toast[hidden]{display:none}
 .mt{margin-top:18px}
 .tpls{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:8px;margin-top:8px}.tpl{all:unset;cursor:pointer;display:flex;flex-direction:column;gap:2px;padding:12px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);font-size:14px;color:var(--ink)}.tpl:hover{background:var(--blush)}.tpl span{color:var(--mute);font-size:12px}
-.cards{display:grid;gap:10px;margin:0 0 18px}.bcard{padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card2)}.bcard .tag{font:italic 400 22px/1.15 "Instrument Serif",serif;color:var(--ink);margin:0 0 4px}.bcard .facts{margin:0}.pill.soft{background:var(--card);border:1px solid var(--line);font-weight:500}.info{display:inline}.info summary{display:inline-block;vertical-align:middle;margin-left:6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font:600 11px/16px Georgia,serif;font-style:italic;text-align:center}.info[open] p{margin:8px 0 0}
+.cards{display:grid;gap:10px;margin:0 0 18px}.bcard{padding:14px 16px;border:1px solid var(--line);border-radius:18px;background:var(--card2)}.bcard .tag{font:italic 400 22px/1.15 "Instrument Serif",serif;color:var(--ink);margin:0 0 4px}.bcard .facts{margin:0}.bcard p,.bcard .facts,.bcard .vals{text-wrap:balance}.bcard .vals{margin:10px 0 0}.pill.soft{background:var(--card);border:1px solid var(--line);font-weight:500}.info{display:inline}.info summary{display:inline-block;vertical-align:middle;margin-left:6px;width:18px;height:18px;border-radius:50%;border:1px solid var(--mute);color:var(--mute);font:600 11px/16px Georgia,serif;font-style:italic;text-align:center}.info[open] p{margin:8px 0 0}
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
@@ -149,13 +149,13 @@ function profileCards() {
   if (!rows.length) return '';
   const nm = id => (dirNames.find(b => b.id === id) || {}).name || 'This brand';
   return `<div class="cards">${rows.map(({ id, card: c }) => { const facts = [c.founded && 'Founded ' + c.founded, c.based_in, TEAM[c.team], REPS[c.reps]].filter(Boolean);
-    return `<div class="bcard">${rows.length > 1 ? `<div class="who">${h(nm(id))}</div>` : ''}${c.tagline ? `<p class="tag">${h(c.tagline)}</p>` : ''}
+    return `<div class="bcard">${rows.length > 1 ? `<div class="who">${h(nm(id))}</div>` : ''}${c.tagline ? `<p class="tag">${h(kept(c.tagline))}</p>` : ''}
       ${facts.length ? `<p class="meta facts">${facts.map(x => `<span style="white-space:nowrap">${h(x)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
       ${c.paid_open != null ? `<div style="margin-top:10px"><span class="pill ${c.paid_open ? 'ok' : ''}">${c.paid_open ? 'Paid partnerships' : 'No paid partnerships right now'}</span><details class="info"><summary aria-label="What is a paid partnership?">i</summary><p class="meta">${h(kept(PAID_INFO))}</p></details></div>${c.paid_note ? `<p class="meta" style="margin:6px 0 0">${h(kept(c.paid_note))}</p>` : ''}` : ''}
       ${GIFTED[c.gifted] ? `<div style="margin-top:8px"><span class="pill ok">${GIFTED[c.gifted]}</span><details class="info"><summary aria-label="What is a gifted collab?">i</summary><p class="meta">${h(kept(GIFT_INFO))}</p></details></div>` : ''}
       ${c.about ? `<p style="margin:12px 0 0">${h(kept(c.about))}</p>` : ''}
       ${c.mission ? `<p class="meta" style="margin:10px 0 0"><b>Mission.</b> ${h(kept(c.mission))}</p>` : ''}
-      ${(c.values || []).length ? `<div class="row" style="gap:6px;margin-top:10px">${c.values.map(v => `<span class="pill soft">${h(v)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
+      ${(c.values || []).length ? `<p class="meta vals"><b>Values.</b> ${c.values.map(v => `<span style="white-space:nowrap">${h(v)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}</div>`; }).join('')}</div>`;
 }
 function render() {
   const basics = rep ? '' : `<div class="f2"><label>First name<input id="fn" required autocomplete="given-name"></label><label>Last initial<input id="li" maxlength="1"></label>
