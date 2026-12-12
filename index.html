@@ -800,6 +800,7 @@ function cardSettings(p) { const c = (p.settings || {}).profile_card || {}, on =
   return `<h3 class="mt">Profile card</h3><p class="meta" style="margin:0 0 10px">${kept('Creators see the details you switch on, on your brand page and apply form. Everything starts hidden.')}</p>
     ${row('paid', 'Paid partnerships', `<select name="cp_open" data-pp="${p.id}" aria-label="Paid partnerships">${opt('', pv, 'Choose one')}${opt('yes', pv, 'Yes, we do paid partnerships')}${opt('no', pv, 'Not right now')}</select>
       <label id="ppn_${p.id}" style="margin:8px 0 0" ${pv ? '' : 'hidden'}><span>${(PP_NOTE[pv] || PP_NOTE.no)[0]}</span><textarea name="cp_note" maxlength="500" placeholder="${h((PP_NOTE[pv] || PP_NOTE.no)[1])}">${h(c.paid_note || '')}</textarea></label>`)}
+    ${row('gifted', 'One-off gifted collabs', `<select name="cp_gifted" aria-label="One-off gifted collabs">${opt('', c.gifted || '', 'Choose one')}${opt('trial_or_once', c.gifted, 'Open to them, as a trial for the team or one time')}${opt('trial', c.gifted, 'Open to them, as a trial for the team')}${opt('no', c.gifted, 'Not right now')}</select>`)}
     ${row('tagline', 'Tagline', `<input name="cp_tagline" maxlength="80" placeholder="Everyday luxury for the dogs we love" value="${h(c.tagline || '')}" aria-label="Tagline">`)}
     ${row('about', 'About the business', `<textarea name="cp_about" maxlength="400" placeholder="What you make, who it's for, and what makes it yours." aria-label="About the business">${h(c.about || '')}</textarea>`)}
     ${row('mission', 'Mission', `<textarea name="cp_mission" maxlength="300" placeholder="Why the brand exists, in a sentence or two." aria-label="Mission">${h(c.mission || '')}</textarea>`)}
@@ -1504,11 +1505,12 @@ document.addEventListener('submit', e => {
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0 },
       storefront_url: web || null };
     if (f.cp_open) { const yr = +f.cp_founded.value || null; if (yr && (yr < 1900 || yr > new Date().getFullYear())) return toast('Founded is a year, like 2021');
-      next.profile_card = { show: Object.fromEntries(['paid', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
+      next.profile_card = { show: Object.fromEntries(['paid', 'gifted', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
         paid_open: f.cp_open.value ? f.cp_open.value === 'yes' : null, paid_note: f.cp_note.value.trim().slice(0, 500) || null,
-        founded: yr, based_in: f.cp_based.value.trim() || null, team: f.cp_team.value || null, tagline: f.cp_tagline.value.trim() || null, about: f.cp_about.value.trim() || null, mission: f.cp_mission.value.trim() || null,
+        founded: yr, based_in: f.cp_based.value.trim() || null, team: f.cp_team.value || null, gifted: f.cp_gifted.value || null, tagline: f.cp_tagline.value.trim() || null, about: f.cp_about.value.trim() || null, mission: f.cp_mission.value.trim() || null,
         values: f.cp_values.value.split(',').map(x => x.trim().slice(0, 30)).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 5) };
-      if (next.profile_card.show.paid && next.profile_card.paid_open == null) return toast('Choose Yes or Not right now for paid partnerships'); }
+      if (next.profile_card.show.paid && next.profile_card.paid_open == null) return toast('Choose Yes or Not right now for paid partnerships');
+      if (next.profile_card.show.gifted && !next.profile_card.gifted) return toast('Choose an answer for one-off gifted collabs'); }
     return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
 
   if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();

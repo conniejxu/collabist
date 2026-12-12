@@ -140,6 +140,8 @@ function opts(q) {
   return `<div class="chips">${items.map(o => `<button type="button" class="opt" data-q="${h(q.id)}" data-o="${h(o)}" aria-pressed="${(answers[q.id] || []).includes(o)}">${h(o)}</button>`).join('')}</div>${ends}`;
 }
 const PAID_INFO = 'A paid partnership is when a brand pays a creator a fee for posts or videos, on top of any gifted products, codes, or store credit.';
+const GIFT_INFO = 'A gifted collab is a one-off: the brand sends you products for a set of posts, without joining the rep team. Some brands use it as a trial before inviting you to the team.';
+const GIFTED = { trial_or_once: 'Open to one-off gifted collabs', trial: 'Gifted collabs as a team trial', no: '' };
 const TEAM = { '1': 'Team of one', '2-5': '2 to 5 people', '6-20': '6 to 20 people', '20+': '20+ people' };
 const REPS = { lt15: 'Under 15 reps', '15-50': '15 to 50 reps', '50+': '50+ reps' };
 function profileCards() {
@@ -150,6 +152,7 @@ function profileCards() {
     return `<div class="bcard">${rows.length > 1 ? `<div class="who">${h(nm(id))}</div>` : ''}${c.tagline ? `<p class="tag">${h(c.tagline)}</p>` : ''}
       ${facts.length ? `<p class="meta facts">${facts.map(x => `<span style="white-space:nowrap">${h(x)}</span>`).join('<span aria-hidden="true"> · </span>')}</p>` : ''}
       ${c.paid_open != null ? `<div style="margin-top:10px"><span class="pill ${c.paid_open ? 'ok' : ''}">${c.paid_open ? 'Paid partnerships' : 'No paid partnerships right now'}</span><details class="info"><summary aria-label="What is a paid partnership?">i</summary><p class="meta">${h(kept(PAID_INFO))}</p></details></div>${c.paid_note ? `<p class="meta" style="margin:6px 0 0">${h(kept(c.paid_note))}</p>` : ''}` : ''}
+      ${GIFTED[c.gifted] ? `<div style="margin-top:8px"><span class="pill ok">${GIFTED[c.gifted]}</span><details class="info"><summary aria-label="What is a gifted collab?">i</summary><p class="meta">${h(kept(GIFT_INFO))}</p></details></div>` : ''}
       ${c.about ? `<p style="margin:12px 0 0">${h(kept(c.about))}</p>` : ''}
       ${c.mission ? `<p class="meta" style="margin:10px 0 0"><b>Mission.</b> ${h(kept(c.mission))}</p>` : ''}
       ${(c.values || []).length ? `<div class="row" style="gap:6px;margin-top:10px">${c.values.map(v => `<span class="pill soft">${h(v)}</span>`).join('')}</div>` : ''}</div>`; }).join('')}</div>`;
