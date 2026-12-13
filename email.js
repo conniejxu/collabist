@@ -334,10 +334,10 @@ CB.nudgeList = waiting => {
   const status = i => i.response === 'pass' ? ['Passing this season', 'warn'] : i.response === 'defer' ? ['Ask next season', ''] : i.last_nudged_at ? [`Nudged ${i.nudge_count > 1 ? i.nudge_count + ' times, last ' : ''}${day(i.last_nudged_at)}`, ''] : ['Waiting', ''];
   const canNudge = i => !i.response && (i.nudge_count || 0) < 5 && (!i.last_nudged_at || now - new Date(i.last_nudged_at).getTime() >= gap);
   const why = i => i.response ? 'They answered' : (i.nudge_count || 0) >= 5 ? 'Nudged 5 times' : 'Nudged recently';
-  const ready = waiting.filter(canNudge);
+  const ready = waiting.filter(i => canNudge(i) && !(CB.invOnTeam && CB.invOnTeam(i)));
   return `<h3 class="mt">Waiting to sign in</h3><p class="meta">${kept('A nudge emails them how to sign in, with their code, and a polite way to pass or wait until next season. You can nudge each rep once every three days.')}</p>
-    <ul class="list">${waiting.map(i => { const [l, c] = status(i); return `<li><div style="flex:1 1 220px"><div class="who">${h(i.first_name)}${i.last_initial ? ' ' + h(i.last_initial) + '.' : ''}${i.discount_code ? ` <span class="meta">· ${h(i.discount_code)}</span>` : ''}</div><div class="meta">${h(i.email)} · <span class="pill ${c}">${h(l)}</span>${i.response_note ? ` <i>“${h(i.response_note)}”</i>` : ''}</div></div>
-      ${canNudge(i) ? `<button class="b sm ghost" data-emn="one" data-id="${i.id}" ${E.nudgeBusy ? 'disabled' : ''}>${E.nudgeBusy === i.id ? 'Sending…' : 'Nudge'}</button>` : `<span class="meta">${h(why(i))}</span>`}</li>`; }).join('')}</ul>
+    <ul class="list">${waiting.map(i => { const [l, c] = status(i); return `<li><div style="flex:1 1 220px"><div class="who">${h(i.first_name)}${i.last_initial ? ' ' + h(i.last_initial) + '.' : ''}${i.discount_code ? ` <span class="meta">· ${h(i.discount_code)}</span>` : ''}</div><div class="meta">${h(i.email)} · <span class="pill ${c}">${h(l)}</span>${i.response_note ? ` <i>“${h(i.response_note)}”</i>` : ''}${CB.invTeamNote ? CB.invTeamNote(i) : ''}</div></div>
+      <div class="row" style="flex-wrap:nowrap">${CB.invOnTeam && CB.invOnTeam(i) ? '' : canNudge(i) ? `<button class="b sm ghost" data-emn="one" data-id="${i.id}" ${E.nudgeBusy ? 'disabled' : ''}>${E.nudgeBusy === i.id ? 'Sending…' : 'Nudge'}</button>` : `<span class="meta">${h(why(i))}</span>`}${CB.invDismissBtn ? CB.invDismissBtn(i) : ''}</div></li>`; }).join('')}</ul>
     <div class="row mt">${ready.length > 1 ? `<button class="b sm" data-emn="all" ${E.nudgeBusy ? 'disabled' : ''}>${E.nudgeBusy === 'all' ? 'Sending…' : `Nudge all ${ready.length}`}</button>` : ''}<button class="b sm ghost" data-emn="preview">See the nudge email</button><button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button></div>`;
 };
 async function nudge(ids) {
@@ -356,7 +356,7 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-emn]'); if (!t) return;
   const a = t.dataset.emn;
   if (a === 'preview') { S.tab = 'email'; try { localStorage.setItem('collabist-web-tab', 'email'); } catch {} E.view = 'kit'; E.kitDraft = null; scrollTo(0, 0); CB.render(); return; }
-  const ids = a === 'all' ? S.invites.filter(i => !i.claimed_at && CB.inBrand(i.program_id) && !i.response && (i.nudge_count || 0) < 5 && (!i.last_nudged_at || Date.now() - new Date(i.last_nudged_at).getTime() >= 3 * 86400_000)).map(i => i.id) : [t.dataset.id];
+  const ids = a === 'all' ? S.invites.filter(i => !i.claimed_at && CB.inBrand(i.program_id) && !(CB.invOnTeam && CB.invOnTeam(i)) && !i.response && (i.nudge_count || 0) < 5 && (!i.last_nudged_at || Date.now() - new Date(i.last_nudged_at).getTime() >= 3 * 86400_000)).map(i => i.id) : [t.dataset.id];
   const first = S.invites.find(i => i.id === ids[0]);
   if (!confirm(ids.length > 1 ? `Email a sign-in nudge to ${ids.length} invited reps?` : `Email ${first?.first_name || 'this rep'} a sign-in nudge at ${first?.email || 'their email'}?`)) return;
   E.nudgeBusy = a === 'all' ? 'all' : ids[0]; { const y = scrollY; CB.render(); scrollTo(0, y); }
