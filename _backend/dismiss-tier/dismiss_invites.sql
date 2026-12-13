@@ -19,6 +19,7 @@ drop policy if exists rep_invites_dismissed_admin_read on public.rep_invites_dis
 create policy rep_invites_dismissed_admin_read on public.rep_invites_dismissed
   for select to authenticated using (public.is_admin(program_id));
 revoke insert, update, delete on public.rep_invites_dismissed from anon, authenticated;
+grant select on public.rep_invites_dismissed to authenticated;  -- the read rule above needs this
 
 create or replace function public.collabist_dismiss_invite(p_invite uuid) returns void
 language plpgsql security definer set search_path = public as $$
