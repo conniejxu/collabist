@@ -104,7 +104,7 @@ const BLOCKS = {
     const mark = logo ? `<img src="${esc(logo)}" width="${st.logoWidth}" alt="${esc(mergeText(b.name, v))}" style="display:inline-block;width:${st.logoWidth}px;max-width:100%;height:auto;border:0">`
       : `<span style="font:400 ${px(st, 26)}px/1.1 ${st.H};color:${fg};letter-spacing:${st.headingSerif ? '0' : '.14em'};${st.headingSerif ? '' : 'text-transform:uppercase;font-size:' + px(st, 15) + 'px;font-weight:600'}">${inline(b.name || '{{brand}}', st, v)}</span>`;
     const tag = b.tagline ? `<div style="margin-top:8px;font:500 11px/1.4 ${st.B};letter-spacing:.16em;text-transform:uppercase;color:${band ? st.bandText : st.muted};opacity:${band ? .8 : 1}">${esc(mergeText(b.tagline, v))}</div>` : '';
-    return row(`<div style="text-align:${al}">${mark}${tag}</div>`, band ? '30px 40px 28px' : '34px 40px 6px', band ? `background:${st.band}` : '');
+    return row(`<div style="text-align:${al}">${mark}${tag}</div>`, band ? '30px 40px 28px' : '34px 40px 6px', band ? `background-color:${st.band}` : '');
   }, (b, v) => mergeText(b.name || '{{brand}}', v).toUpperCase()],
 
   hero: ['Big image', { src: '', alt: '', link: '', edge: true }, (b, st, v, ctx) => {
@@ -129,8 +129,12 @@ const BLOCKS = {
   button: ['Button', { label: 'Open the app', url: '{{app_link}}', look: 'solid', align: '' }, (b, st, v) => {
     const u = okUrl(mergeText(b.url, v)) || '#', al = b.align || st.align, out = b.look === 'outline';
     const css = `display:inline-block;padding:15px 30px;border-radius:${st.br}px;font:600 ${px(st, 15)}px/1 ${st.B};letter-spacing:.02em;text-decoration:none;` +
-      (out ? `color:${st.button};border:1.5px solid ${st.button};background:transparent` : `color:${st.buttonText};background:${st.button};border:1.5px solid ${st.button}`);
-    return row(`<div style="text-align:${al}"><a href="${esc(u)}" style="${css}">${esc(mergeText(b.label, v))}</a></div>`, '26px 40px 4px');
+      (out ? `color:${st.button};border:1.5px solid ${st.button};background-color:transparent` : `color:${st.buttonText};background-color:${st.button};border:1.5px solid ${st.button}`);
+    // Button color sits on the cell too (bgcolor), so clients that strip CSS backgrounds still show a filled button.
+    const fill = out ? '' : ` bgcolor="${st.button}"`, cell = out ? '' : `background-color:${st.button};`;
+    return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="${al}" style="text-align:${al}">` +
+      `<table role="presentation" cellpadding="0" cellspacing="0"${al === 'center' ? ' align="center" style="margin:0 auto"' : ''}><tr><td align="center"${fill} style="${cell}border-radius:${st.br}px">` +
+      `<a href="${esc(u)}" style="${css}">${esc(mergeText(b.label, v))}</a></td></tr></table></td></tr></table>`, '26px 40px 4px');
   }, (b, v) => `${mergeText(b.label, v)}: ${mergeText(b.url, v)}`],
 
   image: ['Image', { src: '', alt: '', link: '', caption: '' }, (b, st, v, ctx) => {
@@ -163,7 +167,7 @@ const BLOCKS = {
   steps: ['Numbered steps', { title: '', items: [{ title: 'First', text: 'What to do first.' }, { title: 'Then', text: 'What comes next.' }] }, (b, st, v) => {
     const items = (b.items || []).slice(0, 6);
     const head = b.title ? `<div style="margin:0 0 6px;font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted};text-align:${st.align}">${esc(mergeText(b.title, v))}</div>` : '';
-    const li = (i, n) => `<tr><td width="44" valign="top" style="padding:14px 0 0"><div style="width:32px;height:32px;line-height:32px;border-radius:${Math.min(st.br, 16)}px;background:${st.tint};color:${st.accent};text-align:center;font:400 ${st.headingSerif ? 19 : 14}px/32px ${st.H};${st.headingSerif ? '' : 'font-weight:600;'}">${n + 1}</div></td>
+    const li = (i, n) => `<tr><td width="44" valign="top" style="padding:14px 0 0"><div style="width:32px;height:32px;line-height:32px;border-radius:${Math.min(st.br, 16)}px;background-color:${st.tint};color:${st.accent};text-align:center;font:400 ${st.headingSerif ? 19 : 14}px/32px ${st.H};${st.headingSerif ? '' : 'font-weight:600;'}">${n + 1}</div></td>
       <td valign="top" style="padding:14px 0 0;text-align:left"><div style="font:600 ${px(st, 15)}px/1.4 ${st.B};color:${st.text}">${keep(inline(i.title, st, v))}</div>${i.text ? `<div style="margin-top:3px;font:400 ${px(st, 15)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(i.text, st, v))}</div>` : ''}</td></tr>`;
     return row(`${head}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(li).join('')}</table>`, '24px 40px 0');
   }, (b, v) => [b.title && mergeText(b.title, v).toUpperCase(), ...(b.items || []).map((i, n) => `${n + 1}. ${plain(i.title, v)}${i.text ? ': ' + plain(i.text, v) : ''}`)].filter(Boolean).join('\n')],
@@ -176,7 +180,7 @@ const BLOCKS = {
   }, (b, v) => [b.title && mergeText(b.title, v).toUpperCase(), ...(b.items || []).map(i => `${plain(i.left, v)}: ${plain(i.right, v)}`)].filter(Boolean).join('\n')],
 
   callout: ['Highlight box', { label: 'Good to know', text: 'Something worth a second look.' }, (b, st, v) => {
-    return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background:${st.tint};border-radius:${st.r}px;padding:20px 24px;text-align:${st.align}">
+    return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td style="background-color:${st.tint};border-radius:${st.r}px;padding:20px 24px;text-align:${st.align}">
       ${b.label ? `<div style="margin:0 0 6px;font:600 11px/1.4 ${st.B};letter-spacing:.16em;text-transform:uppercase;color:${st.accent}">${esc(mergeText(b.label, v))}</div>` : ''}
       ${paras(b.text, st, v, `font:400 ${px(st, 15)}px/1.6 ${st.B};color:${st.text}`)}</td></tr></table>`, '24px 40px 0');
   }, (b, v) => [b.label && mergeText(b.label, v).toUpperCase(), plain(b.text, v)].filter(Boolean).join('\n')],
@@ -188,7 +192,7 @@ const BLOCKS = {
 
   event: ['Date card', { month: 'Dec', day: '14', title: 'Launch day', details: '10 AM ET · on Instagram' }, (b, st, v) => {
     return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="border:1px solid ${st.line};border-radius:${st.r}px;border-collapse:separate"><tr>
-      <td width="112" align="center" valign="middle" style="background:${st.band};border-radius:${st.r}px 0 0 ${st.r}px;padding:22px 10px">
+      <td width="112" align="center" valign="middle" style="background-color:${st.band};border-radius:${st.r}px 0 0 ${st.r}px;padding:22px 10px">
         <div style="font:600 11px/1 ${st.B};letter-spacing:.2em;text-transform:uppercase;color:${st.bandText}">${esc(mergeText(b.month, v))}</div>
         <div style="margin-top:8px;font:400 46px/1 ${st.H};color:${st.bandText}">${esc(mergeText(b.day, v))}</div></td>
       <td valign="middle" style="padding:20px 24px;text-align:left"><div style="font:${st.headingSerif ? `400 ${px(st, 25)}px/1.15` : `600 ${px(st, 18)}px/1.3`} ${st.H};color:${st.accent}">${keep(inline(b.title, st, v))}</div>
@@ -197,7 +201,8 @@ const BLOCKS = {
 
   code: ['Discount code', { label: 'Your code', code: '{{code}}', note: 'Share it with your followers.' }, (b, st, v) => {
     const c = mergeText(b.code, v); if (!c.trim()) return '';
-    return row(`<table role="presentation" width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="border:1.5px dashed ${st.accent};border-radius:${st.r}px;padding:22px 20px">
+    // Centered three ways (align attr, margin:auto, full width) so Apple Mail, Gmail, and Outlook all keep it in the middle.
+    return row(`<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0 auto;border-collapse:separate"><tr><td align="center" style="border:1.5px dashed ${st.accent};border-radius:${st.r}px;padding:22px 20px;text-align:center">
       <div style="font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted}">${esc(mergeText(b.label, v))}</div>
       <div style="margin:10px 0 0;font:600 ${px(st, 26)}px/1.1 ${st.B};letter-spacing:.12em;color:${st.accent}">${esc(c)}</div>
       ${b.note ? `<div style="margin-top:10px;font:400 ${px(st, 14)}px/1.5 ${st.B};color:${st.muted}">${keep(inline(b.note, st, v))}</div>` : ''}</td></tr></table>`, '26px 40px 0');
@@ -205,8 +210,8 @@ const BLOCKS = {
 
   divider: ['Divider', { look: 'line' }, (b, st) => {
     if (b.look === 'ornament') return row(`<div style="text-align:center;font:400 16px/1 ${st.H};color:${st.accent};letter-spacing:.6em;padding-left:.6em">✦ ✦ ✦</div>`, '28px 40px 0');
-    if (b.look === 'short') return row(`<div style="text-align:${st.align}"><span style="display:inline-block;width:48px;height:2px;background:${st.accent};vertical-align:middle"></span></div>`, '28px 40px 0');
-    return row(`<div style="height:1px;line-height:1px;background:${st.line}">&nbsp;</div>`, '28px 40px 0');
+    if (b.look === 'short') return row(`<div style="text-align:${st.align}"><span style="display:inline-block;width:48px;height:2px;background-color:${st.accent};vertical-align:middle"></span></div>`, '28px 40px 0');
+    return row(`<div style="height:1px;line-height:1px;background-color:${st.line}">&nbsp;</div>`, '28px 40px 0');
   }, () => ''],
 
   spacer: ['Space', { size: 24 }, b => `<tr><td style="height:${Math.max(4, Math.min(96, Number(b.size) || 24))}px;line-height:1px;font-size:1px">&nbsp;</td></tr>`, () => ''],
@@ -226,13 +231,13 @@ const BLOCKS = {
   answers: ['Not now buttons', { text: 'Not up for it right now? No hard feelings. Just let us know.', pass: 'Not this season', defer: 'Ask me next season' }, (b, st, v, ctx) => {
     const pl = okUrl(v.pass_link) || (ctx.preview ? '#' : ''), dl = okUrl(v.defer_link) || (ctx.preview ? '#' : '');
     if (!pl && !dl) return '';
-    const btn = (u, l) => `<a href="${esc(u)}" style="display:inline-block;margin:4px 5px;padding:10px 18px;border-radius:${st.br}px;border:1px solid ${st.line};background:${st.card};color:${st.text};font:500 ${px(st, 14)}px/1 ${st.B};text-decoration:none">${esc(mergeText(l, v))}</a>`;
+    const btn = (u, l) => `<a href="${esc(u)}" style="display:inline-block;margin:4px 5px;padding:10px 18px;border-radius:${st.br}px;border:1px solid ${st.line};background-color:${st.card};color:${st.text};font:500 ${px(st, 14)}px/1 ${st.B};text-decoration:none">${esc(mergeText(l, v))}</a>`;
     return row(`<div style="text-align:center">${b.text ? `<div style="margin:0 0 10px;font:400 ${px(st, 14)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(b.text, st, v))}</div>` : ''}${pl ? btn(pl, b.pass) : ''}${dl ? btn(dl, b.defer) : ''}</div>`, '28px 40px 0');
   }, (b, v) => v.pass_link ? `${plain(b.text, v)}\n${mergeText(b.pass, v)}: ${v.pass_link}\n${mergeText(b.defer, v)}: ${v.defer_link}` : ''],
 };
 const BLOCK_ORDER = ['masthead', 'heading', 'text', 'button', 'hero', 'image', 'gallery', 'stats', 'steps', 'rows', 'callout', 'quote', 'event', 'code', 'divider', 'spacer', 'signoff', 'social', 'answers'];
 function placeholder(st, label, h = 240) {
-  return `<div style="height:${h}px;border-radius:${st.r}px;background:${st.tint};border:1px dashed ${st.muted};color:${st.muted};font:500 13px/${h}px ${st.B};text-align:center">${esc(label)}</div>`;
+  return `<div style="height:${h}px;border-radius:${st.r}px;background-color:${st.tint};border:1px dashed ${st.muted};color:${st.muted};font:500 13px/${h}px ${st.B};text-align:center">${esc(label)}</div>`;
 }
 
 // ------------------------------------------------------------------ the whole email
@@ -244,7 +249,7 @@ function render(design, ctx) {
   // Preview only: data-cb marks what each style control changes, so an editor can point at it. Sent HTML never has these.
   const mark = (h, b, i) => !ctx.preview || !h ? h : h.replace(/^<tr/, `<tr data-cb="block-${i}" data-cb-type="${esc(b.type)}"`)
     .replace(/<h1 /g, '<h1 data-cb="heading" ').replace(/<p /g, '<p data-cb="body" ').replace(/<img /g, '<img data-cb="image" ')
-    .replace(/<a ([^>]*style="[^"]*background:)/g, '<a data-cb="button" $1').replace(/<a (?!data-cb)/g, '<a data-cb="link" ');
+    .replace(/<a ([^>]*style="[^"]*background-color:)/g, '<a data-cb="button" $1').replace(/<a (?!data-cb)/g, '<a data-cb="link" ');
   const body = blocks.map((b, i) => { const def = BLOCKS[b && b.type]; if (!def) return ''; try { return mark(def[2](Object.assign({}, def[1], b), st, v, ctx), b, i); } catch (e) { return ''; } }).join('');
   const full = st.layout === 'full';
   const fonts = [...new Set([st.headingFont, st.bodyFont, blocks.some(b => b && b.type === 'signoff' && b.script !== false) ? 'pinyon' : null].filter(Boolean))].map(k => FONTS[k].css);
@@ -260,11 +265,15 @@ function render(design, ctx) {
 <title>${esc(mergeText(ctx.subject || '', v))}</title>${fontLink}
 <style>body{margin:0;padding:0;-webkit-text-size-adjust:100%}a{text-decoration-thickness:1px;text-underline-offset:2px}img{-ms-interpolation-mode:bicubic}
 @media (max-width:620px){.px{padding-left:24px!important;padding-right:24px!important}.stack{display:block!important;width:100%!important;padding:0 0 12px!important;border-left:0!important}.outer{padding:0!important}.card{border-radius:0!important;border-left:0!important;border-right:0!important}h1{font-size:90%}}</style></head>
-<body${ctx.preview ? ' data-cb="bg"' : ''} style="margin:0;padding:0;background:${st.bg}">${pre}
-<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background:${st.bg}"><tr><td class="outer" align="center" style="padding:${full ? '0' : '28px 14px'}">
-<table role="presentation" class="card"${ctx.preview ? ' data-cb="card"' : ''} width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%;background:${full ? st.bg : st.card};${full ? '' : `border:1px solid ${st.line};border-radius:${st.r}px;`}overflow:hidden;border-collapse:separate">
+<body${ctx.preview ? ' data-cb="bg"' : ''} style="margin:0;padding:0;background-color:${st.bg}">${pre}
+<table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="background-color:${st.bg}"><tr><td class="outer" align="center" style="padding:${full ? '0' : '28px 14px'}">
+<!--[if mso]><table role="presentation" align="center" width="600" cellpadding="0" cellspacing="0"><tr><td><![endif]-->
+<div style="max-width:600px;margin:0 auto">
+<table role="presentation" class="card"${ctx.preview ? ' data-cb="card"' : ''} align="center" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0 auto;background-color:${full ? st.bg : st.card};${full ? '' : `border:1px solid ${st.line};border-radius:${st.r}px;`}overflow:hidden;border-collapse:separate">
 ${body}<tr><td style="height:40px;line-height:1px;font-size:1px">&nbsp;</td></tr></table>
-<table role="presentation" width="600" cellpadding="0" cellspacing="0" style="width:600px;max-width:100%">${foot}</table>
+<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0 auto">${foot}</table>
+</div>
+<!--[if mso]></td></tr></table><![endif]-->
 </td></tr></table></body></html>`;
   const text = blocks.map(b => { const def = BLOCKS[b && b.type]; if (!def) return ''; try { return def[3](Object.assign({}, def[1], b), v); } catch (e) { return ''; } }).filter(Boolean).join('\n\n')
     + `\n\n---\n${reason}\nUnsubscribe: ${unsub}${addr ? '\n' + (v.brand ? v.brand + ', ' : '') + addr : ''}\n`;
