@@ -55,6 +55,7 @@ const MERGE = [
   ['first_name', 'First name', 'Maya'], ['last_initial', 'Last initial', 'R'], ['brand', 'Brand name', 'Your brand'], ['code', 'Discount code', 'MAYA15'],
   ['link', 'Referral link', 'https://shop.example.com/maya'], ['points', 'Points', '640'], ['tier', 'Tier', 'Insider'], ['dog_name', 'Dog name', 'Biscuit'],
   ['handle', 'Their Instagram', '@maya.and.biscuit'], ['brand_handle', 'Brand Instagram', '@yourbrand'], ['app_link', 'App link', 'https://thecollabist.app/app'], ['email', 'Their email', 'maya@example.com'],
+  ['email_link', 'Change-email link', 'https://thecollabist.app/invite.html?t=test&a=email'],
 ];
 const SAMPLE = Object.fromEntries(MERGE.map(m => [m[0], m[2]]));
 // {{first_name}} or {{first_name|there}} (text after | is used when the value is empty).
@@ -387,7 +388,7 @@ const TEMPLATES = [
       { type: 'text', text: 'We’d love to have you on the team this season. Signing in takes about a minute, and everything is ready for you.' },
       { type: 'steps', title: 'How to sign in', items: [
         { title: 'Get The Collabist on your iPhone', text: 'It’s free for reps. Tap the button below.' },
-        { title: 'Sign in with {{email}}', text: 'Use this exact email and we’ll match you to your spot. You’ll get a short code to type in.' },
+        { title: 'Sign in with {{email}}', text: 'Use this exact email and we’ll match you to your spot. You’ll get a short code to type in. Want to use a different email? [Change it here]({{email_link}}).' },
         { title: 'You’re on the team', text: 'Your challenges, gifts, and points show up right away. You can also customize your code and link in Rewards.' }] },
       { type: 'code', label: 'Your code is ready', code: '{{code}}', note: 'It works the moment you sign in.' },
       { type: 'button', label: 'Get The Collabist', url: '{{app_link}}' },
