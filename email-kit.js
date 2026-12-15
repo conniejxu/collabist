@@ -73,7 +73,21 @@ function inline(s, st, vars) {
   return t.replace(/\n/g, '<br>');
 }
 // No stragglers: the last two words of a line of copy stay together.
-const keep = html => html.replace(/ ([^ <>]+)$/, '&nbsp;$1');
+// No stragglers: glue the last word to the one before it (and the one before that when the tail is short).
+// Long last words like emails stay free so they can take their own line. Only spaces outside tags are touched.
+const keep = html => {
+  html = String(html).replace(/The Collabist/g, 'The&nbsp;Collabist');
+  const sp = []; let inTag = false;
+  for (let i = 0; i < html.length; i++) { const ch = html[i]; if (ch === '<') inTag = true; else if (ch === '>') inTag = false; else if (ch === ' ' && !inTag) sp.push(i); }
+  if (!sp.length) return html;
+  const txt = (a, b) => html.slice(a, b).replace(/<[^>]*>|&nbsp;/g, ' ').trim();
+  const n = sp.length, last = txt(sp[n - 1] + 1, html.length);
+  if (last.length > 14) return html;
+  const glue = [sp[n - 1]];
+  if (n >= 3 && txt(sp[n - 2] + 1, sp[n - 1]).length + last.length < 12) glue.push(sp[n - 2]);
+  for (const i of glue) html = html.slice(0, i) + '&nbsp;' + html.slice(i + 1);
+  return html;
+};
 const paras = (s, st, vars, css) => String(s || '').split(/\n{2,}/).map(p => p.trim()).filter(Boolean)
   .map((p, i, a) => `<p style="margin:0 0 ${i === a.length - 1 ? 0 : 14}px;${css}">${keep(inline(p, st, vars))}</p>`).join('');
 const plain = (s, vars) => mergeText(s, vars).replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, '$1 ($2)').replace(/\*\*([^*]+)\*\*/g, '$1').replace(/\*([^*]+)\*/g, '$1');
@@ -169,7 +183,7 @@ const BLOCKS = {
     const items = (b.items || []).slice(0, 6);
     const head = b.title ? `<div style="margin:0 0 6px;font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted};text-align:${st.align}">${esc(mergeText(b.title, v))}</div>` : '';
     const li = (i, n) => `<tr><td width="44" valign="top" style="padding:14px 0 0"><div style="width:32px;height:32px;line-height:32px;border-radius:${Math.min(st.br, 16)}px;background-color:${st.tint};color:${st.accent};text-align:center;font:400 ${st.headingSerif ? 19 : 14}px/32px ${st.H};${st.headingSerif ? '' : 'font-weight:600;'}">${n + 1}</div></td>
-      <td valign="top" style="padding:14px 0 0;text-align:left;word-break:break-word;overflow-wrap:anywhere"><div style="font:600 ${px(st, 15)}px/1.4 ${st.B};color:${st.text}">${keep(inline(i.title, st, v))}</div>${i.text ? `<div style="margin-top:3px;font:400 ${px(st, 15)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(i.text, st, v))}</div>` : ''}</td></tr>`;
+      <td valign="top" style="padding:14px 0 0;text-align:left;word-break:break-word;overflow-wrap:anywhere"><div style="font:600 ${px(st, 15)}px/1.4 ${st.B};color:${st.text}">${keep(inline(i.title, st, v)).replace(/(^|>)([^<]*)/g, (m, g, t) => g + t.replace(/(\w)@(\w)/g, '$1@<wbr>$2'))}</div>${i.text ? `<div style="margin-top:3px;font:400 ${px(st, 15)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(i.text, st, v))}</div>` : ''}</td></tr>`;
     return row(`${head}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(li).join('')}</table>`, '24px 40px 0');
   }, (b, v) => [b.title && mergeText(b.title, v).toUpperCase(), ...(b.items || []).map((i, n) => `${n + 1}. ${plain(i.title, v)}${i.text ? ': ' + plain(i.text, v) : ''}`)].filter(Boolean).join('\n')],
 
@@ -202,11 +216,11 @@ const BLOCKS = {
 
   code: ['Discount code', { label: 'Your code', code: '{{code}}', note: 'Share it with your followers.' }, (b, st, v) => {
     const c = mergeText(b.code, v); if (!c.trim()) return '';
-    const cs = c.length > 12 ? Math.max(15, Math.round(26 * 12 / c.length)) : 26;
+    const cs = c.length > 12 ? Math.max(13, Math.round(24 * 12 / c.length)) : 26, ls = c.length > 12 ? '.06em' : '.12em';
     // Centered three ways (align attr, margin:auto, full width) so Apple Mail, Gmail, and Outlook all keep it in the middle.
     return row(`<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0 auto;border-collapse:separate"><tr><td align="center" style="border:1.5px dashed ${st.accent};border-radius:${st.r}px;padding:22px 20px;text-align:center">
       <div style="font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted}">${esc(mergeText(b.label, v))}</div>
-      <div style="margin:10px 0 0;font:600 ${px(st, cs)}px/1.1 ${st.B};letter-spacing:.12em;color:${st.accent};word-break:break-all">${esc(c)}</div>
+      <div style="margin:10px 0 0;font:600 ${px(st, cs)}px/1.1 ${st.B};letter-spacing:${ls};color:${st.accent};word-break:break-all">${esc(c)}</div>
       ${b.note ? `<div style="margin-top:10px;font:400 ${px(st, 14)}px/1.5 ${st.B};color:${st.muted}">${keep(inline(b.note, st, v))}</div>` : ''}</td></tr></table>`, '26px 40px 0');
   }, (b, v) => `${mergeText(b.label, v)}: ${mergeText(b.code, v)}`],
 
@@ -260,7 +274,7 @@ function render(design, ctx) {
   const reason = ctx.reason || `You're getting this because you're on the ${v.brand || 'brand'} rep team on The Collabist.`;
   const unsub = ctx.unsubscribeUrl || '#';
   const foot = `<tr><td class="px" style="padding:30px 40px 36px;text-align:center;font:400 12px/1.6 ${st.B};color:${st.muted}">
-    ${esc(reason)}<br><a href="${esc(unsub)}" style="color:${st.muted};text-decoration:underline">Unsubscribe from ${esc(v.brand || 'these')} emails</a>${addr ? `<br>${esc(v.brand || '')}${v.brand ? ' · ' : ''}${esc(addr)}` : ''}
+    ${keep(esc(reason))}<br><a href="${esc(unsub)}" style="color:${st.muted};text-decoration:underline">Unsubscribe from ${esc(v.brand || 'these')} emails</a>${addr ? `<br>${esc(v.brand || '')}${v.brand ? ' · ' : ''}${esc(addr)}` : ''}
     <div style="margin-top:14px;font:400 11px/1.4 ${st.B};color:${st.muted};opacity:.8">Sent with The Collabist</div></td></tr>`;
   const pre = ctx.preheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${esc(mergeText(ctx.preheader, v))}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>` : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">

@@ -39,7 +39,7 @@ footer a{color:var(--mute);margin-right:16px}
 .panel h1{font:400 clamp(34px,6vw,46px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 10px}.panel h1 em{font-style:italic}
 .eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
 .lead{color:var(--mute);margin:0 0 22px}
-.b{font:inherit;font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;text-decoration:none;display:inline-block}.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}.b:disabled{opacity:.5}
+.b{white-space:nowrap;font:inherit;font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;text-decoration:none;display:inline-block}.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}.b:disabled{opacity:.5}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
 input.f{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#f8f0eb;color:var(--text);margin:6px 0 16px}
 input.code{letter-spacing:.3em;font-size:22px;text-align:center;max-width:220px}
@@ -58,7 +58,21 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute)}
 const FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/collabist-email', KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 const q = new URLSearchParams(location.search), t = q.get('t') || '', x = q.get('x') || '';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-const keep = s => { const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + '&nbsp;' + s.slice(i + 1) : s; };
+// No stragglers: glue the last word to the one before it (and the one before that when the tail is short).
+// Long last words like emails stay free so they can take their own line. Only spaces outside tags are touched.
+const keep = html => {
+  html = String(html).replace(/The Collabist/g, 'The&nbsp;Collabist');
+  const sp = []; let inTag = false;
+  for (let i = 0; i < html.length; i++) { const ch = html[i]; if (ch === '<') inTag = true; else if (ch === '>') inTag = false; else if (ch === ' ' && !inTag) sp.push(i); }
+  if (!sp.length) return html;
+  const txt = (a, b) => html.slice(a, b).replace(/<[^>]*>|&nbsp;/g, ' ').trim();
+  const n = sp.length, last = txt(sp[n - 1] + 1, html.length);
+  if (last.length > 14) return html;
+  const glue = [sp[n - 1]];
+  if (n >= 3 && txt(sp[n - 2] + 1, sp[n - 1]).length + last.length < 12) glue.push(sp[n - 2]);
+  for (const i of glue) html = html.slice(0, i) + '&nbsp;' + html.slice(i + 1);
+  return html;
+};
 async function call(body) { try { const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) }); return await r.json(); } catch { return { error: "We couldn't reach The Collabist. Check your connection and try again." }; } }
 const box = document.getElementById('box');
 
@@ -76,7 +90,7 @@ function show(i) {
       <p class="lead">${keep(pass ? `No hard feelings${hi}. We'll let ${esc(i.brand)} know and stop the reminders.` : `Of course${hi}. We'll let ${esc(i.brand)} know, pause the reminders, and they'll reach out when the next season starts.`)}</p>
       <label>Anything you'd like them to know? (optional)<textarea id="note" maxlength="500" placeholder="${pass ? 'Too busy right now, but thank you!' : 'Expecting a new pup, back in the spring!'}"></textarea></label>
       <div class="row"><button class="b" id="go">${pass ? 'Not this season' : 'Ask me next season'}</button><button class="b ghost" id="other">${pass ? 'Check back next season' : 'Skip this season'}</button></div>
-      <p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink)">Get The Collabist</a> and sign in with ${esc(i.email)}. <a href="?t=${encodeURIComponent(t)}&a=email" style="color:var(--ink)">Use a different email</a></p>`;
+      <p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink);white-space:nowrap">Get The Collabist</a> and sign in with ${esc(i.email)}. <a href="?t=${encodeURIComponent(t)}&a=email" style="color:var(--ink);white-space:nowrap">Use a different email</a></p>`;
     const send = async answer => { document.querySelectorAll('button').forEach(b => b.disabled = true); if (t === 'test') return show({ ...i, response: answer }); const r = await call({ action: 'respond', t, answer, note: document.getElementById('note')?.value || '' }); if (r.error) return show(r); show({ ...i, response: r.response, joined: r.joined }); };
     document.getElementById('go').onclick = () => send(pass ? 'pass' : 'defer');
     document.getElementById('other').onclick = () => send(pass ? 'defer' : 'pass');
