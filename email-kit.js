@@ -168,7 +168,7 @@ const BLOCKS = {
     const items = (b.items || []).slice(0, 6);
     const head = b.title ? `<div style="margin:0 0 6px;font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted};text-align:${st.align}">${esc(mergeText(b.title, v))}</div>` : '';
     const li = (i, n) => `<tr><td width="44" valign="top" style="padding:14px 0 0"><div style="width:32px;height:32px;line-height:32px;border-radius:${Math.min(st.br, 16)}px;background-color:${st.tint};color:${st.accent};text-align:center;font:400 ${st.headingSerif ? 19 : 14}px/32px ${st.H};${st.headingSerif ? '' : 'font-weight:600;'}">${n + 1}</div></td>
-      <td valign="top" style="padding:14px 0 0;text-align:left"><div style="font:600 ${px(st, 15)}px/1.4 ${st.B};color:${st.text}">${keep(inline(i.title, st, v))}</div>${i.text ? `<div style="margin-top:3px;font:400 ${px(st, 15)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(i.text, st, v))}</div>` : ''}</td></tr>`;
+      <td valign="top" style="padding:14px 0 0;text-align:left;word-break:break-word;overflow-wrap:anywhere"><div style="font:600 ${px(st, 15)}px/1.4 ${st.B};color:${st.text}">${keep(inline(i.title, st, v))}</div>${i.text ? `<div style="margin-top:3px;font:400 ${px(st, 15)}px/1.55 ${st.B};color:${st.muted}">${keep(inline(i.text, st, v))}</div>` : ''}</td></tr>`;
     return row(`${head}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(li).join('')}</table>`, '24px 40px 0');
   }, (b, v) => [b.title && mergeText(b.title, v).toUpperCase(), ...(b.items || []).map((i, n) => `${n + 1}. ${plain(i.title, v)}${i.text ? ': ' + plain(i.text, v) : ''}`)].filter(Boolean).join('\n')],
 
@@ -201,10 +201,11 @@ const BLOCKS = {
 
   code: ['Discount code', { label: 'Your code', code: '{{code}}', note: 'Share it with your followers.' }, (b, st, v) => {
     const c = mergeText(b.code, v); if (!c.trim()) return '';
+    const cs = c.length > 12 ? Math.max(15, Math.round(26 * 12 / c.length)) : 26;
     // Centered three ways (align attr, margin:auto, full width) so Apple Mail, Gmail, and Outlook all keep it in the middle.
     return row(`<table role="presentation" align="center" width="100%" cellpadding="0" cellspacing="0" style="width:100%;margin:0 auto;border-collapse:separate"><tr><td align="center" style="border:1.5px dashed ${st.accent};border-radius:${st.r}px;padding:22px 20px;text-align:center">
       <div style="font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted}">${esc(mergeText(b.label, v))}</div>
-      <div style="margin:10px 0 0;font:600 ${px(st, 26)}px/1.1 ${st.B};letter-spacing:.12em;color:${st.accent}">${esc(c)}</div>
+      <div style="margin:10px 0 0;font:600 ${px(st, cs)}px/1.1 ${st.B};letter-spacing:.12em;color:${st.accent};word-break:break-all">${esc(c)}</div>
       ${b.note ? `<div style="margin-top:10px;font:400 ${px(st, 14)}px/1.5 ${st.B};color:${st.muted}">${keep(inline(b.note, st, v))}</div>` : ''}</td></tr></table>`, '26px 40px 0');
   }, (b, v) => `${mergeText(b.label, v)}: ${mergeText(b.code, v)}`],
 
@@ -387,7 +388,7 @@ const TEMPLATES = [
       { type: 'steps', title: 'How to sign in', items: [
         { title: 'Get The Collabist on your iPhone', text: 'It’s free for reps. Tap the button below.' },
         { title: 'Sign in with {{email}}', text: 'Use this exact email and we’ll match you to your spot. You’ll get a short code to type in.' },
-        { title: 'You’re on the team', text: 'Your challenges, gifts, and points show up right away.' }] },
+        { title: 'You’re on the team', text: 'Your challenges, gifts, and points show up right away. You can also customize your code and link in Rewards.' }] },
       { type: 'code', label: 'Your code is ready', code: '{{code}}', note: 'It works the moment you sign in.' },
       { type: 'button', label: 'Get The Collabist', url: '{{app_link}}' },
       { type: 'answers', text: 'Not up for it right now? No hard feelings. Just let us know.', pass: 'Not this season', defer: 'Ask me next season' },
