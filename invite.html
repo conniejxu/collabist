@@ -41,6 +41,8 @@ footer a{color:var(--mute);margin-right:16px}
 .lead{color:var(--mute);margin:0 0 22px}
 .b{font:inherit;font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;text-decoration:none;display:inline-block}.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}.b:disabled{opacity:.5}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
+input.f{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:14px;padding:12px 14px;background:#f8f0eb;color:var(--text);margin:6px 0 16px}
+input.code{letter-spacing:.3em;font-size:22px;text-align:center;max-width:220px}
 textarea{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#f8f0eb;color:var(--text);min-height:76px;margin:6px 0 16px}
 label{display:block;font-size:14px;font-weight:500;color:var(--mute)}
 .lnk{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px}
@@ -54,7 +56,7 @@ label{display:block;font-size:14px;font-weight:500;color:var(--mute)}
 <footer class="band"><div class="wrap"><a href="waitlist.html">Founding Brands</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a><span>© 2026 The Developist LLC</span></div></footer>
 <script>
 const FN = 'https://bkrhwgffmqufqlpgsssj.supabase.co/functions/v1/collabist-email', KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
-const q = new URLSearchParams(location.search), t = q.get('t') || '';
+const q = new URLSearchParams(location.search), t = q.get('t') || '', x = q.get('x') || '';
 const esc = v => String(v ?? '').replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
 const keep = s => { const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + '&nbsp;' + s.slice(i + 1) : s; };
 async function call(body) { try { const r = await fetch(FN, { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: KEY }, body: JSON.stringify(body) }); return await r.json(); } catch { return { error: "We couldn't reach The Collabist. Check your connection and try again." }; } }
@@ -64,6 +66,7 @@ const want = q.get('a');
 function show(i) {
   if (i.error) { box.innerHTML = `<span class="eyebrow">Your invite</span><h1>That link <em>didn't work</em></h1><p class="lead">${keep(esc(i.error))} You can always reply to the email instead.</p>`; return; }
   const hi = i.first_name ? `, ${esc(i.first_name)}` : '';
+  if (want === 'email' && !i.joined) return showEmail(i);
   if (i.joined) { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>You're already <em>on the team</em></h1><p class="lead">${keep('Open The Collabist to see your challenges and gifts.')}</p><a class="b" href="${esc(i.app_link)}">Open The Collabist</a>`; return; }
   if (i.response === 'pass') { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>Thanks for <em>letting us know</em></h1><p class="lead">${keep(`We've told ${esc(i.brand)} you're sitting this season out, so no more reminders. If you change your mind, your spot can still be yours.`)}</p><div class="row"><a class="b ghost" href="${esc(i.app_link)}">Join the team now</a><button class="lnk" id="undo">Undo my answer</button></div>`; }
   else if (i.response === 'defer') { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>We'll check back <em>next season</em></h1><p class="lead">${keep(`${esc(i.brand)} knows to ask again when the next season starts. No more reminders until then.`)}</p><div class="row"><a class="b ghost" href="${esc(i.app_link)}">Join the team now</a><button class="lnk" id="undo">Undo my answer</button></div>`; }
@@ -73,14 +76,54 @@ function show(i) {
       <p class="lead">${keep(pass ? `No hard feelings${hi}. We'll let ${esc(i.brand)} know and stop the reminders.` : `Of course${hi}. We'll let ${esc(i.brand)} know, pause the reminders, and they'll reach out when the next season starts.`)}</p>
       <label>Anything you'd like them to know? (optional)<textarea id="note" maxlength="500" placeholder="${pass ? 'Too busy right now, but thank you!' : 'Expecting a new pup, back in the spring!'}"></textarea></label>
       <div class="row"><button class="b" id="go">${pass ? 'Not this season' : 'Ask me next season'}</button><button class="b ghost" id="other">${pass ? 'Check back next season' : 'Skip this season'}</button></div>
-      <p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink)">Get The Collabist</a> and sign in with ${esc(i.email)}.</p>`;
+      <p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink)">Get The Collabist</a> and sign in with ${esc(i.email)}. <a href="?t=${encodeURIComponent(t)}&a=email" style="color:var(--ink)">Use a different email</a></p>`;
     const send = async answer => { document.querySelectorAll('button').forEach(b => b.disabled = true); if (t === 'test') return show({ ...i, response: answer }); const r = await call({ action: 'respond', t, answer, note: document.getElementById('note')?.value || '' }); if (r.error) return show(r); show({ ...i, response: r.response, joined: r.joined }); };
     document.getElementById('go').onclick = () => send(pass ? 'pass' : 'defer');
     document.getElementById('other').onclick = () => send(pass ? 'defer' : 'pass');
   }
   document.getElementById('undo')?.addEventListener('click', async e => { e.target.disabled = true; const r = t === 'test' ? {} : await call({ action: 'respond', t, answer: 'undo' }); if (r.error) return show(r); show({ ...i, response: null }); });
 }
-(async () => { show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Maya', email: 'maya@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248' } : { error: 'This link is missing a piece.' }); })();
+// Use a different email: the code goes to the NEW address; the old one gets an undo link.
+function showEmail(i, stage, note) {
+  const hi = i.first_name ? `, ${esc(i.first_name)}` : '';
+  const err = note ? `<p class="lead" style="color:var(--ink);margin:-8px 0 16px">${keep(esc(note))}</p>` : '';
+  if (stage === 'done') {
+    box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>All set${hi}. <em>Welcome</em></h1><p class="lead">${keep(i.joined_now ? `Your spot is ready. Open The Collabist and sign in with ${esc(i.email)}.` : `Your spot now uses ${esc(i.email)}. Get The Collabist and sign in with that email.`)}</p><a class="b" href="${esc(i.app_link)}">Get The Collabist</a>`;
+    return;
+  }
+  if (stage === 'code' || (!stage && i.pending)) {
+    box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>Check your <em>email</em></h1><p class="lead">${keep(`We sent a 6-digit code to ${esc(i.pending)}. It works for 15 minutes.`)}</p>${err}
+      <label>Code<input class="f code" id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="6" placeholder="000000"></label>
+      <div class="row"><button class="b" id="go">Confirm</button><button class="lnk" id="back">Use another email</button></div>`;
+    const go = async () => { document.querySelectorAll('button').forEach(b => b.disabled = true);
+      const r = t === 'test' ? { ok: true, email: i.pending, app_link: i.app_link } : await call({ action: 'email_confirm', t, code: document.getElementById('code').value });
+      if (r.error) return showEmail(i, 'code', r.error);
+      if (r.joined && !r.email) return show({ ...i, joined: true });
+      showEmail({ ...i, email: r.email, joined_now: r.joined, app_link: r.app_link || i.app_link }, 'done'); };
+    document.getElementById('go').onclick = go;
+    document.getElementById('code').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+    document.getElementById('back').onclick = () => showEmail({ ...i, pending: null }, 'start');
+    document.getElementById('code').focus();
+    return;
+  }
+  box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>Use a different <em>email</em></h1><p class="lead">${keep(`Your invite is on ${esc(i.email)}. Enter the email you'd rather use, and we'll send it a code to confirm.`)}</p>${err}
+    <label>New email<input class="f" id="em" type="email" autocomplete="email" maxlength="200" placeholder="you@example.com"></label>
+    <div class="row"><button class="b" id="go">Send code</button><a class="lnk" href="${esc(i.app_link)}">Keep ${esc(i.email)}</a></div>`;
+  const go = async () => { const email = document.getElementById('em').value.trim(); document.querySelectorAll('button').forEach(b => b.disabled = true);
+    const r = t === 'test' ? { ok: true, sent_to: email } : await call({ action: 'email_start', t, email });
+    if (r.error) return showEmail(i, 'start', r.error);
+    showEmail({ ...i, pending: r.sent_to }, 'code'); };
+  document.getElementById('go').onclick = go;
+  document.getElementById('em').addEventListener('keydown', e => { if (e.key === 'Enter') go(); });
+}
+// Undo link from the note sent to the old address.
+function showUndo() {
+  box.innerHTML = `<span class="eyebrow">Your invite</span><h1>Undo the <em>email change</em>?</h1><p class="lead">${keep("Your invite will go back to this email address, and the old invite link stops working.")}</p><div class="row"><button class="b" id="go">Undo the change</button></div>`;
+  document.getElementById('go').onclick = async () => { document.getElementById('go').disabled = true; const r = await call({ action: 'email_undo', x });
+    if (r.error) return show(r);
+    box.innerHTML = `<span class="eyebrow">${esc(r.brand)}</span><h1>Back to <em>${esc(r.email)}</em></h1><p class="lead">${keep(`Your invite uses ${esc(r.email)} again, and ${esc(r.brand)} knows.`)}</p>`; };
+}
+(async () => { if (x) return showUndo(); show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Maya', email: 'maya@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248' } : { error: 'This link is missing a piece.' }); })();
 </script>
 </body>
 </html>
