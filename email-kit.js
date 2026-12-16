@@ -271,7 +271,7 @@ function render(design, ctx) {
   const fonts = [...new Set([st.headingFont, st.bodyFont, blocks.some(b => b && b.type === 'signoff' && b.script !== false) ? 'pinyon' : null].filter(Boolean))].map(k => FONTS[k].css);
   const fontLink = fonts.length ? `<link href="https://fonts.googleapis.com/css2?${fonts.map(f => 'family=' + f).join('&')}&display=swap" rel="stylesheet">` : '';
   const addr = String(ctx.address || '').trim();
-  const reason = ctx.reason || `You're getting this because you're on the ${v.brand || 'brand'} rep team on The Collabist.`;
+  const reason = ctx.reason || `You're getting this because you're part of the ${v.brand || 'brand'} rep team on The Collabist.`;
   const unsub = ctx.unsubscribeUrl || '#';
   const foot = `<tr><td class="px" style="padding:30px 40px 36px;text-align:center;font:400 12px/1.6 ${st.B};color:${st.muted}">
     ${keep(esc(reason))}<br><a href="${esc(unsub)}" style="color:${st.muted};text-decoration:underline">Unsubscribe from ${esc(v.brand || 'these')} emails</a>${addr ? `<br>${esc(v.brand || '')}${v.brand ? ' · ' : ''}${esc(addr)}` : ''}
@@ -397,7 +397,7 @@ const TEMPLATES = [
     subject: '{{first_name}}, your spot on the {{brand}} team is waiting', preheader: 'Three quick steps to sign in, and your code is ready.',
     style: Object.assign(P('wine'), { headingFont: 'instrument', bodyFont: 'inter', radius: 'round', layout: 'card', align: 'center' }),
     blocks: [
-      { type: 'masthead', name: '{{brand}}', tagline: 'Rep team', look: 'plain' },
+      { type: 'masthead', name: '{{brand}}', tagline: '', look: 'plain' },
       { type: 'heading', eyebrow: 'A friendly nudge', text: 'Your spot is *saved*, {{first_name|friend}}', size: 'l' },
       { type: 'text', text: 'We’d love to have you on the team this season. Signing in takes about a minute, and everything is ready for you.' },
       { type: 'steps', title: 'How to sign in', items: [
