@@ -1439,7 +1439,7 @@ document.addEventListener('click', e => {
     if (nt === cur) { S.tierEdit = null; const y = scrollY; render(); scrollTo(0, y); return; }
     const names = tierNames(pid), up = names.indexOf(nt) > names.indexOf(cur), lifetime = S.programs.find(p => p.id === pid)?.settings?.tier_mode === 'lifetime';
     const shared = lifetime ? S.programs.filter(p => p.account_id === S.programs.find(x => x.id === pid)?.account_id && p.settings?.tier_mode === 'lifetime' && S.members.some(m => m.rep_id === id && m.program_id === p.id)) : [];
-    if (!confirm(`Make ${repName(id)} ${nt}${cur ? ' (now ' + cur + ')' : ''}?\n\n${shared.length > 1 ? `This applies on ${shared.map(p => p.name).join(' and ')}, since they share tiers. ` : ''}${up ? `They get a notification that they're now ${nt}, and they still move up on their own if they earn a higher tier.` : `They won't be moved back up automatically until the season closes, when the usual keep rules apply.`}`)) return;
+    if (!confirm(`Make ${repName(id)} ${nt}${cur ? ' (now ' + cur + ')' : ''}?\n\n${shared.length > 1 ? `This changes their ${progName(pid)} tier only. ` : ''}${up ? `They get a notification that they're now ${nt}, and they still move up on their own if they earn a higher tier.` : `They won't be moved back up automatically until the season closes, when the usual keep rules apply.`}`)) return;
     const y = scrollY; return act(async () => { const r = await sb.rpc('collabist_set_tier', { p: pid, rep: id, new_tier: nt }); if (!r.error) S.tierEdit = null; return r; }, `${repName(id)} is now ${nt}`).then(() => scrollTo(0, y)); }
   if (a === 'invDismiss') { const i = S.invites.find(x => x.id === id); if (!i) return;
     const m = invOnTeam(i);
