@@ -296,6 +296,8 @@ async function load() {
     S.priv = Object.fromEntries((priv.data || []).map(r => [r.rep_id, r]));
     S.dogs = dogs.data || [];
   }
+  // Who accepted each brand's program (quiet if the server function isn't there).
+  S.terms = {}; await Promise.all(S.programs.map(async p => { const r = await sb.rpc('collabist_terms_status', { p: p.id }).then(x => x, () => null); if (r && !r.error) S.terms[p.id] = Object.fromEntries((r.data || []).map(x => [x.rep_id, x])); }));
   await Promise.all(CB.loaders.map(f => f().catch(() => {})));
   return true;
 }
@@ -444,7 +446,7 @@ function vReps() {
   const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id));
   return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codeAsks ? '' : codesPanel()}${importPanel()}`;
+    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}</td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codeAsks ? '' : codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -806,7 +808,7 @@ function vSettings() {
     ${st.shop_domain
       ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
       : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
-    <button class="b">Save</button></form></section>`; }).join('')}</div>${connectorSettings()}`;
+    <button class="b">Save</button></form>${programSettings(p)}</section>`; }).join('')}</div>${connectorSettings()}`;
 }
 const PP_NOTE = { yes: ['What creators should know (optional)', 'Budgets start at $150 per Reel. We look for dog lovers with an engaged local audience.'],
   no: ['Why not, in a sentence or two (optional)', 'As a small, independent brand, we put our budget into our whole community instead of one-off posts.'] };
@@ -828,6 +830,55 @@ function cardSettings(p) { const c = (p.settings || {}).profile_card || {}, on =
     ${row('team', 'Team behind the brand', `<select name="cp_team" aria-label="Team size">${opt('', c.team || '', 'Choose one')}${opt('1', c.team, 'Just me')}${opt('2-5', c.team, '2 to 5 people')}${opt('6-20', c.team, '6 to 20 people')}${opt('20+', c.team, '20+ people')}</select>`)}
     ${row('reps', 'Reps on the team', `<p class="meta" style="margin:0">${kept('Shown as a range (under 15, 15 to 50, or 50+), counted for you.')}</p>`)}`;
 }
+/* ---------- rep program: what reps read under "How the program works" and accept ---------- */
+function programGuide(p) {
+  const st = p.settings || {}, o = st.optin || {}, pts = st.points || {}, n = v => Number(v).toLocaleString('en-US', { maximumFractionDigits: 2 });
+  const handle = String(p.instagram_handle || '').replace(/@/g, '').trim(), out = [];
+  if ((o.items || []).length) out.push({ title: o.title || `What ${p.name} reps do`, intro: o.intro || '', lines: o.items });
+  out.push({ title: 'How your posts count', lines: [handle ? `Tag @${handle} in your caption so your reels and carousels count.` : '', 'Add your Stories in the Post tab.', 'Your code and link are on the Rewards tab.'].filter(Boolean) });
+  const pl = [['reel', 'A reel'], ['carousel', 'A carousel'], ['story', 'A Story'], ['share', 'A share'], ['comment_on_brand', "A comment on the brand's posts"]].filter(([k]) => pts[k] != null).map(([k, l]) => `${l}: ${n(pts[k])} points`);
+  if (st.low_effort_cap != null && ['story', 'share', 'comment_on_brand'].some(k => pts[k] != null)) pl.push(`Stories, shares, and comments count up to ${n(st.low_effort_cap)} points a month.`);
+  if (+pts.sales_per_dollar > 0) pl.push(`Each dollar sold with your code adds ${n(pts.sales_per_dollar)} ${+pts.sales_per_dollar === 1 ? 'point' : 'points'} toward your tier.`);
+  if (pl.length) out.push({ title: 'Points', lines: pl });
+  const rl = [];
+  if (st.points_per_dollar) rl.push(`Every ${n(st.points_per_dollar)} points earns $1 in store credit.`);
+  if (st.unlock_requires_post === true) rl.push('Credit unlocks in any month you post a reel or carousel.');
+  if (st.code_rules?.percent) rl.push(`Shoppers get ${n(st.code_rules.percent)}% off with your code.`);
+  if (rl.length) out.push({ title: 'Rewards', lines: rl });
+  const tl = (st.tiers_v2 || []).map(t => t.name + (+t.min === 0 ? ', where everyone starts' : `, from ${n(t.min)} points a season`) + (t.perks ? `: ${t.perks}` : '') + (+t.multiplier > 1 ? `. Your credit is ${n(t.multiplier)} times.` : '.'));
+  if (tl.length) out.push({ title: 'Tiers', lines: tl });
+  if ((o.gives || []).length) out.push({ title: 'What you get back', lines: o.gives });
+  const ql = [];
+  if (o.trial_days) ql.push(`Your first ${n(o.trial_days)} days are a trial.`);
+  if (st.pause_after_days) ql.push(`After ${n(st.pause_after_days)} days without a post, your perks pause. Your next post turns them back on.`);
+  if (st.rotate_after_days) ql.push(`After ${n(st.rotate_after_days)} days without a post, your spot moves to alumni. You're welcome to reapply, and your badges stay.`);
+  if (ql.length) out.push({ title: 'Trial and quiet months', lines: ql });
+  return out;
+}
+function programSettings(p) {
+  const st = p.settings || {}, o = st.optin || {}, sibs = S.programs.filter(x => x.account_id === p.account_id && x.id !== p.id);
+  const acc = S.terms?.[p.id], onTeam = [...new Set(S.members.filter(m => m.program_id === p.id && ['active', 'paused', 'away'].includes(m.status)).map(m => m.rep_id))];
+  const count = acc ? `<p class="meta">${kept(`${onTeam.filter(id => acc[id]).length} of ${onTeam.length} reps have accepted. Each rep's status is on the Team tab.`)}</p>` : '';
+  return `<form data-form="program" data-id="${p.id}"><h3 class="mt">Rep program</h3>
+    <p class="meta">${kept('What reps read under How the program works before they tap I accept. Points, rewards, tiers, and quiet months are added for you from the settings above.')}</p>${count}
+    <label>About your brand<textarea name="pg_about" maxlength="600" rows="4" placeholder="What you make, who it's for, and what your rep team is like.">${h(st.about || '')}</textarea></label>
+    <label>Heading<input name="pg_title" maxlength="80" value="${h(o.title || '')}" placeholder="What ${h(p.name)} reps do"></label>
+    <label>Intro<textarea name="pg_intro" maxlength="400" rows="3" placeholder="One or two sentences before the list.">${h(o.intro || '')}</textarea></label>
+    <label>What we ask, one per line<textarea name="pg_items" rows="7" placeholder="Post at least one reel or carousel each month.">${h((o.items || []).join('\n'))}</textarea></label>
+    <label>What reps get back, one per line<textarea name="pg_gives" rows="4" placeholder="Your own code and shop link to share.">${h((o.gives || []).join('\n'))}</textarea></label>
+    <label>Trial length in days<input name="pg_trial" type="number" min="0" max="365" value="${h(o.trial_days || '')}" placeholder="No trial"></label>
+    ${sibs.length ? `<label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="pg_open" type="checkbox" style="width:auto" ${p.open_to_sister_reps ? 'checked' : ''}> ${kept(`Open to reps of your other brands (${sibs.map(x => x.name).join(', ')})`)}</label>
+    <p class="meta" style="margin:-4px 0 12px">${kept(`Their reps see Add ${p.name} too on Home in the app, read this page, and accept to join.`)}</p>` : ''}
+    <details style="margin:0 0 14px"><summary style="cursor:pointer;color:var(--text)">See what reps see</summary>
+    ${(o.items || []).length ? '' : `<p class="meta" style="margin:10px 0 0">${kept("Your list of what you ask isn't saved yet, so reps won't see one.")}</p>`}
+    ${programGuide(p).map(x => `<h4 style="margin:14px 0 4px">${h(x.title)}</h4>${x.intro ? `<p class="meta" style="margin:0 0 6px">${h(x.intro)}</p>` : ''}<ul class="meta" style="margin:0;padding-left:18px">${x.lines.map(l => `<li>${h(l)}</li>`).join('')}</ul>`).join('')}
+    <p class="meta" style="margin:12px 0 0">${kept('Reps then tick: I have read and understand the requirements and how the program works.')}</p></details>
+    <button class="b">Save rep program</button>
+    <p class="meta" style="margin:8px 0 0">${kept('Changing what you ask, the intro, what reps get back, or the trial asks every rep to read and accept again.')}</p></form>`;
+}
+const termsLine = (pid, id) => { const t = S.terms?.[pid]; if (!t) return ''; const a = t[id]; if (!a) return `<div class="meta">Hasn't accepted yet</div>`;
+  const prog = S.programs.find(x => x.id === pid), want = String(prog?.settings?.optin?.version ?? 'auto'), v = String(a.terms_version || ''), got = v.includes('.') ? v.slice(0, v.lastIndexOf('.')) : v;
+  return `<div class="meta">${got === want ? 'Accepted the program' : 'Accepted an earlier version'}${a.committed_at ? ' · ' + h(fmt(a.committed_at)) : ''}</div>`; };
 function rewardsSettings(p) {
   const st = p.settings || {}, tiers = st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}];
   const t1 = tiers[1] || {}, t2 = tiers[2] || {};
@@ -1539,6 +1590,17 @@ document.addEventListener('submit', e => {
   if (e.target.id === 'goForm') { e.preventDefault(); const f = e.target, pa = S.partners.find(p => p.id === f.pa.value);
     if (!pa || !f.ti.value.trim()) return toast('Add what they\'re gifting');
     return act(() => sb.from('gift_offers').insert({ program_id: pa.program_id, partner_id: pa.id, title: f.ti.value.trim(), details: f.de.value.trim() || null, spots: Math.max(1, +f.sp.value || 3), closes_on: f.cl.value || null }), 'Gift posted. Reps can raise a hand now.'); }
+  if (e.target.dataset.form === 'program') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id);
+    const lines = v => v.split('\n').map(x => x.trim()).filter(Boolean).slice(0, 12), same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
+    return act(async () => { const cur = await sb.from('programs').select('settings').eq('id', p.id).single(); if (cur.error) return cur;
+      const st = cur.data.settings || {}, old = st.optin || null, trial = Math.max(0, Math.floor(+f.pg_trial.value || 0)) || null;
+      const want = { title: f.pg_title.value.trim() || null, intro: f.pg_intro.value.trim() || null, items: lines(f.pg_items.value), gives: lines(f.pg_gives.value), trial_days: trial };
+      const empty = !want.title && !want.intro && !want.items.length && !want.gives.length && !trial;
+      const was = old ? { title: old.title || null, intro: old.intro || null, items: old.items || [], gives: old.gives || [], trial_days: old.trial_days || null } : null;
+      const optin = empty ? null : { ...(old || {}), ...want, version: was && same(was, want) && old.version ? old.version : new Date().toISOString().slice(0, 16) };
+      const patch = { settings: { ...st, about: f.pg_about.value.trim().slice(0, 600) || null, optin } };
+      if (f.pg_open) patch.open_to_sister_reps = f.pg_open.checked;
+      return sb.from('programs').update(patch).eq('id', p.id); }, 'Rep program saved'); }
   if (e.target.dataset.form === 'settings') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id), st = p.settings || {};
     const web = f.web.value.trim().replace(/\/$/, ''); if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
     const tv = (st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}]).map(x => ({ ...x }));
