@@ -46,6 +46,9 @@ input.code{letter-spacing:.3em;font-size:22px;text-align:center;max-width:220px}
 textarea{font:inherit;font-size:16px;width:100%;border:1px solid var(--line);border-radius:14px;padding:10px 12px;background:#f8f0eb;color:var(--text);min-height:76px;margin:6px 0 16px}
 label{display:block;font-size:14px;font-weight:500;color:var(--mute)}
 .lnk{all:unset;cursor:pointer;color:var(--mute);text-decoration:underline;text-underline-offset:3px;font-size:14px}
+.req{margin:6px 0 18px;padding:18px 22px 18px 40px;background:#f8f0eb;border-radius:16px}.req li{margin:0 0 8px}.req li:last-child{margin:0}
+.pick{display:flex;gap:12px;align-items:flex-start;color:var(--text);font-size:16px;font-weight:400;margin:0 0 12px;cursor:pointer}
+.pick input{margin:4px 0 0;width:20px;height:20px;accent-color:var(--ink);flex:none}
 </style>
 </head>
 <body>
@@ -81,6 +84,7 @@ function show(i) {
   if (i.error) { box.innerHTML = `<span class="eyebrow">Your invite</span><h1>That link <em>didn't work</em></h1><p class="lead">${keep(esc(i.error))} You can always reply to the email instead.</p>`; return; }
   const hi = i.first_name ? `, ${esc(i.first_name)}` : '';
   if (want === 'email' && !i.joined) return showEmail(i);
+  if (want === 'add') return showAdd(i);
   if (i.joined) { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>You're already <em>on the team</em></h1><p class="lead">${keep('Open The Collabist to see your challenges and gifts.')}</p><a class="b" href="${esc(i.app_link)}">Open The Collabist</a>`; return; }
   if (i.response === 'pass') { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>Thanks for <em>letting us know</em></h1><p class="lead">${keep(`We've told ${esc(i.brand)} you're sitting this season out, so no more reminders. If you change your mind, your spot can still be yours.`)}</p><div class="row"><a class="b ghost" href="${esc(i.app_link)}">Join the team now</a><button class="lnk" id="undo">Undo my answer</button></div>`; }
   else if (i.response === 'defer') { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>We'll check back <em>next season</em></h1><p class="lead">${keep(`${esc(i.brand)} knows to ask again when the next season starts. No more reminders until then.`)}</p><div class="row"><a class="b ghost" href="${esc(i.app_link)}">Join the team now</a><button class="lnk" id="undo">Undo my answer</button></div>`; }
@@ -90,12 +94,45 @@ function show(i) {
       <p class="lead">${keep(pass ? `No hard feelings${hi}. We'll let ${esc(i.brand)} know and stop the reminders.` : `Of course${hi}. We'll let ${esc(i.brand)} know, pause the reminders, and they'll reach out when the next season starts.`)}</p>
       <label>Anything you'd like them to know? (optional)<textarea id="note" maxlength="500" placeholder="${pass ? 'Too busy right now, but thank you!' : 'Expecting a new pup, back in the spring!'}"></textarea></label>
       <div class="row"><button class="b" id="go">${pass ? 'Not this season' : 'Ask me next season'}</button><button class="b ghost" id="other">${pass ? 'Check back next season' : 'Skip this season'}</button></div>
-      <p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink);white-space:nowrap">Get The Collabist</a> and sign in with ${esc(i.email)}. <a href="?t=${encodeURIComponent(t)}&a=email" style="color:var(--ink);white-space:nowrap">Use a different email</a></p>`;
+      ${addLine(i)}<p class="lead" style="margin:22px 0 0">Changed your mind? <a href="${esc(i.app_link)}" style="color:var(--ink);white-space:nowrap">Get The Collabist</a> and sign in with ${esc(i.email)}. <a href="?t=${encodeURIComponent(t)}&a=email" style="color:var(--ink);white-space:nowrap">Use a different email</a></p>`;
     const send = async answer => { document.querySelectorAll('button').forEach(b => b.disabled = true); if (t === 'test') return show({ ...i, response: answer }); const r = await call({ action: 'respond', t, answer, note: document.getElementById('note')?.value || '' }); if (r.error) return show(r); show({ ...i, response: r.response, joined: r.joined }); };
     document.getElementById('go').onclick = () => send(pass ? 'pass' : 'defer');
     document.getElementById('other').onclick = () => send(pass ? 'defer' : 'pass');
   }
   document.getElementById('undo')?.addEventListener('click', async e => { e.target.disabled = true; const r = t === 'test' ? {} : await call({ action: 'respond', t, answer: 'undo' }); if (r.error) return show(r); show({ ...i, response: null }); });
+}
+// Add a sister team (like Elise Galleria): read its requirements, commit, then join on a trial at sign-in.
+const addLine = i => { const s = (i.sisters || []).find(x => !x.chosen); return s ? `<p class="lead" style="margin:22px 0 0">${keep(`Want to rep ${esc(s.brand)} too? <a href="?t=${encodeURIComponent(t)}&a=add" style="color:var(--ink)">Add it here</a>.`)}</p>` : ''; };
+function showAdd(i, done, note) {
+  const s = (i.sisters || [])[0];
+  if (!s) { box.innerHTML = `<span class="eyebrow">${esc(i.brand)}</span><h1>Nothing to <em>add</em></h1><p class="lead">${keep(`There's no other team to join right now. Your ${esc(i.brand)} spot is ready when you are.`)}</p><a class="b" href="${esc(i.app_link)}">Get The Collabist</a>`; return; }
+  const o = s.optin || {}, days = o.trial_days || 30;
+  if (done || s.chosen) {
+    const only = done ? done.only : i.main_opt_out, teams = only ? esc(s.brand) : `${esc(i.brand)} and ${esc(s.brand)}`;
+    box.innerHTML = `<span class="eyebrow">${esc(s.brand)}</span><h1>You're <em>in</em></h1><p class="lead">${keep((done && done.joined) || i.joined
+      ? `You're on the ${esc(s.brand)} team now. Your first ${days} days are a trial, so post once in that time to keep your spot.`
+      : `When you sign in with ${esc(i.email)}, you'll join ${teams}. Your first ${days} days on ${esc(s.brand)} are a trial, so post once in that time to keep your spot.`)}</p><a class="b" href="${esc(i.app_link)}">${i.joined ? 'Open The Collabist' : 'Get The Collabist'}</a>`;
+    return;
+  }
+  const err = note ? `<p class="lead" style="color:var(--ink);margin:-6px 0 16px">${keep(esc(note))}</p>` : '';
+  const li = a => (a || []).map(x => `<li>${keep(esc(x))}</li>`).join('');
+  box.innerHTML = `<span class="eyebrow">${esc(i.brand)} invite</span><h1>Rep <em>${esc(s.brand)}</em> too?</h1>
+    <p class="lead">${keep(`Your ${esc(i.brand)} invite stays as it is. ${esc(s.brand)} has its own team.`)}</p>
+    ${o.intro ? `<p class="lead">${keep(esc(o.intro))}</p>` : ''}
+    <h3>${esc(o.title || `What ${s.brand} reps do`)}</h3><ul class="req">${li(o.items)}</ul>
+    ${(o.gives || []).length ? `<h3>What you get back</h3><ul class="req">${li(o.gives)}</ul>` : ''}
+    ${i.joined ? '' : `<h3>Which teams?</h3>
+    <label class="pick"><input type="radio" name="teams" value="both" checked><span>${keep(`${esc(i.brand)} and ${esc(s.brand)}`)}</span></label>
+    <label class="pick"><input type="radio" name="teams" value="only"><span>${esc(s.brand)} only</span></label>`}
+    <label class="pick" style="margin-top:18px"><input type="checkbox" id="commit"><span>${keep(`I commit to these ${esc(s.brand)} requirements.`)}</span></label>${err}
+    <div class="row" style="margin-top:8px"><button class="b" id="go" disabled>Join ${esc(s.brand)}</button><a class="lnk" href="?t=${encodeURIComponent(t)}">Not now</a></div>`;
+  const go = document.getElementById('go'), c = document.getElementById('commit');
+  c.onchange = () => { go.disabled = !c.checked; };
+  go.onclick = async () => { go.disabled = true;
+    const only = document.querySelector('input[name="teams"]:checked')?.value === 'only';
+    const r = t === 'test' ? { ok: true, joined: false, only } : await call({ action: 'optin', t, program_id: s.program_id, version: o.version, commit: c.checked, only });
+    if (r.error) return showAdd(i, null, r.error);
+    showAdd({ ...i, sisters: r.sisters || i.sisters }, { joined: r.joined, only }); };
 }
 // Use a different email: the code goes to the NEW address; the old one gets an undo link.
 function showEmail(i, stage, note) {
@@ -137,7 +174,8 @@ function showUndo() {
     if (r.error) return show(r);
     box.innerHTML = `<span class="eyebrow">${esc(r.brand)}</span><h1>Back to <em>${esc(r.email)}</em></h1><p class="lead">${keep(`Your invite uses ${esc(r.email)} again, and ${esc(r.brand)} knows.`)}</p>`; };
 }
-(async () => { if (x) return showUndo(); show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Maya', email: 'maya@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248' } : { error: 'This link is missing a piece.' }); })();
+(async () => { if (x) return showUndo(); show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Maya', email: 'maya@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248',
+    sisters: [{ program_id: 'test', brand: 'Your other brand', chosen: false, optin: { version: 'test', trial_days: 30, intro: 'Repping this brand means actively sharing it each month. Your perks, points, and partner-brand matches come from that work, so here’s what we ask:', title: 'What reps do', items: ['Post at least one reel or carousel each month.', 'Your first 30 days are a trial. Post once in that time to keep your spot.'], gives: [] } }] } : { error: 'This link is missing a piece.' }); })();
 </script>
 </body>
 </html>

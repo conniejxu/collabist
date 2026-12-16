@@ -61,7 +61,9 @@ textarea{min-height:80px}label{display:block;font-size:13px;font-weight:500;colo
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 </style>
-<style>.opt{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}.opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}.q{margin:18px 0 6px;font-weight:500;color:var(--text)}.narrow{max-width:620px;margin:0 auto}</style>
+<style>.opt{all:unset;cursor:pointer;padding:8px 14px;border-radius:999px;border:1px solid var(--line);background:var(--card);color:var(--ink);font-size:14px}.opt[aria-pressed=true]{background:var(--ink);border-color:var(--ink);color:#fffdfb;font-weight:600}.q{margin:18px 0 6px;font-weight:500;color:var(--text)}.narrow{max-width:620px;margin:0 auto}
+.teams{margin:4px 0 18px}.pick{display:flex;gap:12px;align-items:flex-start;margin:0 0 12px;cursor:pointer;font-size:16px;color:var(--text)}.pick input{margin:4px 0 0;width:20px;height:20px;accent-color:var(--ink);flex:none}
+.req{margin:2px 0 14px 32px;padding:16px 20px 16px 36px;background:var(--card2);border:1px solid var(--line);border-radius:16px}.req li{margin:0 0 8px}.req li:last-child{margin:0}.req h4{margin:0 0 8px;color:var(--ink);font-size:15px}</style>
 </head>
 <body>
 <header class="band"><div class="wrap"><div class="top"><div class="brand"><div class="mark" aria-hidden="true"><svg viewBox="12 12 76 76" width="30" height="30" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg></div>
@@ -82,6 +84,9 @@ const formIds = [...new Set((qs.get('form') || '').split(',').map(x => x.trim())
 const ref = /^[0-9a-f-]{36}$/i.test(qs.get('ref') || '') ? qs.get('ref') : (() => { try { return localStorage.getItem('collabist-ref') || null; } catch { return null; } })();
 try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); } catch {}
 let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {}, cards = [], dirNames = [];
+// Teams: the link's forms plus sister brands' open forms. A sister team with requirements needs "I commit" first.
+let linkForms = [], sisters = [], linkOptins = [], picked = new Set(), committed = new Set();
+const brandOfId = id => (dirNames.find(b => b.id === id) || {}).name || (sisters.find(x => x.program_id === id) || {}).brand || 'the brand';
 const names = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ', and ' + l[l.length - 1];
 
 function signIn(msg) {
@@ -121,18 +126,46 @@ async function start(session) {
   const done = new Set((mine.data || []).map(a => a.form_id));
   forms = open.filter(x => !done.has(x.id));
   if (!forms.length) { brand = names(open.map(brandOf)); return msg('You already <em>applied</em>', `${brand} has your application. They'll be in touch once they've reviewed it.`); }
-  form = forms[0];
-  brand = names(forms.map(brandOf));
-  // Same question on both forms? Ask it once.
+  linkForms = forms;
+  { const r = await sb.rpc('collabist_sister_forms', { ids: formIds }); // quiet if the server function isn't there yet
+    const sf = (r && !r.error && r.data) || [];
+    linkOptins = sf.filter(x => x.in_link);   // requirements for the link's own brands (for example an Elise Galleria form)
+    const sis = sf.filter(x => !x.in_link);
+    if (sis.length) { const got = await sb.from('application_forms').select('*').in('id', sis.map(x => x.form_id));
+      sisters = sis.map(x => ({ ...x, form: (got.data || []).find(y => y.id === x.form_id) })).filter(x => x.form && !done.has(x.form_id)); } }
+  picked = new Set(linkForms.map(x => x.id));
+  setForms();
+}
+// Which forms go out, and the questions they share (asked once, matched by text).
+function setForms() {
+  forms = [...linkForms, ...sisters.map(x => x.form)].filter(x => picked.has(x.id));
+  form = forms[0] || linkForms[0];
+  brand = names((forms.length ? forms : linkForms).map(x => brandOfId(x.program_id)));
   const seen = new Map();
-  for (const x of forms.length > 1 ? forms : []) for (const q of x.questions || []) {
+  for (const x of forms) for (const q of x.questions || []) {
     const key = String(q.text || '').trim().toLowerCase();
-    if (!seen.has(key)) seen.set(key, { ...q, id: 'm' + seen.size });
+    if (!seen.has(key)) seen.set(key, { ...q, id: 't:' + key });
   }
-  questions = forms.length > 1 ? [...seen.values()] : (form.questions || []);
-  $('#sub').textContent = brand + ' · ' + (forms.length > 1 ? 'Rep application' : form.name);
+  questions = [...seen.values()];
+  $('#sub').textContent = brand + ' · ' + (forms.length > 1 ? 'Rep application' : (form ? form.name : ''));
   render();
 }
+const optinFor = pid => ([...sisters, ...linkOptins].find(x => x.program_id === pid) || {}).optin;
+function teamsBlock() {
+  if (!sisters.length) return linkOptins.filter(x => picked.has(x.form_id)).map(x => reqBox(x.program_id, x.optin)).join('');
+  const all = [...linkForms.map(x => ({ id: x.id, pid: x.program_id })), ...sisters.map(x => ({ id: x.form_id, pid: x.program_id }))];
+  return `<div class="q">Which teams are you applying to?</div><div class="teams">${all.map(({ id, pid }) => { const o = optinFor(pid), on = picked.has(id);
+    return `<label class="pick"><input type="checkbox" class="team" data-f="${h(id)}" ${on ? 'checked' : ''}><span>${h(brandOfId(pid))}</span></label>${o && on ? reqBox(pid, o) : ''}`; }).join('')}</div>`;
+}
+function reqBox(pid, o) {
+  const li = a => `<ul style="margin:0;padding:0 0 0 2px">${(a || []).map(x => `<li>${h(kept(x))}</li>`).join('')}</ul>`;
+  return `<div class="req">${o.intro ? `<p style="margin:0 0 12px">${h(kept(o.intro))}</p>` : ''}<h4>${h(o.title || 'What reps do')}</h4>${li(o.items)}${(o.gives || []).length ? `<h4 style="margin-top:12px">What you get back</h4>${li(o.gives)}` : ''}
+    <label class="pick" style="margin:14px 0 0"><input type="checkbox" class="commit" data-p="${h(pid)}" ${committed.has(pid) ? 'checked' : ''}><span>${h(kept(`I commit to these ${brandOfId(pid)} requirements.`))}</span></label></div>`;
+}
+document.addEventListener('change', e => {
+  if (e.target.classList?.contains('team')) { const id = e.target.dataset.f; e.target.checked ? picked.add(id) : picked.delete(id); setForms(); }
+  if (e.target.classList?.contains('commit')) { const p = e.target.dataset.p; e.target.checked ? committed.add(p) : committed.delete(p); }
+});
 
 function opts(q) {
   const items = q.type === 'scale' ? Array.from({ length: q.max === 10 ? 11 : q.max }, (_, i) => String((q.max === 10 ? 0 : 1) + i)) : q.options;
@@ -171,7 +204,7 @@ function render() {
     <label>Instagram handle<input id="ig" autocapitalize="none" placeholder="@yourdog"></label><label>Dog's name<input id="dn"></label><label>Breed<input id="br"></label></div>`;
   const multi = forms.length > 1, intro = multi ? 'One application, sent to each brand. They each review it on their own.' : form.intro;
   $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}${profileCards()}
-  <form id="af">${basics}${questions.map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
+  <form id="af">${basics}${teamsBlock()}${questions.map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
   <p class="meta mt">${kept('Skip anything you\'d rather not answer. Your answers go only to ' + brand + '.')}</p><button class="b mt">Send application</button></form></section>`;
 }
 document.addEventListener('click', e => { const b = e.target.closest('.opt'); if (!b) return;
@@ -180,8 +213,14 @@ document.addEventListener('click', e => { const b = e.target.closest('.opt'); if
   b.parentElement.querySelectorAll('.opt').forEach(x => x.setAttribute('aria-pressed', cur.includes(x.dataset.o))); });
 document.addEventListener('input', e => { if (e.target.dataset.t) answers[e.target.dataset.t] = [e.target.value]; });
 document.addEventListener('submit', async e => { if (e.target.id !== 'af') return; e.preventDefault();
-  const btn = e.target.querySelector('button.b'); btn.disabled = true;
+  const btn = e.target.querySelector('button.b');
+  if (!forms.length) return toast('Pick at least one team');
+  const need = forms.map(x => x.program_id).filter(pid => optinFor(pid) && !committed.has(pid));
+  if (need.length) return toast(`Tick the box to commit to the ${brandOfId(need[0])} requirements`);
+  btn.disabled = true;
   try {
+    for (const x of forms) { const o = optinFor(x.program_id); if (!o) continue;
+      const r = await sb.rpc('collabist_apply_optin', { p: x.program_id, version: o.version }); if (r.error) throw r.error; }
     let name, handle = rep?.handle || '', dog = '', breed = '';
     if (!rep) {
       const fn = $('#fn').value.trim(); if (!fn) { btn.disabled = false; return toast('Add your first name'); }
@@ -191,11 +230,10 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
       if (dog) await sb.from('dogs').insert({ rep_id: user.id, name: dog, breed: breed || null });
       name = li ? `${fn} ${li}.` : fn;
     } else name = rep.last_initial ? `${rep.first_name} ${rep.last_initial}.` : rep.first_name;
-    const byText = new Map(questions.map(q => [String(q.text || '').trim().toLowerCase(), q.id]));
-    const merged = forms.length > 1;
     for (const x of [...forms]) {
       const a = { handle, dog, breed };
-      for (const q of x.questions || []) { const id = merged ? byText.get(String(q.text || '').trim().toLowerCase()) : q.id; const v = (answers[id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
+      for (const q of x.questions || []) { const id = 't:' + String(q.text || '').trim().toLowerCase(); const v = (answers[id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
+      { const o = optinFor(x.program_id); if (o) a['Commitment'] = `Committed to the ${brandOfId(x.program_id)} requirements (version ${o.version}).`; }
       for (const k of Object.keys(a)) if (!a[k]) delete a[k];
       const row = { program_id: x.program_id, email: user.email, name, answers: a, form_id: x.id };
       if (ref && ref !== user.id) row.referred_by = ref;
