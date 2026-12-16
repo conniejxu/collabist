@@ -883,23 +883,30 @@ const termsLine = (pid, id) => { const t = S.terms?.[pid]; if (!t) return ''; co
 const trBtn = (rid, pid) => rid ? `<button type="button" class="b sm ghost" data-act="trackRecord" data-id="${h(rid)}" data-p="${h(pid || '')}">Track record</button>` : '';
 function trView(d) {
   const n = v => Number(v).toLocaleString('en-US'), has = v => v != null && v !== '', day = v => { try { return new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); } catch { return v; } };
-  const stat = (v, l) => has(v) ? `<div style="flex:1 1 120px"><b style="font:400 24px/1 'Instrument Serif',serif;color:var(--ink)">${h(v)}</b><div class="meta">${h(l)}</div></div>` : '';
-  const types = o => { const t = Object.entries(o || {}).filter(([, v]) => +v > 0).map(([k, v]) => `${n(v)} ${(TYPE[k] || k).toLowerCase()}${+v === 1 ? '' : 's'}`); return t.length ? `<p class="meta" style="margin:6px 0 0">${h(t.join(', '))}</p>` : ''; };
-  const block = (title, x, rows) => { const body = rows.filter(Boolean).join(''); return body ? `<h3 class="mt" style="margin-bottom:8px">${h(title)}</h3><div class="row" style="gap:14px 16px;align-items:flex-start">${body}</div>${types(x.posts)}` : ''; };
+  const plural = (v, w) => `${n(v)} ${w}${+v === 1 ? '' : 's'}`;
+  const row = (l, v, sub) => has(v) ? `<div style="display:flex;justify-content:space-between;align-items:baseline;gap:16px;padding:9px 0;border-top:1px solid var(--line,#e6ddd3)"><span style="color:var(--text)">${h(l)}${sub ? `<div class="meta" style="margin-top:2px">${h(sub)}</div>` : ''}</span><b style="color:var(--ink);white-space:nowrap;text-align:right">${h(v)}</b></div>` : '';
+  const types = o => Object.entries(o || {}).filter(([, v]) => +v > 0).map(([k, v]) => plural(v, (TYPE[k] || k).toLowerCase())).join(', ');
+  const sec = (title, sub, rows) => { const body = rows.filter(Boolean).join(''); return body ? `<h3 style="margin:20px 0 2px">${title}</h3>${sub ? `<p class="meta" style="margin:0 0 8px">${h(sub)}</p>` : '<div style="height:8px"></div>'}<div style="border-bottom:1px solid var(--line,#e6ddd3)">${body}</div>` : ''; };
   const rep = d.rep || {}, here = d.here, ac = d.across, team = d.viewer === 'team';
-  const hereB = here ? block(`With ${here.brand || 'your brand'}`, here, [stat(has(here.joined_on) ? day(here.joined_on) : null, 'joined'), stat(here.tier, 'tier'), stat(has(here.posts_total) ? n(here.posts_total) : null, 'approved posts'), stat(has(here.challenges) ? n(here.challenges) : null, 'challenges done'),
-    stat(has(here.active_months) ? n(here.active_months) : null, 'months with a post'), stat(has(here.longest_streak) ? n(here.longest_streak) : null, 'longest streak, in months'), stat(has(here.gifts_posted) ? `${n(here.gifts_posted)} of ${n(here.gifts_received || 0)}` : null, 'gifts posted about'),
-    stat(has(here.orders) ? n(here.orders) : null, 'orders from their code'), stat(has(here.sales_total) ? money(here.sales_total) : null, 'sales from their code'), stat(has(here.rewards_total) ? money(here.rewards_total) : null, 'rewards earned')]) : '';
-  const acB = ac ? block('Across The Collabist', ac, [stat(has(ac.member_since) ? day(ac.member_since) : null, 'rep since'), stat(has(ac.brands) ? `${n(ac.brands)}${has(ac.brands_now) ? `, ${n(ac.brands_now)} now` : ''}` : null, 'brands repped'), stat(has(ac.posts_total) ? n(ac.posts_total) : null, 'approved posts'),
-    stat(has(ac.challenges) ? n(ac.challenges) : null, 'challenges done'), stat(has(ac.active_months) ? n(ac.active_months) : null, 'months with a post'), stat(has(ac.longest_streak) ? n(ac.longest_streak) : null, 'longest streak, in months'), stat(has(ac.gifts_posted) ? n(ac.gifts_posted) : null, 'gifts posted about'),
-    stat(ac.orders_range, 'orders from their code'), stat(has(ac.followers) ? n(ac.followers) : null, 'followers'), stat(has(ac.avg_reach) ? n(ac.avg_reach) : null, 'average reach'), stat(has(ac.engagement) ? ac.engagement + '%' : null, 'engagement')])
-    + ((ac.brand_names || []).length ? `<p class="meta" style="margin:8px 0 0">${h(kept('Brands: ' + ac.brand_names.join(', ')))}</p>` : '') : '';
-  const note = !hereB && !acB ? (d.shared === false ? "This rep hasn't shared their track record with new brands." : 'Nothing on record yet. It fills in as they post.')
-    : team ? 'Counted from approved posts, challenges, gifts, and code orders. You see exact numbers for your own team.' : 'Counted from approved posts, challenges, gifts, and code orders on The Collabist. Orders from other brands show as a range.';
-  return `<div class="who" style="font-size:18px">${h(rep.name || 'Rep')}</div><div class="meta">${h([rep.handle, rep.city].filter(Boolean).join(' · '))}</div>${hereB}${acB}<p class="meta" style="margin:14px 0 0">${h(kept(note))}</p>`;
+  const hereB = here ? sec(`With <em>${h(here.brand || 'your brand')}</em>`, [has(here.joined_on) ? `On your team since ${day(here.joined_on)}` : '', here.tier ? `${here.tier} tier` : ''].filter(Boolean).join(' · '), [
+    row('Approved posts', has(here.posts_total) ? n(here.posts_total) : null, types(here.posts)),
+    row('Challenges done', has(here.challenges) ? n(here.challenges) : null),
+    row('Longest posting streak', +here.longest_streak > 0 ? plural(here.longest_streak, 'month') : null),
+    row('Gifts they posted about', +here.gifts_received > 0 ? `${n(here.gifts_posted || 0)} of ${n(here.gifts_received)}` : null),
+    row('Orders from their code', has(here.orders) ? n(here.orders) : null),
+    row('Sales from their code', has(here.sales_total) ? money(here.sales_total) : null),
+    row('Rewards earned', has(here.rewards_total) ? money(here.rewards_total) : null)]) : '';
+  const acB = ac ? sec('Across <em>The Collabist</em>', [has(ac.member_since) ? `A rep since ${day(ac.member_since)}` : '', (ac.brand_names || []).length ? ac.brand_names.join(', ') : ''].filter(Boolean).join(' · '), [
+    row('Brands repped', has(ac.brands) ? n(ac.brands) : null, has(ac.brands_now) && +ac.brands_now !== +ac.brands ? `${n(ac.brands_now)} right now` : ''),
+    row('Approved posts', has(ac.posts_total) ? n(ac.posts_total) : null, types(ac.posts)),
+    row('Challenges done', has(ac.challenges) ? n(ac.challenges) : null),
+    row('Orders from their code', ac.orders_range, team ? '' : 'Shown as a range')]) : '';
+  const igB = ac ? sec('On <em>Instagram</em>', '', [row('Followers', has(ac.followers) ? n(ac.followers) : null), row('Average reach', has(ac.avg_reach) ? n(ac.avg_reach) : null), row('Engagement', has(ac.engagement) ? ac.engagement + '%' : null)]) : '';
+  const note = !hereB && !acB && !igB ? (d.shared === false ? "This rep hasn't shared their track record with new brands." : 'Nothing on record yet. It fills in as they post.') : '';
+  return `<div class="who" style="font-size:18px">${h(rep.name || 'Rep')}</div><div class="meta">${h([rep.handle, rep.city].filter(Boolean).join(' · '))}</div>${hereB}${acB}${igB}${note ? `<p class="meta" style="margin:14px 0 0">${h(kept(note))}</p>` : ''}`;
 }
 async function trOpen(rid, pid) {
-  let dlg = $('#trDlg'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'trDlg'; dlg.setAttribute('aria-label', 'Track record'); dlg.style.cssText = 'max-width:560px;width:calc(100% - 32px);border:1px solid var(--line,#e6ddd3);border-radius:16px;padding:22px;background:var(--bg,#fff);color:var(--text)'; document.body.appendChild(dlg);
+  let dlg = $('#trDlg'); if (!dlg) { dlg = document.createElement('dialog'); dlg.id = 'trDlg'; dlg.setAttribute('aria-label', 'Track record'); dlg.style.cssText = 'max-width:560px;width:calc(100% - 32px);border:1px solid var(--line,#e6ddd3);border-radius:16px;padding:22px;background:var(--bg,#fff);color:var(--text);max-height:calc(100% - 32px);overflow:auto'; document.body.appendChild(dlg);
     dlg.addEventListener('click', e => { if (e.target === dlg || e.target.dataset.act === 'trClose') dlg.close(); }); }
   const shell = body => `<div class="row sp" style="margin-bottom:10px"><h2 style="margin:0">Track <em>record</em></h2><button type="button" class="b sm ghost" data-act="trClose">Close</button></div>${body}`;
   dlg.innerHTML = shell('<p class="lead">Loading…</p>'); if (!dlg.open) dlg.showModal();
