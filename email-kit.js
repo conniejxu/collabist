@@ -244,7 +244,7 @@ const BLOCKS = {
     if (!ln.length) return '';
     return row(`<div style="text-align:${st.align};font:600 12px/1.4 ${st.B};letter-spacing:.14em;text-transform:uppercase">${ln.map(([l, u]) => `<a href="${esc(u)}" style="color:${st.accent};text-decoration:none">${l}</a>`).join(`<span style="color:${st.line}">&nbsp;&nbsp;·&nbsp;&nbsp;</span>`)}</div>`, '28px 40px 0');
   }, b => [b.instagram && 'Instagram: @' + String(b.instagram).replace(/^@/, ''), b.tiktok && 'TikTok: @' + String(b.tiktok).replace(/^@/, ''), b.website].filter(Boolean).join('\n')],
-  answers: ['Not now buttons', { text: 'Not up for it right now? No hard feelings. Just let us know.', pass: 'Not this season', defer: 'Ask me next season' }, (b, st, v, ctx) => {
+  answers: ['Not now buttons', { text: 'Not up for it right now? No hard feelings.\nJust let us know.', pass: 'Not this season', defer: 'Ask me next season' }, (b, st, v, ctx) => {
     const pl = okUrl(v.pass_link) || (ctx.preview ? '#' : ''), dl = okUrl(v.defer_link) || (ctx.preview ? '#' : '');
     if (!pl && !dl) return '';
     const btn = (u, l) => `<a href="${esc(u)}" style="display:inline-block;margin:4px 5px;padding:10px 18px;border-radius:${st.br}px;border:1px solid ${st.line};background-color:${st.card};color:${st.text};font:500 ${px(st, 14)}px/1 ${st.B};text-decoration:none">${esc(mergeText(l, v))}</a>`;
@@ -406,7 +406,7 @@ const TEMPLATES = [
         { title: 'You’re on the team', text: 'Your challenges, gifts, and points show up right away. You can also customize your code and link in Rewards.' }] },
       { type: 'code', label: 'Your code is ready', code: '{{code}}', note: 'It works the moment you sign in.' },
       { type: 'button', label: 'Get The Collabist', url: '{{app_link}}' },
-      { type: 'answers', text: 'Not up for it right now? No hard feelings. Just let us know.', pass: 'Not this season', defer: 'Ask me next season' },
+      { type: 'answers', text: 'Not up for it right now? No hard feelings.\nJust let us know.', pass: 'Not this season', defer: 'Ask me next season' },
     ] },
 ];
 const clone = o => JSON.parse(JSON.stringify(o));
