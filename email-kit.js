@@ -271,10 +271,10 @@ function render(design, ctx) {
   const fonts = [...new Set([st.headingFont, st.bodyFont, blocks.some(b => b && b.type === 'signoff' && b.script !== false) ? 'pinyon' : null].filter(Boolean))].map(k => FONTS[k].css);
   const fontLink = fonts.length ? `<link href="https://fonts.googleapis.com/css2?${fonts.map(f => 'family=' + f).join('&')}&display=swap" rel="stylesheet">` : '';
   const addr = String(ctx.address || '').trim();
-  const reason = ctx.reason || `You're getting this because you're part of the ${v.brand || 'brand'} rep team on The Collabist.`;
+  const reason = ctx.reason || `You're getting this because you're part of the\n${v.brand || 'brand'} rep team on The Collabist.`;
   const unsub = ctx.unsubscribeUrl || '#';
   const foot = `<tr><td class="px" style="padding:30px 40px 36px;text-align:center;font:400 12px/1.6 ${st.B};color:${st.muted}">
-    ${keep(esc(reason))}<br><a href="${esc(unsub)}" style="color:${st.muted};text-decoration:underline">Unsubscribe from ${esc(v.brand || 'these')} emails</a>${addr ? `<br>${esc(v.brand || '')}${v.brand ? ' · ' : ''}${esc(addr)}` : ''}
+    ${String(reason).split('\n').map(l => keep(esc(l))).join('<br>')}<br><a href="${esc(unsub)}" style="color:${st.muted};text-decoration:underline">Unsubscribe from ${esc(v.brand || 'these')} emails</a>${addr ? `<br>${esc(v.brand || '')}${v.brand ? ' · ' : ''}${esc(addr)}` : ''}
     <div style="margin-top:14px;font:400 11px/1.4 ${st.B};color:${st.muted};opacity:.8">Sent with The Collabist</div></td></tr>`;
   const pre = ctx.preheader ? `<div style="display:none;max-height:0;overflow:hidden;mso-hide:all">${esc(mergeText(ctx.preheader, v))}${'&#847;&zwnj;&nbsp;'.repeat(40)}</div>` : '';
   const html = `<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="color-scheme" content="light"><meta name="supported-color-schemes" content="light">
