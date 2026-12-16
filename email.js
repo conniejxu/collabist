@@ -212,7 +212,7 @@ function vEdit() {
 function paintPreview() {
   const f = document.getElementById('emPreview'); if (!f || !E.draft) return;
   const html = K.render(E.draft.design, { vars: varsFor(E.as), preview: true, address: E.kit?.address || 'Your mailing address', subject: E.draft.subject, preheader: E.draft.preheader,
-    reason: E.draft.audience?.kind === 'invited' ? `You're getting this because ${prog().name} invited you to its rep team on The Collabist.` : undefined }).html;
+    reason: E.draft.audience?.kind === 'invited' ? `You're getting this because you're part of the ${prog().name} rep team on The Collabist.` : undefined }).html;
   f.srcdoc = html;
   f.onload = () => { try { f.style.height = Math.max(600, f.contentDocument.documentElement.scrollHeight + 4) + 'px'; } catch {} if (E.pulseNext) { const n = E.pulseNext; E.pulseNext = null; pulse(n); } };
 }
