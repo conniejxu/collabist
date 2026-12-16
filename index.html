@@ -57,7 +57,7 @@ nav button svg{display:none;width:22px;height:22px;flex:none}nav .lbl{display:bl
   header{position:relative;padding-top:calc(env(safe-area-inset-top) + 14px)}
   .top{flex-wrap:nowrap}.top:has(#brandForm){flex-wrap:wrap}.top:has(#brandForm)>#topRight{width:100%}.brand .mark{width:36px;height:36px;border-radius:11px}
   #brandBox{display:none}
-  nav{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin:14px -4px 0;overflow:visible}
+  nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:14px -4px 0;overflow:visible}
   nav button{flex-direction:column;gap:3px;padding:6px 0 9px;font-size:11px;font-weight:500;justify-content:center;position:relative;text-align:center}
   nav button[aria-current=true]{font-weight:600}
   nav button svg{display:block}nav .cnt{position:absolute;top:0;left:calc(50% + 6px);min-width:16px;height:16px;font-size:10px;padding:0 4px;background:var(--ink);color:#fffdfb}
@@ -143,7 +143,7 @@ ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 .cardrow{padding:10px 0;border-top:1px solid var(--line)}.cardrow:first-of-type{border-top:0}
-</style>
+.inv>h3.mt:first-child{margin-top:0}</style>
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -174,11 +174,12 @@ const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['brand','Brand'],['insights','Insights'],['challenges','Challenges'],['gifting','Gifting'],['partnerships','Partnerships'],['giveaways','Giveaways'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['partnerships','Partnerships'],['giveaways','Giveaways'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
-const TAB_GROUPS = [['Today', ['today']], ['Reps', ['reps', 'applications', 'network', 'board']], ['Campaigns', ['challenges', 'email', 'gifting', 'partnerships', 'giveaways', 'notify', 'activity']], ['Results', ['brand', 'insights']], ['Messages', ['messages', 'updates']], ['Settings', ['settings']]];
+// Same four owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages.
+const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network']], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -301,11 +302,11 @@ async function load() {
 /* ---------- render ---------- */
 const ICONS = { // 22px line icons for the phone tab row
   Today: '<circle cx="12" cy="12" r="4"/><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4"/>',
-  Reps: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.2c2.6-.3 4.4 1.3 4.9 4.3"/>',
+  Team: '<circle cx="9" cy="8.5" r="3.2"/><path d="M3.5 19c.6-3.2 2.8-5 5.5-5s4.9 1.8 5.5 5"/><circle cx="16.8" cy="9.5" r="2.5"/><path d="M15.6 14.2c2.6-.3 4.4 1.3 4.9 4.3"/>',
   Campaigns: '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   Results: '<path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   Messages: '<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/>',
-  Settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.4 2.3 2.6-.6.6 2.6 2.3 1.4-1.2 2.3 1.2 2.3-2.3 1.4-.6 2.6-2.6-.6L12 20.5l-1.4-2.3-2.6.6-.6-2.6-2.3-1.4L6.3 12 5.1 9.7l2.3-1.4.6-2.6 2.6.6z"/>' };
+  Brand: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.4 2.3 2.6-.6.6 2.6 2.3 1.4-1.2 2.3 1.2 2.3-2.3 1.4-.6 2.6-2.6-.6L12 20.5l-1.4-2.3-2.6.6-.6-2.6-2.3-1.4L6.3 12 5.1 9.7l2.3-1.4.6-2.6 2.6.6z"/>' };
 const icon = l => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[l] || ''}</svg>`;
 const cnt = n => n ? ` <span class="cnt" aria-label="${n} new">${n}</span>` : '';
 function renderChrome() {
@@ -362,11 +363,15 @@ function vToday() {
   const quiet = [...new Set(act.map(m => m.rep_id))].filter(r => !posters.has(r));
   const open = S.challenges.filter(c => c.status === 'open' && inBrand(c.program_id));
   const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id));
+  const codeAsks = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id)).length;
+  const invWait = S.invites.filter(i => inBrand(i.program_id) && !i.claimed_at && !i.response).length;
   return `${setupPanel()}<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row"><button class="b" data-act="newChallenge">New challenge</button></div></div>
   <div class="kpis"><div class="kpi"><b>${new Set(act.map(m => m.rep_id)).size}</b><span>active reps</span></div><div class="kpi"><b>${pend.length}</b><span>waiting for approval</span></div><div class="kpi"><b>${posts.length}</b><span>posts this month</span></div><div class="kpi"><b>${open.length}</b><span>open challenges</span></div></div>
   <div class="grid2"><section class="panel"><h3>Waiting for your approval</h3>${pend.length ? `<ul class="list">${pend.slice(0, 30).map(subRow).join('')}</ul>` : `<p class="meta">${kept('Nothing to approve. Posts reps submit in the app land here.')}</p>`}</section>
   <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
-  ${newApps.length ? `<h3 class="mt">New applications</h3><p class="meta">${newApps.length} waiting. <button class="b sm ghost" data-tab="applications">Review</button></p>` : ''}</section></div>
+  ${newApps.length ? `<h3 class="mt">New applications</h3><p class="meta">${newApps.length} waiting. <button class="b sm ghost" data-tab="applications">Review</button></p>` : ''}
+  ${codeAsks ? `<h3 class="mt">Code requests</h3><p class="meta">${codeAsks} waiting. <button class="b sm ghost" data-tab="reps">Review</button></p>` : ''}
+  ${invWait ? `<h3 class="mt">Invited, not signed in</h3><p class="meta">${invWait} waiting. <button class="b sm ghost" data-tab="reps">See who</button></p>` : ''}</section></div>
   ${creditPanel()}
   <section class="panel mt"><div class="row sp"><h3>Season standings</h3><button class="b sm ghost" data-tab="board">Full leaderboard</button></div>${bars(5)}</section>`;
 }
@@ -433,11 +438,12 @@ const rwRep = (pid, rep) => (S.rw?.[pid]?.reps || []).find(x => x.rep_id === rep
 function vReps() {
   const mem = S.members.filter(m => inBrand(m.program_id));
   const ids = [...new Set(mem.map(m => m.rep_id))];
-  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${importPanel()}`;
+  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${invitedPanel()}${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
-  return `<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
+  const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id));
+  return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codesPanel()}${importPanel()}`;
+    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div></td><td>${d ? h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codeAsks ? '' : codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -872,6 +878,14 @@ function igHelp(p, open) {
     <p class="meta" id="igcr_${p.id}"></p>
     <p class="meta">${kept('Still stuck? Write to us from the Support page and we\'ll help.')} <a href="support.html">Support</a></p></details>`;
 }
+// Invited reps who haven't signed in yet: first thing on Reps, with Nudge.
+function invitedPanel() {
+  const waiting = S.invites.filter(i => inBrand(i.program_id) && !i.claimed_at), undo = invUndoBar();
+  if (!waiting.length && !undo) return '';
+  return `<section class="panel inv" style="margin-bottom:18px">
+  ${waiting.length ? (CB.nudgeList ? CB.nudgeList(waiting) : `<h3>Waiting to sign in</h3><ul class="list">${waiting.map(i => `<li><div><div class="who">${h(i.first_name)}${i.discount_code ? ` <span class="meta">· ${h(i.discount_code)}</span>` : ''}</div><div class="meta">${h(i.email || '')}${CB.invTeamNote(i)}</div></div>${CB.invDismissBtn(i)}</li>`).join('')}</ul>
+    <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>`) : ''}${undo}</section>`;
+}
 function codesPanel() {
   const pend = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id));
   return `<section class="panel mt"><h3>Custom code requests</h3>${pend.length ? `<ul class="list">${pend.map(m => `<li><div><div class="who">${h(repName(m.rep_id))} <span class="meta">· ${h(progName(m.program_id))}</span></div><div class="meta">Wants <b>${h(m.requested_code)}</b> · link /${h(m.link_slug)}${m.discount_code ? ' · now ' + h(m.discount_code) : ''}</div></div>
@@ -934,8 +948,7 @@ function importPanel() {
     <label>Code they already use (optional)<input name="code" maxlength="30" autocomplete="off" style="text-transform:uppercase"></label>
     ${S.programs.length > 1 ? `<label>Brand<select name="prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>` : ''}</div>
     <button class="b sm">Add rep</button></form>`}
-  ${waiting.length ? (CB.nudgeList ? CB.nudgeList(waiting) : `<h3 class="mt">Waiting to sign in</h3><ul class="list">${waiting.map(i => `<li><div><div class="who">${h(i.first_name)}${i.discount_code ? ` <span class="meta">· ${h(i.discount_code)}</span>` : ''}</div><div class="meta">${h(i.email || '')}${CB.invTeamNote(i)}</div></div>${CB.invDismissBtn(i)}</li>`).join('')}</ul>
-    <button class="b sm ghost" data-act="copyWelcome">Copy the welcome email</button>`) : ''}${invUndoBar()}</section>`;
+</section>`;
 }
 function welcomeEmail() {
   const p = S.programs.find(x => x.id === (S.brand !== 'all' ? S.brand : S.invites[0]?.program_id)) || S.programs[0];
@@ -1267,7 +1280,7 @@ function vBrand() {
   <div class="grid2 mt">
     <section class="panel"><h3>Recent comments</h3>${comments.length ? `<ul class="list">${comments.map(c => `<li><div><div class="who">@${h(c.username || '')}</div><div class="meta">${h(c.text || '')}</div></div><span class="meta">${fmt(c.created_at)}</span></li>`).join('')}</ul>` : `<p class="meta">${kept('Comments on your recent posts show up here after the next sync.')}</p>`}</section>
     <section class="panel"><h3>What your reps <em>add</em></h3><div class="kpis" style="margin:0">${k(num(cur.rep_posts), 'rep posts this month', chip(chg(pace(cur.rep_posts), prev.rep_posts), 'MoM'))}${k(short(cur.rep_reach), 'reached by reps', '', repShare != null ? repShare.toFixed(0) + '% of your combined reach' : '')}</div>
-      <p class="meta">${kept('Rep reach counts posts that tag you, found through your account or theirs. See every rep on the Insights tab.')}</p></section>
+      <p class="meta">${kept('Rep reach counts posts that tag you, found through your account or theirs. See every rep under Your program.')}</p></section>
   </div>
   <p class="meta mt">${kept(`Last synced ${g.last_synced_at ? new Date(g.last_synced_at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : 'not yet'}. Numbers come from Meta's Instagram insights for @${g.username || ''}.`)}</p>`;
 }
