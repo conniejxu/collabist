@@ -822,7 +822,7 @@ function cardSettings(p) { const c = (p.settings || {}).profile_card || {}, on =
     ${row('gifted', 'One-off gifted collabs', `<select name="cp_gifted" aria-label="One-off gifted collabs">${opt('', c.gifted || '', 'Choose one')}${opt('trial_or_once', c.gifted, 'Open to them, as a trial for the team or one time')}${opt('trial', c.gifted, 'Open to them, as a trial for the team')}${opt('no', c.gifted, 'Not right now')}</select>`)}
     <p class="meta" style="margin:-4px 0 10px">${kept('Creators see these two as one tag: Paid and gifted collabs, Paid partnerships, Gifted collabs only, or Rep team only.')}</p>
     ${row('tagline', 'Tagline', `<input name="cp_tagline" maxlength="80" placeholder="Everyday luxury for the dogs we love" value="${h(c.tagline || '')}" aria-label="Tagline">`)}
-    ${row('about', 'About the business', `<textarea name="cp_about" maxlength="400" placeholder="What you make, who it's for, and what makes it yours." aria-label="About the business">${h(c.about || '')}</textarea>`)}
+    ${row('about', 'About the business', `<textarea name="cp_about" maxlength="400" placeholder="What you make, who it's for, and what makes it yours." aria-label="About the business">${h(c.about || (p.settings || {}).about || '')}</textarea>`)}
     ${row('mission', 'Mission', `<textarea name="cp_mission" maxlength="300" placeholder="Why the brand exists, in a sentence or two." aria-label="Mission">${h(c.mission || '')}</textarea>`)}
     ${row('values', 'Brand values', `<input name="cp_values" maxlength="120" placeholder="Thoughtful design, small batches, kindness" value="${h((c.values || []).join(', '))}" aria-label="Brand values, separated by commas"><p class="meta" style="margin:4px 0 0">${kept('Up to five, separated by commas.')}</p>`)}
     ${row('founded', 'Founded', `<input name="cp_founded" type="number" min="1900" max="${new Date().getFullYear()}" placeholder="2021" value="${h(c.founded || '')}" aria-label="Year founded">`)}
@@ -861,7 +861,7 @@ function programSettings(p) {
   const count = acc ? `<p class="meta">${kept(`${onTeam.filter(id => acc[id]).length} of ${onTeam.length} reps have accepted. Each rep's status is on the Team tab.`)}</p>` : '';
   return `<form data-form="program" data-id="${p.id}"><h3 class="mt">Rep program</h3>
     <p class="meta">${kept('What reps read under How the program works before they tap I accept. Points, rewards, tiers, and quiet months are added for you from the settings above.')}</p>${count}
-    <label>About your brand<textarea name="pg_about" maxlength="600" rows="4" placeholder="What you make, who it's for, and what your rep team is like.">${h(st.about || '')}</textarea></label>
+    <label>About your brand<textarea name="pg_about" maxlength="600" rows="4" placeholder="What you make, who it's for, and what your rep team is like.">${h(st.about || (st.profile_card || {}).about || '')}</textarea></label>
     <label>Heading<input name="pg_title" maxlength="80" value="${h(o.title || '')}" placeholder="What ${h(p.name)} reps do"></label>
     <label>Intro<textarea name="pg_intro" maxlength="400" rows="3" placeholder="One or two sentences before the list.">${h(o.intro || '')}</textarea></label>
     <label>What we ask, one per line<textarea name="pg_items" rows="7" placeholder="Post at least one reel or carousel each month.">${h((o.items || []).join('\n'))}</textarea></label>
