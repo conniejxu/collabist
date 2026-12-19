@@ -62,6 +62,8 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px}
 const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
 const KEY = 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG';
 const sb = supabase.createClient(URL_, KEY, { auth: { persistSession: false } });
+// The brand dashboard's sign-in, used only for a store's products and prize orders.
+const me = supabase.createClient(URL_, KEY);
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 // Links from brands only open if they are https (stops javascript: and other schemes).
@@ -77,7 +79,8 @@ const q = new URLSearchParams(location.search);
 const uuid = s => /^[0-9a-f-]{36}$/i.test(s || '') ? s : null;
 const fail = (t, m) => { $('#title').innerHTML = t; $('#lede').textContent = m; $('#view').innerHTML = ''; };
 async function fn(body) {
-  const r = await sb.functions.invoke('giveaways', { body });
+  const { data: { session } } = await me.auth.getSession();
+  const r = await (session ? me : sb).functions.invoke('giveaways', { body });
   if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} return { error: m }; }
   return r.data || {};
 }
@@ -233,9 +236,10 @@ async function report(k) {
   const tot = data.days.reduce((a, d) => ({ n: a.n + d.entrants, e: a.e + d.entries, t: a.t + d.tags, s: a.s + d.story_shares, m: a.m + d.emails }), { n: 0, e: 0, t: 0, s: 0, m: 0 });
   $('#view').innerHTML = `<div class="card"><div class="kpis"><div class="kpi"><b>${tot.n}</b><span>entrants${data.days.length > 1 ? ' (all days)' : ''}</span></div><div class="kpi"><b>${tot.e}</b><span>entries</span></div><div class="kpi"><b>${tot.t}</b><span>friends tagged</span></div><div class="kpi"><b>${tot.s}</b><span>story shares</span></div>${tot.m ? `<div class="kpi"><b>${tot.m}</b><span>email sign-ups</span></div>` : ''}</div>
     <p class="meta">Entries: ${data.rules.tag_entries !== false ? '1 per unique friend tagged before the close' + (data.rules.max_tags ? ', up to ' + data.rules.max_tags : '') : '1 per person'}${Number(data.rules.story_bonus) ? ', +' + data.rules.story_bonus + ' for a story share' : ''}${Number(data.rules.email_bonus) ? ', +' + data.rules.email_bonus + ' for an email entry' : ''}. Brand accounts, self-tags and late comments don't count.</p></div>
+  ${data.runner_up?.code && data.days.some(d => d.draw) && !(data.runner_up.ends_on && data.runner_up.ends_on < new Date().toLocaleDateString('en-CA')) ? `<div class="card"><p class="meta">For everyone who entered</p><h2>${data.runner_up.percent ? h(data.runner_up.percent) + '% off ' : ''}with code ${h(data.runner_up.code)}</h2>${data.runner_up.ends_on ? `<p class="meta">Good through ${h(day(data.runner_up.ends_on))}.</p>` : ''}</div>` : ''}
   ${data.days.map((d, i) => `<div class="card"><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no : ''}</p><h2>${h(d.title)}</h2>
     <p class="meta">${d.entrants} entrants · ${d.entries} entries · ${d.tags} tags · ${d.story_shares} story shares${d.post_url ? ` · <a href="${hu(d.post_url)}" target="_blank" rel="noopener">the post</a>` : ''}</p>
-    ${d.draw ? `<h3>Winner: <a href="${h(ig(d.winner))}" target="_blank" rel="noopener">${h(at(d.winner))}</a></h3>
+    ${d.draw ? `${d.winner ? `<h3>Winner: <a href="${h(ig(d.winner))}" target="_blank" rel="noopener">${h(at(d.winner))}</a></h3>` : '<p>No winner yet.</p>'}
       <p class="meta">Drawn ${h(dt(d.draw.drawn_at))} · seed ${h(d.draw.seed)} · ${h(d.draw.algorithm)}</p>
       <p><button class="b ghost sm" data-v="${i}">Check this draw</button> <span id="v${i}" class="meta"></span></p>
       <details><summary class="meta" style="cursor:pointer">Every entry (${d.draw.pool.length} accounts)</summary><table style="margin-top:8px"><thead><tr><th>Account</th><th>Entries</th></tr></thead><tbody>${d.draw.pool.map(([u, e]) => `<tr><td>${h(at(u))}</td><td>${e}</td></tr>`).join('')}</tbody></table></details>` : '<p class="meta">Not drawn yet.</p>'}</div>`).join('')}`;

@@ -59,11 +59,12 @@ async function load() {
   for (const k of Object.keys(G.entries)) if (!dids.includes(k)) delete G.entries[k];
 }
 async function loadEntries(did) {
-  const [e, m] = await Promise.all([
-    sb.from('giveaway_entries').select('*').eq('day_id', did).order('entries', { ascending: false }).order('username'),
-    sb.from('giveaway_email_entries').select('email,instagram,marketing_ok,created_at').eq('day_id', did).order('created_at')
+  const all = async page => { const out = []; for (;;) { const r = await page(out.length, out.length + 999); if (!r.data?.length) return out; out.push(...r.data); } }; // 1,000 rows at a time
+  const [rows, emails] = await Promise.all([
+    all((a, b) => sb.from('giveaway_entries').select('*').eq('day_id', did).order('entries', { ascending: false }).order('username').range(a, b)),
+    all((a, b) => sb.from('giveaway_email_entries').select('email,instagram,marketing_ok,created_at').eq('day_id', did).order('created_at').order('email').range(a, b))
   ]);
-  G.entries[did] = { rows: e.data || [], emails: m.data || [] };
+  G.entries[did] = { rows, emails };
 }
 async function refresh() { await load(); redraw(); }
 
@@ -302,7 +303,7 @@ function runnerUpView(x) {
 
 /* ---------- actions ---------- */
 const run = async (fnc, ok) => { try { const r = await fnc(); if (r && r.error) throw (r.error.message ? r.error : new Error(r.error)); ok && toast(ok); await refresh(); return true; } catch (e) { toast(kept("Couldn't save: " + (e.message || 'try again'))); return false; } };
-const log = (gid, kind, detail, day_id = null) => sb.from('giveaway_log').insert({ giveaway_id: gid, day_id, kind, detail });
+const log = (gid, kind, detail, day_id = null) => sb.from('giveaway_log').insert({ giveaway_id: gid, day_id, kind, detail }).then(() => {});
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-gw]'); if (!t) return;
@@ -428,11 +429,6 @@ document.addEventListener('submit', e => {
     return run(() => sb.from('programs').update({ settings: { ...(p.settings || {}), giveaways } }).eq('id', id), 'Saved').then(() => CB.load().then(redraw)); }
 });
 
-CB.views.giveaways = view;
-CB.loaders.push(load);
-CB.ready();
-})();
-
 document.addEventListener('change', async e => {
   const inp = e.target.closest?.('[data-gwup]'); if (!inp || !inp.files?.length) return;
   const gid = inp.dataset.gwup, files = [...inp.files].slice(0, 20); let ok = 0, bad = '';
@@ -445,3 +441,9 @@ document.addEventListener('change', async e => {
   }
   G.busy = null; toast(bad ? (ok ? ok + ' uploaded. ' : '') + bad : ok + (ok === 1 ? ' file' : ' files') + ' uploaded'); loadAssets(gid);
 });
+
+CB.views.giveaways = view;
+CB.loaders.push(load);
+CB.ready();
+})();
+

@@ -22,6 +22,10 @@ header{position:sticky;top:0;z-index:5;background:color-mix(in srgb,var(--bg) 90
 .mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
 h1{font:400 30px/1 "Instrument Serif",serif;color:var(--ink);margin:0}
 h1 em,h2 em,h3 em{font-style:italic}
+.seepost{all:unset;box-sizing:border-box;display:grid;grid-template-columns:1fr auto;gap:0 12px;width:100%;padding:8px;margin:-8px;border-radius:12px;cursor:pointer}.seepost.off{cursor:default}.seepost .who,.seepost>.meta{grid-column:1}.seepost .go{grid-column:2;grid-row:1/3;align-self:center;color:var(--ink);font-size:13px;font-weight:600;white-space:nowrap}.seepost:not(.off):hover{background:var(--card2)}.seepost:focus-visible{outline:2px solid var(--ink);outline-offset:0}
+.list li.post>div:first-child{flex:1 1 260px}
+#postDlg{max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--bg);color:var(--text);max-height:calc(100% - 32px);overflow:auto}#postDlg::backdrop{background:rgba(58,30,30,.45)}#postDlg h2{margin:0}#postDlg .row.sp{flex-wrap:nowrap;align-items:flex-start}
+.pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:14px 0}.pl{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.pl span{color:var(--mute)}.pl b{font-weight:500;text-align:right}.pcap{white-space:pre-wrap;overflow-wrap:anywhere}.pshot{display:block;width:100%;border-radius:14px;margin:12px 0}#postDlg .plink{display:flex;justify-content:center}.pans{margin-top:16px}.perr:empty{display:none}.perr{color:var(--warn)}
 .sub{color:var(--mute);font-size:13px;margin:2px 0 0}.conn{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;font-size:14px;color:var(--ink)}.conn b{font-weight:600;overflow-wrap:anywhere}.connsub{margin:0 0 12px}
 .gwassets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.gwassets figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}.gwassets img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.gwassets .vid{display:grid;place-items:center;aspect-ratio:4/5;font-weight:600}.gwassets figcaption{padding:6px 8px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lnk:hover{color:var(--ink)}
@@ -60,7 +64,7 @@ nav button svg{display:none;width:22px;height:22px;flex:none}nav .lbl{display:bl
 .more{position:relative}.more summary{list-style:none;cursor:pointer;display:grid;place-items:center;width:36px;height:36px;border-radius:50%;border:1px solid var(--line);background:var(--card);color:var(--ink)}.more summary::-webkit-details-marker{display:none}
 .more .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 .more .menu button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:10px 12px;border-radius:10px;color:var(--text);font-size:14px;font-weight:500}.more .menu button:hover,.more .menu button:focus-visible{background:var(--card2);color:var(--ink)}
-.more .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+.more .menu a{display:block;padding:10px 12px;border-radius:10px;color:var(--text);font-size:14px;font-weight:500;text-decoration:none}.more .menu a:hover,.more .menu a:focus-visible{background:var(--card2);color:var(--ink)}.more .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
 .top>#topRight{gap:8px;flex-wrap:nowrap}
 @media(max-width:600px){
   header{position:relative;padding-top:calc(env(safe-area-inset-top) + 14px)}
@@ -247,7 +251,11 @@ async function load() {
   // The Contentist's invite program runs in the background; it isn't a brand to manage here.
   S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
   // More than one brand is for Studio accounts; the button shows only there.
-  S.canAddBrand = null; try { const ac = await sb.from('accounts').select('id,plan').in('id', [...adminAccts]); const ok = ['house', 'scale', 'growth', 'studio', 'trial']; S.canAddBrand = (ac.data || []).filter(x => ok.includes(String(x.plan || '').toLowerCase())).sort((a, b) => ok.indexOf(String(a.plan).toLowerCase()) - ok.indexOf(String(b.plan).toLowerCase()))[0]?.id || null; } catch {}
+  S.canAddBrand = null; S.plans = {}; try {
+    const most = { house: 1000, scale: 5, trial: 5, growth: 2, studio: 1 }, order = Object.keys(most), can = [];
+    for (const id of [...adminAccts]) { const r = await sb.rpc('collabist_my_plan', { p_account: id }), plan = r.data?.plan || null; S.plans[id] = plan;
+      if (plan && S.programs.filter(p => p.account_id === id).length < (most[plan] || 0)) can.push([id, plan]); }
+    S.canAddBrand = can.sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))[0]?.[0] || null; } catch {}
   if (!S.programs.length && !S.startedShop) {
     let code = ''; try { code = localStorage.getItem('collabist-shopify-link') || ''; } catch {}
     if (code) {
@@ -378,7 +386,7 @@ document.addEventListener('change', e => {
   if (t.value === '__new') { S.brandNew = true; renderChrome(); $('#brandForm input')?.focus(); return; }
   S.ins = null; S.net = null; S.insKey = null; S.brand = t.value; try { localStorage.setItem('collabist-web-brand', S.brand); } catch {} render();
 });
-document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu button')) d.open = false; }); });
+document.addEventListener('click', e => { document.querySelectorAll('details.more[open]').forEach(d => { if (!d.contains(e.target) || e.target.closest('.menu button,.menu a')) d.open = false; }); });
 function nameAsk() {
   if (S.ownerName || S.nameSkipped) return '';
   return `<section class="panel" style="margin-bottom:18px"><form id="nameForm"><label for="ownerFirst" style="display:block;margin:0 0 8px">${kept("What's your first name? We'll use it in emails to you and on messages reps see.")}</label><div class="row" style="flex-wrap:nowrap"><input id="ownerFirst" class="nameIn" autocomplete="given-name" maxlength="40" required style="margin:0"><button class="b">Save</button><button type="button" class="b ghost" data-act="nameSkip">Later</button></div></form></section>`;
@@ -392,10 +400,54 @@ new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).obs
 function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
+/** The link a rep sent, as something we can open. Reps sometimes leave off "https://". */
+function postUrl(raw) {
+  let u = String(raw || '').trim(); if (!u || /\s/.test(u)) return null;
+  if (/^http:\/\//i.test(u)) u = 'https://' + u.slice(7);
+  else if (!/^https:\/\//i.test(u)) { if (/[:@]/.test(u) || !u.split('/')[0].includes('.')) return null; u = 'https://' + u; }
+  try { const x = new URL(u); return x.hostname.includes('.') ? x : null; } catch { return null; }
+}
+const isBonusRow = s => s.type === 'bonus' || s.type === 'welcome';
+const postKind = s => s.type === 'share' ? 'Shared their code link' : (TYPE[s.type] || s.type);
 function subRow(s) {
-  return `<li><div><div class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(s.type === 'share' ? 'Shared their code link' : (TYPE[s.type] || s.type))}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></div>
-  <div class="meta">${h(fmt(s.posted_on))} · ${s.points} pts${s.link && /^https:\/\//.test(s.link) ? ` · <a href="${h(s.link)}" target="_blank" rel="noopener">${s.type === 'share' ? 'shop link' : 'view post'}</a>` : ''}${s.proof_path ? ` · <a href="#" data-act="proof" data-id="${h(s.proof_path)}">view screenshot</a>` : ''}</div>${s.status === 'rejected' && s.review_note ? `<div class="meta">Your note: ${h(s.review_note)}</div>` : ''}</div>
-  <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Reject</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status)}</span>`}</div></li>`;
+  const text = `<span class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(postKind(s))}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></span><span class="meta">${h(fmt(s.posted_on))} · ${s.points} pts</span>`;
+  const note = s.status === 'rejected' && s.review_note ? `<div class="meta">Your note: ${h(s.review_note)}</div>` : '';
+  return `<li class="post"><div>${isBonusRow(s) ? `<div class="seepost off">${text}</div>` : `<button type="button" class="seepost" data-act="seePost" data-id="${s.id}">${text}<span class="go">See post <span aria-hidden="true">›</span></span></button>`}${note}</div>
+  <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Not this one</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span>`}</div></li>`;
+}
+/** What the rep posted, with Approve and Not this one right under it. Same as the iPhone app's post screen. */
+function postDlg() {
+  let d = $('#postDlg'); if (d) return d;
+  d = document.createElement('dialog'); d.id = 'postDlg'; d.setAttribute('aria-labelledby', 'postTitle'); document.body.appendChild(d);
+  d.addEventListener('click', e => { if (e.target === d || e.target.closest('[data-post="close"]')) d.close(); });
+  return d;
+}
+async function postOpen(id) {
+  const s = S.subs.find(x => x.id === id); if (!s) return; const d = postDlg(), name = repName(s.rep_id); d.dataset.id = id;
+  const ch = S.challenges.find(c => c.id === s.challenge_id), share = s.type === 'share';
+  const line = (k, v) => v ? `<div class="pl"><span>${k}</span><b>${h(v)}</b></div>` : '';
+  const draw = (found, shot, shotBad) => {
+    const url = postUrl(found?.permalink) || postUrl(s.link), ig = url && /(^|\.)instagram\.com$/i.test(url.hostname), prof = ig && url.pathname.split('/').filter(Boolean).length < 2;
+    const pic = shot || (/^https:\/\//.test(found?.thumbnail_url || '') ? found.thumbnail_url : null);
+    const small = t => `<p class="meta">${h(kept(t))}</p>`;
+    d.innerHTML = `<div class="row sp"><h2 id="postTitle">${h(share ? 'Shop link' : s.type === 'story' ? 'Story' : TYPE[s.type] || 'Post')} from <em>${h(name)}</em></h2><button type="button" class="b sm ghost" data-post="close">Close</button></div>
+      <div class="pbox">${line('Challenge', ch?.title)}${line('Posted', fmt(s.posted_on))}${line('Points', String(s.points))}</div>
+      ${found?.caption ? `<p class="pcap">${h(found.caption)}</p>` : ''}${pic ? `<img class="pshot" src="${h(pic)}" alt="${shot ? 'Screenshot from ' + h(name) : "The post's picture"}">` : s.proof_path && !shotBad ? small('Loading the screenshot…') : ''}${shotBad ? small("The screenshot didn't open. Close this and try again.") : ''}
+      ${url ? `<a class="b ghost plink" href="${h(url.href)}" target="_blank" rel="noopener">${share ? 'Open their shop link' : prof ? 'Open their profile' : ig ? 'Open in Instagram' : 'Open the post'}</a>${share ? small("They shared their code link, so there's no post to open.") : prof ? small(s.status === 'pending' ? 'They sent their profile instead of the post. You can ask for the post link with Not this one.' : 'They sent their profile instead of the post.') : ''}` : s.proof_path ? '' : small(s.link ? `The link they sent doesn't open: ${s.link}` : "They didn't add a link or a screenshot.")}
+      ${s.status === 'pending' ? `<div class="row pans"><button type="button" class="b" data-act="postYes">Approve</button><button type="button" class="b ghost" data-act="postNo">Not this one</button></div>` : `<p><span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span></p>${s.status === 'rejected' && s.review_note ? small('Your note: ' + s.review_note) : ''}`}<p class="meta perr" role="alert"></p>`;
+  };
+  draw(null, null, false); if (!d.open) d.showModal();
+  const [f, p] = await Promise.all([
+    Promise.resolve(sb.from('social_posts').select('caption,thumbnail_url,permalink').eq('submission_id', id).limit(1)).then(r => r.data?.[0] || null, () => null),
+    s.proof_path ? sb.storage.from('proofs').createSignedUrl(s.proof_path, 600).then(r => r.data?.signedUrl || null, () => null) : null]);
+  if ((f || s.proof_path) && d.open && d.dataset.id === id && !d.querySelector('#postNote')) draw(f, p, !!s.proof_path && !p);
+}
+function postAsk(d) { const box = d.querySelector('.pans'); box.outerHTML = `<div class="pans"><label>A note for the rep (optional)<textarea id="postNote" rows="3" maxlength="500" placeholder="What should they change?"></textarea></label><p class="meta">${h(kept("They'll get a notification, with your note if you add one."))}</p><div class="row"><button type="button" class="b" data-act="postSend">Send</button><button type="button" class="b ghost" data-act="postBack">Back</button></div></div>`; $('#postNote').focus(); }
+async function postAnswer(d, patch, ok) {
+  const bs = [...d.querySelectorAll('.pans button')]; bs.forEach(b => b.disabled = true); d.querySelector('.perr').textContent = '';
+  const r = await Promise.resolve(sb.from('submissions').update(patch).eq('id', d.dataset.id)).then(x => x, e => ({ error: e }));
+  if (r?.error) { bs.forEach(b => b.disabled = false); d.querySelector('.perr').textContent = "That didn't save. Check your connection and try again."; return; }
+  d.close(); toast(ok); try { await load(); } catch {} const y = scrollY; render(); scrollTo(0, y);
 }
 function vToday() {
   const act = activeMembers(); const month = today().slice(0, 7);
@@ -735,7 +787,7 @@ async function sgLoad(force) {
   const p = sgProg(); if (!p) return;
   if (S.sg && S.sg.pid === p.id && !force) return;
   const keep = S.sg && S.sg.pid === p.id ? S.sg : null;
-  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, limits: keep?.limits || {}, cap: keep?.cap || '', cap2: keep?.cap2 || '', wish: keep?.wish || false, wishLabel: keep?.wishLabel || '', wishMax: keep?.wishMax || '3', per: keep?.per || {}, name: keep?.name || '', boxId: keep?.boxId || null, pickedItems: keep?.pickedItems, boxes: keep?.boxes || null, people: keep?.people || {}, no: keep?.no || {}, cleared: keep?.cleared || false, petShop: keep?.petShop ?? null, ask: keep?.ask || {}, edit: keep?.edit || false, busy: false, err: null };
+  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, limits: keep?.limits || {}, cap: keep?.cap || '', cap2: keep?.cap2 || '', wish: keep?.wish || false, wishLabel: keep?.wishLabel || '', wishMax: keep?.wishMax || '3', per: keep?.per || {}, name: keep?.name || '', boxId: keep?.boxId || null, pickedItems: keep?.pickedItems, boxes: keep?.boxes || null, people: keep?.people || {}, no: keep?.no || {}, cleared: keep?.cleared || false, petShop: keep?.petShop ?? null, ask: keep?.ask || {}, edit: keep?.edit || false, mode: keep?.mode || '', was: keep?.was || null, from: keep?.from || '', busy: false, err: null };
   const at = S.sg;
   const [g, ppl, bx] = await Promise.all([sb.rpc('collabist_brand_gifts', { p: p.id }), sb.rpc('collabist_gift_people', { p: p.id }), giftsFn({ action: 'boxes', program_id: p.id })]);
   if (S.sg !== at) return;   // another brand was picked while this loaded
@@ -744,7 +796,7 @@ async function sgLoad(force) {
   if (S.sg.petShop == null && S.sg.products?.length) S.sg.petShop = S.sg.products.some(sgPetItem);
   // With one saved gift there's nothing to choose between, so it's ready to send. Clear takes it off.
   const one = S.sg.boxes.length === 1 ? S.sg.boxes[0] : null;
-  if (one && !S.sg.cleared && !S.sg.boxId && !S.sg.picked.length && !S.sg.wish && !(one.items || []).some(x => x.hold)) sgFill(S.sg, one);
+  if (one && !S.sg.mode && !S.sg.cleared && !S.sg.boxId && !S.sg.picked.length && !S.sg.wish && !(one.items || []).some(x => x.hold)) sgFill(S.sg, one);
   sgRedraw();
 }
 /** Pet questions start on only when the store sells things for pets. The brand can change it for each gift. */
@@ -757,7 +809,9 @@ function sgFill(sg, b) {
     limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', cap2: b.rules?.cap_multi ? String(b.rules.cap_multi) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', wishMax: b.rules?.wish ? String(+b.rules.wish.max || 1) : '3', per: {}, ask: { pets: b.rules?.ask?.pets !== false, colors: b.rules?.ask?.colors !== false } });
   for (const x of b.items) { const k = x.group ? sg.groups[x.id] : x.id; sg.per[k] = (b.rules?.per_pet || []).includes(x.group || x.id); }
 }
-const sgEmpty = sg => Object.assign(sg, { per: {}, boxId: null, name: '', picked: [], note: '', groups: {}, gnames: {}, limits: {}, cap: '', cap2: '', wish: false, wishLabel: '', wishMax: '3', edit: false, ask: {} });
+const sgEmpty = sg => Object.assign(sg, { per: {}, boxId: null, name: '', picked: [], note: '', groups: {}, gnames: {}, limits: {}, cap: '', cap2: '', wish: false, wishLabel: '', wishMax: '3', edit: false, ask: {}, mode: '', from: '' });
+/** Leaves the editor and puts back the gift that was ready to send, if there was one. */
+function sgLeave(sg) { const b = sg.boxes.find(x => x.id === sg.was); sgEmpty(sg); sg.was = null; if (b) sgFill(sg, b); else sg.cleared = true; }
 /** "Ashley M.", "Ashley M. and June T.", or "Ashley M. and 3 more". */
 const sgTo = ids => ids.length < 3 ? ids.map(repName).join(' and ') : `${repName(ids[0])} and ${ids.length - 1} more`;
 const SG_KIND = { dog: 'dog', cat: 'cat', other: 'pet' };
@@ -788,7 +842,7 @@ function vStoreGifts() {
   const img = u => u && /^https:\/\//.test(u) ? `<img src="${h(u + (u.includes('?') ? '&' : '?') + 'width=120')}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none">` : '<span style="width:44px;height:44px;border-radius:10px;background:var(--card2,#f8f0eb);flex:none"></span>';
   const picked = sg ? sg.picked.map(id => (sg.products || []).find(x => x.id === id) || sg.pickedItems?.[id]).filter(Boolean) : [];
   const gifts = sg?.gifts || [];
-  const using = sg?.boxId ? (sg.boxes || []).find(b => b.id === sg.boxId) : null, has = !!sg && !!(picked.length || sg.wish), what = using ? using.name : 'this gift', asksPets = !!sg && sgAsks(sg, 'pets');
+  const editing = !!sg?.mode, using = sg?.boxId && !editing ? (sg.boxes || []).find(b => b.id === sg.boxId) : null, has = !!sg && !!(picked.length || sg.wish), what = using ? using.name : 'this gift', asksPets = !!sg && sgAsks(sg, 'pets');
   const used = sg ? SG_GROUPS.filter(g => picked.some(x => sg.groups[x.id] === g)) : [];
   const retailEach = picked.filter(x => !sg.groups[x.id]).reduce((s, x) => s + priceOf(x), 0) + used.reduce((s, g) => s + Math.max(0, ...picked.filter(x => sg.groups[x.id] === g).map(priceOf)), 0);
   // Least and most the brand's own picks can add up to, so the owner can see what's left for a wish pick.
@@ -807,9 +861,9 @@ function vStoreGifts() {
   const choiceLines = b => { const m = new Map(); for (const x of b.items || []) { const k = x.group || 'Everyone gets'; m.set(k, [...(m.get(k) || []), x]); }
     return [...m].map(([k, l]) => `<div class="meta" style="margin-top:8px"><b>${h(k)}</b>${l[0].group ? ' · reps choose one' : ''}${(b.rules?.per_pet || []).includes(l[0].group || l[0].id) ? ' · can ask for one per pet' : ''}${l.map(x => `<br>${h(kept(x.title))}${x.variants?.length ? `\u00a0·\u00a0${money(priceOf(x))}` : ''}${x.hold ? ` <span style="color:var(--warn);font-weight:600">${h(x.hold)}</span>` : ''}`).join('')}</div>`).join('')
       + (b.rules?.wish ? `<div class="meta" style="margin-top:8px"><b>${h(b.rules.wish.label || "Something you've been wanting")}</b><br>${+b.rules.wish.max > 1 ? `Up to ${+b.rules.wish.max} things from your store within what's left` : "One thing from your store within what's left"}</div>` : ''); };
-  const saved = sg?.boxes?.length ? `<p class="meta mt"><b>Saved gifts</b></p><ul class="list">${sg.boxes.map(b => { const held = (b.items || []).filter(x => x.hold).length, on = sg.boxId === b.id;
+  const saved = editing ? '' : sg?.boxes?.length ? `<p class="meta mt"><b>Saved gifts</b></p><ul class="list">${sg.boxes.map(b => { const held = (b.items || []).filter(x => x.hold).length, on = sg.boxId === b.id;
     return `<li style="align-items:flex-start${on ? ';border:2px solid var(--ok);border-radius:16px;padding:14px;background:var(--card);margin:0 0 10px' : ''}"><div style="flex:1 1 300px"><div class="who">${h(b.name)} ${held ? `<span class="pill warn">${held} not ready</span>` : `<span class="pill ok">${on ? '\u2713 Using this gift' : 'Ready to send'}</span>`}</div><div class="meta">${b.rules?.cap ? `Up to ${money(+b.rules.cap)} at full retail${b.rules.cap_multi ? `, or ${money(+b.rules.cap_multi)} with two or more pets` : ''}. ` : ''}Only reps you tick will get it.</div>${choiceLines(b)}</div>
-    <div class="row">${on ? `<button class="b sm ghost" data-act="sgClear">Clear</button>` : `<button class="b" data-act="sgUse" data-id="${h(b.id)}">Use this gift</button>`}<a class="b sm ghost" href="/gift.html?preview=${h(b.id)}" target="_blank" rel="noopener">See it as a rep</a><button class="b sm ghost" data-act="sgDrop" data-id="${h(b.id)}">Delete</button></div></li>`; }).join('')}</ul>` : sg?.boxErr ? `<p class="meta mt" style="color:var(--warn)">${h(kept(sg.boxErr))}</p>` : '';
+    <div class="row">${on ? `<button class="b sm ghost" data-act="sgClear">Clear</button>` : `<button class="b" data-act="sgUse" data-id="${h(b.id)}">Use this gift</button>`}<button class="b sm ghost" data-act="sgEdit" data-id="${h(b.id)}" aria-label="Edit ${h(b.name)}">Edit</button><details class="more"><summary aria-label="More for ${h(b.name)}"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="menu"><button type="button" data-act="sgCopy" data-id="${h(b.id)}">Duplicate</button><a href="/gift.html?preview=${h(b.id)}" target="_blank" rel="noopener">See it as a rep</a><hr><button type="button" data-act="sgDrop" data-id="${h(b.id)}">Delete</button></div></details></div></li>`; }).join('')}</ul>` : sg?.boxErr ? `<p class="meta mt" style="color:var(--warn)">${h(kept(sg.boxErr))}</p>` : '';
   // Extras reps asked for. The whole gift waits, so it ships together.
   const asks = gifts.filter(g => g.status === 'chosen' && g.extras?.length).map(g => { const no = sg.no[g.id] || [], yes = g.extras.filter((_, i) => !no.includes(i)), add = yes.reduce((s, x) => s + (+x.price || 0), 0);
     return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(g.rep_name || 'Rep')}</div><div class="meta">${sgPicked(g, money)}</div>
@@ -824,13 +878,13 @@ function vStoreGifts() {
       <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div>${g.status === 'offered' ? '' : sgDetails(g)}</li>`; }).join('')}</ul>` : '';
   return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept(`Pick reps and products. Each rep ${sg && !sgAsks(sg, 'pets') ? '' : 'adds their pets, '}${sg && !sgAsks(sg, 'pets') ? 'picks sizes and' : 'picks sizes, and'} confirms their address, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.`)}</p></div>
     <div class="row">${ps.length > 1 ? ps.map(x => `<button class="chip" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}">${h(x.name)}</button>`).join('') : ''}<a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
-    ${!sg ? '<p class="meta mt">Loading your store…</p>' : `${asks ? `<p class="meta mt"><b>Needs your answer</b></p><ul class="list">${asks}</ul>` : ''}${saved}<div class="grid2 mt" id="sgBuild">
-      <div><p class="meta"><b>Who's it for</b> ${members.length > 1 ? `<button class="b sm ghost" data-act="sgAll">${sg.reps.length === members.length ? 'Clear' : 'All reps'}</button>` : ''}</p>
+    ${!sg ? '<p class="meta mt">Loading your store…</p>' : `${asks ? `<p class="meta mt"><b>Needs your answer</b></p><ul class="list">${asks}</ul>` : ''}${saved}${editing ? `<div class="mt" id="sgEditing"><h3 style="margin:0">${sg.mode === 'copy' ? `New gift, copied from ${h(sg.from)}` : `Edit ${h(sg.from)}`}</h3><p class="meta">${kept(sg.mode === 'copy' ? `${sg.from} stays as it is. Your new gift is added when you save.` : "Saving changes this gift for next time. Gifts you've already offered keep what was offered.")}</p></div>` : ''}<div class="grid2 mt" id="sgBuild">
+      <div>${editing ? `<label>Name<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label>` : `<p class="meta"><b>Who's it for</b> ${members.length > 1 ? `<button class="b sm ghost" data-act="sgAll">${sg.reps.length === members.length ? 'Clear' : 'All reps'}</button>` : ''}</p>
         ${members.length ? `<ul class="list" style="max-height:340px;overflow:auto;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${members.map(m => { const x = sg.people[m.rep_id], pl = sgPets(x?.pets);
-          return `<li><label style="display:flex;gap:12px;align-items:center;margin:0;width:100%;cursor:pointer"><input type="checkbox" data-sgr="${m.rep_id}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.reps.includes(m.rep_id) ? 'checked' : ''}><span><span class="who">${h(repName(m.rep_id))}</span><br><span class="meta">${[asksPets ? h(pl || 'No pets added yet') : '', x?.colors && sgAsks(sg, 'colors') ? `Loves ${h(x.colors)}` : ''].filter(Boolean).join('<br>')}</span></span></label></li>`; }).join('')}</ul>` : '<span class="meta">No active reps yet.</span>'}
+          return `<li><label style="display:flex;gap:12px;align-items:center;margin:0;width:100%;cursor:pointer"><input type="checkbox" data-sgr="${m.rep_id}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.reps.includes(m.rep_id) ? 'checked' : ''}><span><span class="who">${h(repName(m.rep_id))}</span><br><span class="meta">${[asksPets ? h(pl || 'No pets added yet') : '', x?.colors && sgAsks(sg, 'colors') ? `Loves ${h(x.colors)}` : ''].filter(Boolean).join('<br>')}</span></span></label></li>`; }).join('')}</ul>` : '<span class="meta">No active reps yet.</span>'}`}
         <label class="mt">Note for the rep (optional)<input id="sg_note" maxlength="300" value="${h(sg.note)}" placeholder="A little something for the holidays!"></label>
-        ${using ? `<details class="mt" data-sgedit ${sg.edit || capBad ? 'open' : ''}><summary style="cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 0">Change what's in this gift</summary>` : ''}
-        ${picked.length ? `<p class="meta mt"><b>${using ? 'In this gift' : 'Sending'}</b> · ${cap && sg.wish ? 'up to ' + money(cap) : money(retailEach)} retail each${cap2 > cap && sg.wish ? `, or ${money(cap2)} with two or more pets` : ''}</p>
+        ${using ? `<details class="mt" data-sgedit ${sg.edit || capBad ? 'open' : ''}><summary style="cursor:pointer;color:var(--ink);font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 0">Change it just for this send</summary><p class="meta">${kept('To change the saved gift itself, tap Edit on it above.')}</p>` : ''}
+        ${picked.length ? `<p class="meta mt"><b>${using || editing ? 'In this gift' : 'Sending'}</b> · ${cap && sg.wish ? 'up to ' + money(cap) : money(retailEach)} retail each${cap2 > cap && sg.wish ? `, or ${money(cap2)} with two or more pets` : ''}</p>
         <ul class="list">${picked.map(x => `<li><div style="flex:1 1 160px"><div class="who">${h(kept(x.title))}</div>${x.hold ? `<div class="meta" style="color:var(--warn)">${h(x.hold)}</div>` : ''}<button data-act="sgTake" data-id="${h(x.id)}" aria-label="Take ${h(x.title)} off" style="all:unset;cursor:pointer;color:var(--ink);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 0">Take off</button></div><div style="display:flex;gap:8px;align-items:center;flex:0 1 auto;min-width:0;max-width:100%"><select data-sgg="${h(x.id)}" aria-label="Who gets ${h(x.title)}" style="width:auto;min-width:0;flex:0 1 auto;text-overflow:ellipsis">${[['', 'Everyone'], ...SG_GROUPS.slice(0, Math.min(SG_GROUPS.length, Math.max(0, ...used.map(g => SG_GROUPS.indexOf(g) + 1)) + 1)).map(g => [g, (sg.gnames[g] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(g) + 1)])].map(([g, l]) => `<option value="${g}" ${(sg.groups[x.id] || '') === g ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>${sg.groups[x.id] ? `<span class="meta" style="flex:none">Max</span><input data-sgl="${h(x.id)}" type="number" inputmode="numeric" min="1" step="1" value="${h(sg.limits[x.id] || '')}" placeholder="No limit" aria-label="How many reps can choose ${h(x.title)}" style="width:112px;flex:none">${+sg.limits[x.id] > 0 && nReps ? `<span class="meta" style="flex:none" title="Share of the reps you picked">${Math.min(100, Math.round(+sg.limits[x.id] / nReps * 100))}%</span>` : ''}` : ''}</div></li>`).join('')}</ul>
         ${used.map(g => `<label class="mt">Name for choice ${SG_GROUPS.indexOf(g) + 1} (reps pick one)<input id="sg_gn_${g}" maxlength="40" value="${h(sg.gnames[g] || '')}" placeholder="Bag charm"></label>${(() => { const opts = picked.filter(x => sg.groups[x.id] === g), lim = opts.filter(x => +sg.limits[x.id] > 0), room = lim.reduce((s, x) => s + +sg.limits[x.id], 0);
           const line = !lim.length ? 'No limits, so reps can all choose the same one.' : lim.length < opts.length ? `First come, first served on ${lim.length} of ${opts.length} options.` : !nReps ? `Room for ${room} rep${room === 1 ? '' : 's'}, first come, first served.` : room < nReps ? `Room for ${room} of your ${nReps} reps. Raise a limit so everyone can choose.` : `Room for ${room} and you picked ${nReps}, first come, first served.`;
@@ -846,11 +900,12 @@ function vStoreGifts() {
         ${asksPets && (cap || cap2) ? `<label>Total with two or more pets (optional)<input id="sg_cap2" type="number" inputmode="decimal" min="1" value="${h(sg.cap2)}" placeholder="200"></label>` : ''}
         ${capNote ? `<p class="meta" ${capBad ? 'style="color:var(--warn)"' : ''}>${kept(capNote)}</p>` : ''}
         ${sg.wish && cap && !capBad ? `<p class="meta">${kept(costNote)}</p>` : ''}` : ''}${using ? '</details>' : ''}
+${editing ? `<div class="row mt"><button class="b" data-act="sgSave" ${!has || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Saving…' : sg.mode === 'copy' ? 'Save new gift' : 'Save changes'}</button><button class="b ghost" data-act="sgCancel" ${sg.busy ? 'disabled' : ''}>Cancel</button></div>` : `
         ${has && sg.reps.length ? `<p class="mt" style="margin-bottom:0"><b>Sending ${h(what)}</b> to ${h(kept(sgTo(sg.reps)))}</p>` : has && using ? `<p class="mt" style="margin-bottom:0"><b>${h(what)}</b> is ready. ${kept('Tick who it\'s for above.')}</p>` : ''}
         <button class="b mt" data-act="sgSend" ${!sg.reps.length || !has || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : !has ? (sg.boxes?.length ? 'Choose a gift to send' : 'Add a product to send') : !sg.reps.length ? 'Choose who it\'s for' : `Offer to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}`}</button>
         <p class="meta">${kept("Nothing is ordered until each rep picks. Orders are $0 with free shipping.")}</p>
-        ${picked.length || sg.wish ? `<label class="mt">Save this gift for later<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label><button class="b sm ghost" data-act="sgSave" ${sg.busy ? 'disabled' : ''}>${sg.boxId ? 'Save changes' : 'Save for later'}</button>` : ''}</div>
-      <div><p class="meta"><b>${using ? 'Add more products (optional)' : 'What to send'}</b></p>
+        ${!using && (picked.length || sg.wish) ? `<label class="mt">Save this gift for later<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label><button class="b sm ghost" data-act="sgSave" ${sg.busy ? 'disabled' : ''}>Save for later</button>` : ''}`}</div>
+      <div><p class="meta"><b>${using || editing ? 'Add more products (optional)' : 'What to send'}</b></p>
         <div class="row"><input id="sg_q" placeholder="Search ${h(p.name)} products" value="${h(sg.q)}" style="flex:1"><button class="b sm ghost" data-act="sgSearch">Search</button></div>
         ${sg.err ? `<p class="meta" style="color:var(--warn)">${h(sg.err)}</p>` : ''}
         <ul class="list" style="max-height:420px;overflow:auto;margin-top:16px;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
@@ -898,6 +953,10 @@ async function sgClick(a, id) {
     const r = await giftsFn({ action: 'delete_box', program_id: sg.pid, box_id: id }); toast(r.error || 'Deleted.'); if (sg.boxId === id) sg.boxId = null; await sgLoad(true); return true; }
   if (a === 'sgUse') { const b = sg.boxes.find(x => x.id === id); if (!b) return true; keepNote(); sg.cleared = false; sgFill(sg, b);
     sgRedraw(); $('#sgBuild')?.scrollIntoView({ behavior: 'smooth' }); return true; }
+  if (a === 'sgEdit' || a === 'sgCopy') { const b = sg.boxes.find(x => x.id === id); if (!b) return true; keepNote(); sg.was = sg.boxId; sgFill(sg, b);
+    Object.assign(sg, { mode: a === 'sgEdit' ? 'edit' : 'copy', from: b.name, edit: false }); if (a === 'sgCopy') Object.assign(sg, { boxId: null, name: ('Copy of ' + b.name).slice(0, 60) });
+    sgRedraw(); $('#sgEditing')?.scrollIntoView({ block: 'start' }); const n = $('#sg_name'); if (a === 'sgCopy') { n?.focus(); n?.select(); } return true; }
+  if (a === 'sgCancel') { sgLeave(sg); sgRedraw(); return true; }
   if (a === 'sgClear') { sg.cleared = true; sgEmpty(sg); sgRedraw(); return true; }
   if (a === 'sgSend' || a === 'sgSave') { keepNote(); const keepAll = a === 'sgSave', nameOf = x => sg.groups[x.id] ? (sg.gnames[sg.groups[x.id]] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(sg.groups[x.id]) + 1) : '';
     // What was opened from a saved gift keeps its own size chart and "not ready" note.
@@ -916,7 +975,7 @@ async function sgClick(a, id) {
     const rules = { ...(+sg.cap > 0 ? { cap: +sg.cap, ...(askPets && +sg.cap2 > 0 ? { cap_multi: +sg.cap2 } : {}) } : {}), ...(sg.wish ? { wish: { label: sg.wishLabel.trim(), ...(wm > 1 ? { max: wm } : {}) } } : {}), ...(Object.keys(limits).length ? { limits } : {}), ...(per.length ? { per_pet: per } : {}), ...(askPets && askColors ? {} : { ask: { pets: askPets, colors: askColors } }) };
     if (keepAll) { if (!sg.name.trim()) { toast('Give this gift a name first.'); $('#sg_name')?.focus(); return true; }
       sg.busy = true; sgRedraw(); const r = await giftsFn({ action: 'save_box', program_id: sg.pid, ...(sg.boxId ? { box_id: sg.boxId } : {}), name: sg.name.trim(), items, rules, note: sg.note.trim() || null }); sg.busy = false;
-      toast(r.error || 'Saved. Nothing was sent.'); if (r.error) { sgRedraw(); return true; } const n = sg.name.trim(); await sgLoad(true); if (!S.sg.boxId) S.sg.boxId = S.sg.boxes.find(b => b.name === n)?.id || null; sgRedraw(); return true; }
+      toast(r.error || (sg.mode === 'edit' ? 'Changes saved. Nothing was sent.' : 'Saved. Nothing was sent.')); if (r.error) { sgRedraw(); return true; } if (sg.mode) { await sgLoad(true); sgLeave(S.sg); sgRedraw(); return true; } const n = sg.name.trim(); await sgLoad(true); if (!S.sg.boxId) S.sg.boxId = S.sg.boxes.find(b => b.name === n)?.id || null; sgRedraw(); return true; }
     if (!confirm(`Send ${sg.boxId && sg.name.trim() ? `"${sg.name.trim()}"` : 'this gift'} to ${sgTo(sg.reps)}? They'll be told right away.`)) return true;
     sg.busy = true; sgRedraw();
     const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: sg.reps, items, rules, note: sg.note.trim() || null });
@@ -968,7 +1027,8 @@ function vSettings() {
     <h3 class="mt">Shopify</h3>${st.shop_domain ? `<div class="conn"><span class="pill ok">Connected</span><b>${h(st.shop_domain)}</b></div><p class="meta connsub">${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
     ${st.shop_domain
       ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
-      : `<p><a class="b" href="https://apps.shopify.com/the-collabist" target="_blank" rel="noopener">Add The Collabist in Shopify</a></p><p class="meta">${kept('Install it from the Shopify App Store, then tap Set up my rep program in the app to link this brand.')}</p>`}
+      : S.plans?.[p.account_id] === 'house' ? `<label>Your store's Shopify address<input id="dom_${p.id}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="yourstore.myshopify.com"></label><p><button type="button" class="b" data-act="shopConnect" data-id="${p.id}">Connect Shopify</button></p>`
+      : `<p><b>Shopify connection opens soon</b></p><p class="meta">${kept('You can still invite reps, set challenges and tiers, approve posts, share updates, and chat with your team.')}</p><p class="meta">${kept('Live rep codes, sales, and gifts from your store start once your store is connected.')}</p>`}
     <button class="b">Save</button></form>${programSettings(p)}</section>`; }).join('')}</div>${connectorSettings()}`;
 }
 const PP_NOTE = { yes: ['What creators should know (optional)', 'Budgets start at $150 per Reel. We look for dog lovers with an engaged local audience.'],
@@ -1647,6 +1707,12 @@ document.addEventListener('click', e => {
   if (a === 'insReload') { S.ins = null; S.insKey = null; S.insErr = null; render(); return; }
   if (a === 'approve') return act(() => sb.from('submissions').update({ status: 'approved' }).eq('id', id), 'Approved');
   if (a === 'reject') { const note = prompt('Not approving this one. Add a note for the rep so they know what to change (optional):', ''); if (note === null) return; return act(() => sb.from('submissions').update({ status: 'rejected', review_note: note.trim() || null }).eq('id', id), 'Not approved. The rep has been told.'); }
+  if (a === 'seePost') return void postOpen(id);
+  if (/^post(Yes|No|Send|Back)$/.test(a || '')) { const d = $('#postDlg');
+    if (a === 'postYes') return void postAnswer(d, { status: 'approved' }, 'Approved');
+    if (a === 'postNo') return postAsk(d);
+    if (a === 'postBack') return void postOpen(d.dataset.id);
+    return void postAnswer(d, { status: 'rejected', review_note: ($('#postNote').value || '').trim() || null }, 'Not approved. The rep has been told.'); }
   if (a === 'proof') { e.preventDefault?.(); return (async () => { const r = await sb.storage.from('proofs').createSignedUrl(id, 600); if (r.error || !r.data?.signedUrl) return toast("The screenshot didn't open. Try again."); window.open(r.data.signedUrl, '_blank', 'noopener'); })(); }
   if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
   if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge is open to reps');
@@ -1720,7 +1786,7 @@ document.addEventListener('click', e => {
       if (f.error) { let m = f.error.message; try { m = (await f.error.context.json()).error || m; } catch {} return { error: { message: 'Approved, but Shopify said: ' + m } }; } return f; }, ok ? 'Approved. The code is live.' : 'Asked them to pick another'); }
   if (a === 'importCancel') { S.importRows = null; return rer(); }
   if (a === 'importGo') { const rows = S.importRows.filter(r => !r._skip).map(({ _skip, ...r }) => r);
-    return act(async () => { const r = await sb.from('rep_invites').upsert(rows, { onConflict: 'email', ignoreDuplicates: true }); if (!r.error) S.importRows = null; return r; }, `Imported ${rows.length} reps`); }
+    return act(async () => { const r = await sb.from('rep_invites').upsert(rows, { onConflict: 'email,program_id', ignoreDuplicates: true }); if (!r.error) S.importRows = null; return r; }, `Imported ${rows.length} reps`); }
   if (a === 'copyWelcome') { navigator.clipboard?.writeText(welcomeEmail()).then(() => toast('Welcome email copied'), () => toast('Copy failed')); return; }
   if (a === 'formFilter') { S.formFilter = id; return rer(); }
   if (a === 'fdTpl') { fdStart(FORM_TPL.find(x => x[0] === id)); return rer(); }
@@ -1763,9 +1829,9 @@ document.addEventListener('change', e => {
 document.addEventListener('submit', e => {
   if (e.target.id === 'impOne') { e.preventDefault(); const f = new FormData(e.target), g = k => String(f.get(k) || '').trim();
     const email = g('email').toLowerCase(), first = g('first'); if (!first || !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)) return toast('Add a first name and a full email');
-    if (S.invites.some(i => (i.email || '').toLowerCase() === email)) return toast('That email is already on your list');
+    const pid = g('prog') || S.programs[0].id; if (S.invites.some(i => i.program_id === pid && (i.email || '').toLowerCase() === email)) return toast('That email is already on your list');
     const hd = g('handle').replace(/^@+/, ''), code = g('code').toUpperCase().replace(/[^A-Z0-9]/g, '');
-    const row = { program_id: g('prog') || S.programs[0].id, email, first_name: first, last_initial: g('last').slice(0, 1).toUpperCase() || null, handle: hd ? '@' + hd : null, discount_code: code || null, source: 'import' };
+    const row = { program_id: pid, email, first_name: first, last_initial: g('last').slice(0, 1).toUpperCase() || null, handle: hd ? '@' + hd : null, discount_code: code || null, source: 'import' };
     return act(() => sb.from('rep_invites').insert(row), first + ' added. Their spot is ready when they sign in with that email.'); }
   if (e.target.id === 'brandForm') { e.preventDefault(); const name = String(new FormData(e.target).get('name') || '').trim(); if (!name) return toast('Name the brand first');
     if (S.programs.some(p => p.name.toLowerCase() === name.toLowerCase())) return toast('You already have a brand with that name');
@@ -1875,7 +1941,7 @@ Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, i
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>
-<script src="giveaways.js?v=3"></script>
+<script src="giveaways.js?v=4"></script>
 <script src="giftsets.js?v=1"></script>
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
