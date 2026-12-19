@@ -116,7 +116,11 @@ const limitLeft = it => { const n = gift.options_left?.[it.id]; return n == null
 const top_ = it => Math.max(0, ...(it.variants || []).map(v => +v.price || 0));
 const priceNow = it => { const v = (it.variants || []).find(x => x.id === pick[it.id]); return v ? +v.price || 0 : top_(it); };
 // What's left of the gift's total once the other picks are in. The server checks the same thing.
-const left = () => Math.max(0, Math.round((+gift.rules.cap - wanted().reduce((s, it) => s + priceNow(it), 0)) * 100) / 100);
+// Two or more pets get the higher total when the brand set one. Extras come out of the same total.
+const limit = () => +(gift.rules?.cap_multi && new Set(named().map(p => p.name.trim().toLowerCase())).size > 1 ? gift.rules.cap_multi : gift.rules?.cap || 0);
+const extraPrice = x => { const it = gift.items.find(i => i.id === x.item), v = it?.variants.find(i => i.id === x.variant); return v ? +v.price || 0 : it ? top_(it) : 0; };
+const spent = () => Math.round((wanted().reduce((s, it) => s + priceNow(it), 0) + extras().reduce((s, x) => s + extraPrice(x), 0)) * 100) / 100;
+const left = () => Math.max(0, Math.round((limit() - spent()) * 100) / 100);
 const picksDone = () => groups().every(([g]) => chose[g]) && wanted().every(it => pick[it.id]);
 const wishDone = () => !gift.rules?.wish || wish?.skip || !!wish?.variant;
 const wanted = () => [...fixed(), ...groups().map(([g, list]) => list.find(it => it.id === chose[g])).filter(Boolean)];
@@ -135,6 +139,7 @@ function missing() {
   const it = [...wanted().filter(asksPet)].find(it => named().length > 1 && petOf(slot(it)) == null);
   if (it) return `Choose which pet the ${it.title} is for.`;
   if (extras().some(x => !x.variant)) return 'Pick a size for each extra.';
+  if (limit() && spent() > limit() + 0.004) return extras().length ? `That's ${money(spent())} with your extras, and your gift goes up to ${money(limit())}. Take off an extra or change a pick.` : `That's ${money(spent())}, and your gift goes up to ${money(limit())}. Change a pick.`;
   if (!wishDone()) return 'Choose your wish pick, or skip it.';
   if (!['first_name', 'address1', 'city', 'zip'].every(k => addr[k].trim())) return 'Add your name and shipping address.';
   return goodEmail() ? '' : 'Add your email.';
@@ -193,7 +198,7 @@ function sizeNote(it) {
 function extrasView(it) {
   const o = others(it), k = slot(it); if (!o.length) return '';
   const list = it.group ? (gift.items || []).filter(x => x.group === it.group && (x.variants || []).length) : [it];
-  return `<div class="side"><p class="meta" style="margin:14px 0 8px">${h(kept(`Want one for your other pets too? ${gift.brand} says yes or no before your gift ships.`))}</p>${o.map(p => { const x = extra[k]?.[p.i], on = x && list.find(i => i.id === x.item);
+  return `<div class="side"><p class="meta" style="margin:14px 0 8px">${h(kept(`Want one for your other pets too? ${gift.brand} says yes or no before your gift ships.${limit() ? ` Extras count toward your ${money(limit())}.` : ''}`))}</p>${o.map(p => { const x = extra[k]?.[p.i], on = x && list.find(i => i.id === x.item);
     return `<label class="ask"><input type="checkbox" data-ex="${h(k)}" data-p="${p.i}" id="ex_${h(k + p.i)}" ${x ? 'checked' : ''}>Ask for one for ${h(p.name)}</label>${!x ? '' : `<div class="extra">${list.length > 1 ? `<label>Which one<select data-exitem="${h(k)}" data-p="${p.i}" id="ei_${h(k + p.i)}">${list.map(i => `<option value="${h(i.id)}" ${i.id === x.item ? 'selected' : ''} ${limitLeft(i) === 0 ? 'disabled' : ''}>${h(i.title)}${limitLeft(i) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : ''}${on && !oneSize(on) ? `<label>${on.variants.some(v => opts(v).length > 1) ? 'Style' : 'Size'} for ${h(p.name)}<select data-exsize="${h(k)}" data-p="${p.i}" id="es_${h(k + p.i)}"><option value="">Choose</option>${on.variants.map(v => `<option value="${h(v.id)}" ${v.id === x.variant ? 'selected' : ''}>${h(label(v))}</option>`).join('')}</select></label>${on.id !== it.id ? chartView(on) : ''}` : ''}</div>`}`; }).join('')}</div>`;
 }
 /** Starts with the pet's own size when the item comes in it. The rep can always change it. */
@@ -253,13 +258,13 @@ function syncWish() {
   const max = left(); if (wish && wish.max === max) return;
   const was = wish; wish = { max, q: was?.q || '', collection: was?.collection || '', collections: was?.collections || null, products: [], after: null, busy: false, err: '', item: null, variant: null, skip: !!was?.skip };
   if (was?.variant) { const v = was.item.variants.find(x => x.id === was.variant);
-    if (v && +v.price <= max) { wish.item = was.item; wish.variant = was.variant; } else toast(`You have ${money(max)} left now, so choose another wish pick.`); }
+    if (v && +v.price <= max) { wish.item = was.item; wish.variant = was.variant; } else toast(max < 1 ? 'Your other picks use the whole gift now, so we took off your wish pick.' : `You have ${money(max)} left now, so choose another wish pick.`); }
   if (max >= 1) findWish();
 }
 function wishView() {
   const W = gift.rules?.wish; if (!W) return '';
   const head = `<div class="sec"><h3>${h(W.label || "Something you've been wanting")}</h3>`;
-  if (!picksDone() || !wish) return head + `<p class="meta">${h(kept(`Make your other picks first. Then choose anything from ${gift.brand} with what's left of your ${money(+gift.rules.cap)} gift.`))}</p></div>`;
+  if (!picksDone() || !wish) return head + `<p class="meta">${h(kept(`Make your other picks first. Then choose anything from ${gift.brand} with what's left of your ${money(limit())} gift.`))}</p></div>`;
   if (wish.max < 1) return head + `<p class="meta">${h(kept("Your other picks use the whole gift, so there's nothing left for this one."))}</p><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="wskip" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${wish.skip ? 'checked' : ''}> That's okay, send my other picks</label></div>`;
   const skip = `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="wskip" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${wish.skip ? 'checked' : ''}> Skip this one</label>`;
   if (wish.skip) return head + skip + '</div>';
@@ -284,7 +289,7 @@ function render() {
   if (!gift) {
     $('#view').innerHTML = `${done}<section class="panel${done ? ' mt' : ''}"><h2>Be gift <em>ready</em></h2><p class="lead">${h(kept('No gift is waiting right now. Add your pets and where to ship, and your next one takes a minute.'))}</p>${petsView()}${shipView()}<button class="b" id="save" style="width:100%" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button></section>`; return; }
   const many = open().length > 1 ? `<section class="panel" style="margin-bottom:18px"><label style="margin:0">You have ${open().length} gifts to choose<select id="which">${open().map((g, i) => `<option value="${h(g.id)}" ${g.id === gift.id ? 'selected' : ''}>${h(g.brand)}${open().filter(x => x.brand === g.brand).length > 1 ? ` (gift ${i + 1})` : ''}</option>`).join('')}</select></label></section>` : '';
-  const cap = gift.rules?.cap && gift.rules?.wish ? `<p class="meta">${h(kept(`This gift goes up to ${money(+gift.rules.cap)} in all.`))}</p>` : '';
+  const cap = gift.rules?.cap && gift.rules?.wish ? `<p class="meta">${h(kept(`This gift goes up to ${money(+gift.rules.cap)} in all${gift.rules.cap_multi > gift.rules.cap ? `, or ${money(+gift.rules.cap_multi)} if you have two or more pets` : ''}.`))}</p>` : '';
   const below = it => petPick(it) + sizes(it) + sizeNote(it) + extrasView(it);
   const need = missing(), ask = extras().length;
   $('#view').innerHTML = (preview ? `<section class="hint" style="margin-bottom:18px"><b>This is a preview.</b> ${h(kept("It's what a rep sees. Try every pick. Nothing here is sent, ordered, or saved."))}</section>` : many) + `<section class="panel"><h2>A gift from <em>${h(gift.brand)}</em></h2>
@@ -340,9 +345,9 @@ document.addEventListener('change', e => { const t = e.target, d = t.dataset;
     const it = wanted().find(x => slot(x) === k), p = pets[was], v = it?.variants.find(x => x.id === pick[it.id]);
     // A size we filled in from the last pet gives way to the new pet's size. A size the rep picked stays.
     if (it && !oneSize(it) && v && p?.size && sizeIs(v, p.size) && pets[petFor[k]]?.size) delete pick[it.id]; if (it) fit(it); return changed(); }
-  if (d.ex) { const it = wanted().find(x => slot(x) === d.ex), i = +d.p; extra[d.ex] = extra[d.ex] || {}; if (t.checked) { extra[d.ex][i] = { item: it.id }; fitExtra(d.ex, i); } else delete extra[d.ex][i]; return redraw(); }
-  if (d.exitem) { extra[d.exitem][d.p].item = t.value; fitExtra(d.exitem, +d.p); return redraw(); }
-  if (d.exsize) { extra[d.exsize][d.p].variant = t.value; return redraw(); }
+  if (d.ex) { const it = wanted().find(x => slot(x) === d.ex), i = +d.p; extra[d.ex] = extra[d.ex] || {}; if (t.checked) { extra[d.ex][i] = { item: it.id }; fitExtra(d.ex, i); } else delete extra[d.ex][i]; return changed(); }
+  if (d.exitem) { extra[d.exitem][d.p].item = t.value; fitExtra(d.exitem, +d.p); return changed(); }
+  if (d.exsize) { extra[d.exsize][d.p].variant = t.value; return changed(); }
   if (d.pet && d.k !== 'name') { pets[d.pet][d.k] = t.value; if (gift && d.k === 'size') for (const it of wanted()) fit(it); return gift && d.k === 'size' ? changed() : undefined; }
 });
 let later;   // pet names show up in other places, so those catch up a moment after typing stops
