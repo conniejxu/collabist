@@ -1024,6 +1024,26 @@ function vVendors() {
       : `<p class="meta mt">${kept(st === 'new' ? 'No new applications. Share the apply link with brands you would love to carry.' : 'Nothing here.')}</p>`}</section>`;
 }
 
+// ---- Gift stock: how many to keep for customers, and when to speak up. Empty means 0, the way it works with nothing set.
+const num0 = v => Math.min(9999, Math.max(0, Math.floor(+v || 0)));
+const keepRow = (id, title, n) => `<li style="padding:6px 0;gap:10px" data-kid="${h(id)}" data-kt="${h(title)}"><span style="min-width:0">${h(title)}</span><span style="display:flex;gap:8px;align-items:center;flex:none"><input type="number" min="0" max="9999" inputmode="numeric" data-kn value="${n}" style="width:76px;margin:0" aria-label="Keep for customers: ${h(title)}"><button type="button" class="b sm ghost" data-kdrop aria-label="Take ${h(title)} off">Take off</button></span></li>`;
+const stockView = (p, st) => { const g = st.gift_stock || {}, t = g.titles || {}; return `<div data-gstock="${p.id}" style="margin:0 0 16px"><div class="f2"><label>Keep for customers<input name="gs_keep" type="number" min="0" max="9999" inputmode="numeric" value="${num0(g.keep)}"></label><label>Tell me when down to<input name="gs_low" type="number" min="0" max="9999" inputmode="numeric" value="${num0(g.low)}"></label></div>
+    <p class="meta" style="margin:0 0 8px">${kept('Both count each size on its own. Reps see a size as all taken once only your kept units are left. We tell you when a gift brings a size down to your number. Use 0 for off.')}</p>
+    <ul class="list" data-klist style="margin:0 0 8px">${Object.entries(g.products || {}).map(([id, n]) => keepRow(id, t[id] || 'Product', num0(n))).join('')}</ul>
+    <label>Keep a different number of one product<input type="search" data-kfind placeholder="Search your products" autocomplete="off"></label><div data-kfound></div>
+    <p class="meta" style="margin:8px 0 0">${kept('To keep a product out of what reps can choose from your store, tag it "no rep gifts" in Shopify.')}</p></div>`; };
+const stockNext = (f, was) => { if (!f.gs_keep) return was; const rows = [...f.querySelectorAll('[data-kid]')], keep = num0(f.gs_keep.value), low = num0(f.gs_low.value);
+  if (!keep && !low && !rows.length) return undefined;
+  return { keep, low, ...(rows.length ? { products: Object.fromEntries(rows.map(r => [r.dataset.kid, num0(r.querySelector('[data-kn]').value)])), titles: Object.fromEntries(rows.map(r => [r.dataset.kid, r.dataset.kt])) } : {}) }; };
+let kTimer = 0;
+document.addEventListener('input', e => { if (!e.target.matches?.('[data-kfind]')) return; clearTimeout(kTimer); const t = e.target, box = t.closest('[data-gstock]'), out = box.querySelector('[data-kfound]'), q = t.value.trim(); if (!q) { out.innerHTML = ''; return; }
+  kTimer = setTimeout(async () => { out.innerHTML = '<p class="meta">Looking…</p>'; const r = await giftsFn({ action: 'products', program_id: box.dataset.gstock, q }); if (t.value.trim() !== q) return;
+    const have = new Set([...box.querySelectorAll('[data-kid]')].map(x => x.dataset.kid)), l = (r.products || []).filter(p => !have.has(p.id)).slice(0, 8);
+    out.innerHTML = r.error ? `<p class="meta">${h(r.error)}</p>` : l.length ? `<ul class="list">${l.map(p => `<li style="padding:6px 0;gap:10px"><span style="min-width:0">${h(p.title)}</span><button type="button" class="b sm ghost" data-kadd="${h(p.id)}" data-kt="${h(p.title)}" aria-label="Add ${h(p.title)}">Add</button></li>`).join('')}</ul>` : '<p class="meta">Nothing matched. Try another word.</p>'; }, 300); });
+document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-kfind]')) e.preventDefault(); });
+document.addEventListener('click', e => { const d = e.target.closest?.('[data-kdrop]'); if (d) return d.closest('li').remove(); const a = e.target.closest?.('[data-kadd]'); if (!a) return; const box = a.closest('[data-gstock]');
+  box.querySelector('[data-klist]').insertAdjacentHTML('beforeend', keepRow(a.dataset.kadd, a.dataset.kt, Math.max(1, num0(box.querySelector('[name=gs_keep]').value)))); box.querySelector('[data-kfind]').value = ''; box.querySelector('[data-kfound]').innerHTML = ''; [...box.querySelectorAll('[data-kn]')].pop().focus(); });
+
 /* ---------- settings ---------- */
 function vSettings() {
   return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
@@ -1035,6 +1055,7 @@ function vSettings() {
     <p class="meta" style="margin:0 0 12px">${kept(`Shows as the sender in ${st.team_chat === false ? 'private chats' : 'the team chat, private chats,'} and notes to reps. Leave it blank to use ${p.name}.`)}</p>
     <p style="margin:0 0 4px"><b>Where gifts can ship</b></p><p class="meta" style="margin:0 0 4px">${kept('Reps choose their country before they pick anything. If a gift can\'t reach them, we tell them right away.')}</p>
     <div data-gship style="margin:0 0 16px">${shipToView(giftShipTo(st))}</div>
+    <p style="margin:0 0 4px"><b>Gift stock</b></p>${stockView(p, st)}
     <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-bottom:4px"><input name="tchat" type="checkbox" style="width:auto" ${st.team_chat === false ? '' : 'checked'} aria-describedby="tc_${p.id}"> Team chat</label>
     <p class="meta" id="tc_${p.id}" style="margin:0 0 12px">${kept(st.team_chat === false ? 'Team chat is off. Reps can still message you privately. Turn it on to bring the chat and its messages back.' : 'One group chat for you and all your reps. Turn it off to hide it and stop new posts. Private messages keep working.')}${st.team_chat === false && /team chat/i.test(JSON.stringify(st.optin || {})) ? ' ' + kept('Your rep program below still mentions the team chat, so you may want to edit it.') : ''}</p>
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
@@ -1900,6 +1921,7 @@ document.addEventListener('submit', e => {
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0, comment_points: Math.max(0, +f.cmp.value || 0) },
       storefront_url: web || null };
+    { const gs = stockNext(f, st.gift_stock); if (gs) next.gift_stock = gs; else delete next.gift_stock; }
     if (f.gship) { const l = f.gship.value.split(',').filter(Boolean); if (!l.length || l[0] === '*') delete next.gift_ship_to; else next.gift_ship_to = l; }
     if (f.cp_open) { const yr = +f.cp_founded.value || null; if (yr && (yr < 1900 || yr > new Date().getFullYear())) return toast('Founded is a year, like 2021');
       next.profile_card = { show: Object.fromEntries(['paid', 'gifted', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
