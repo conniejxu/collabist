@@ -3,7 +3,7 @@
    GIFs are searched straight from the browser, as KLIPY asks. With no key set, the GIF button stays hidden. */
 (() => {
 // KLIPY app key from partner.klipy.com (free). Keys are public by design: KLIPY limits them to our sites and apps.
-const KEY = '';
+const KEY = 'JmE4JQzllvulKYQAEImpgQ8rlPnetw3CXWSViVr0VVUWI4qkQ8sIk3ud0rDavioV';
 const API = 'https://api.klipy.com/api/v1/';
 const OK_URL = /^https:\/\/static[0-9]*\.klipy\.com\/[A-Za-z0-9/_.%-]+\.(gif|webp|mp4)$/;
 const OK_STILL = /^https:\/\/static[0-9]*\.klipy\.com\/[A-Za-z0-9/_.%-]+\.(jpg|jpeg|png|webp|gif)$/;
@@ -16,7 +16,7 @@ const cid = () => { try { let v = localStorage.getItem('collabist-gif-id'); if (
 // One result in the shape the server accepts: {id, url, w, h, still?}
 function shape(it) {
   const f = it?.file || {}, pick = (...sizes) => { for (const s of sizes) for (const k of ['gif', 'webp']) { const x = f[s]?.[k]; if (x?.url && OK_URL.test(x.url)) return x; } return null; };
-  const big = pick('md', 'sm', 'hd', 'xs'), small = pick('sm', 'xs', 'md') || big; if (!big) return null;
+  const big = pick('sm', 'md', 'xs', 'hd'), small = pick('xs', 'sm', 'md') || big; if (!big) return null; // sm is about 220 px wide, plenty for a chat bubble
   const still = ['sm', 'xs', 'md'].map(s => f[s]?.jpg?.url).find(u => u && OK_STILL.test(u));
   const g = { id: String(it.slug || it.id || '').replace(/[^A-Za-z0-9_-]/g, '').slice(0, 80), url: big.url, w: Math.max(1, Math.min(9999, Math.round(+big.width || 200))), h: Math.max(1, Math.min(9999, Math.round(+big.height || 200))) };
   if (!g.id) return null; if (still) g.still = still;
