@@ -987,7 +987,7 @@ function programGuide(p) {
 function programSettings(p) {
   const st = p.settings || {}, o = st.optin || {}, sibs = S.programs.filter(x => x.account_id === p.account_id && x.id !== p.id);
   const acc = S.terms?.[p.id], onTeam = [...new Set(S.members.filter(m => m.program_id === p.id && ['active', 'paused', 'away'].includes(m.status)).map(m => m.rep_id))];
-  const count = acc ? `<p class="meta">${kept(`${onTeam.filter(id => acc[id]).length} of ${onTeam.length} reps have accepted. Each rep's status is on the Team tab.`)}</p>` : '';
+  const count = acc && Object.keys(acc).length ? `<p class="meta">${kept(`${onTeam.filter(id => acc[id]).length} of ${onTeam.length} reps have read and accepted this page. Each rep's status is on the Team tab.`)}</p>` : '';
   return `<form data-form="program" data-id="${p.id}"><h3 class="mt">Rep program</h3>
     <p class="meta">${kept('What reps read under How the program works before they tap I accept. Points, rewards, tiers, and quiet months are added for you from the settings above.')}</p>${count}
     <label>About your brand<textarea name="pg_about" maxlength="600" rows="4" placeholder="What you make, who it's for, and what your rep team is like.">${h(st.about || (st.profile_card || {}).about || '')}</textarea></label>
@@ -1005,7 +1005,7 @@ function programSettings(p) {
     <button class="b">Save rep program</button>
     <p class="meta" style="margin:8px 0 0">${kept('Changing what you ask, the intro, what reps get back, or the trial asks every rep to read and accept again.')}</p></form>`;
 }
-const termsLine = (pid, id) => { const t = S.terms?.[pid]; if (!t) return ''; const a = t[id]; if (!a) return `<div class="meta">Hasn't accepted yet</div>`;
+const termsLine = (pid, id) => { const t = S.terms?.[pid]; if (!t || !Object.keys(t).length) return ''; const a = t[id]; if (!a) return `<div class="meta">Program page not read yet</div>`;
   const prog = S.programs.find(x => x.id === pid), want = String(prog?.settings?.optin?.version ?? 'auto'), v = String(a.terms_version || ''), got = v.includes('.') ? v.slice(0, v.lastIndexOf('.')) : v;
   return `<div class="meta">${got === want ? 'Accepted the program' : 'Accepted an earlier version'}${a.committed_at ? ' · ' + h(fmt(a.committed_at)) : ''}</div>`; };
 /* ---------- rep track record: verified counts a brand sees before inviting or approving ---------- */
