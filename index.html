@@ -250,7 +250,33 @@ async function load() {
       return load();
     }
   }
-  if (!S.programs.length) { $('#view').innerHTML = `<div class="empty"><h2>No brands <em>yet</em></h2><p>${kept("This email isn't an owner of any brand yet. Shopify store? Install The Collabist from the Shopify App Store and your brand is set up for you. Joining a team? Ask the owner to add this email.")}</p><button class="b ghost" id="so">Sign out</button></div>`; $('#so').onclick = signOut; return false; }
+  if (!S.programs.length) {
+    // No brand on this email yet: start one right here (collabist_start_brand).
+    const b2 = t => { const i = t.lastIndexOf(' '); return i > 0 ? t.slice(0, i) + '\u00a0' + t.slice(i + 1) : t; };
+    $('#view').innerHTML = `<div class="empty"><h2>Start your <em>brand</em></h2>
+      <p>${h(b2("This email doesn't run a brand on The Collabist yet. Start one here and invite your reps when you're ready."))}</p>
+      <form id="startBrand" style="max-width:420px;margin:0 auto;text-align:left">
+        <label>Brand name<input id="sbName" required minlength="2" maxlength="60" autocomplete="organization"></label>
+        <label>Website (optional)<input id="sbSite" maxlength="200" inputmode="url" autocapitalize="none" placeholder="yourbrand.com"></label>
+        <p><button class="b" id="sbGo">Start my brand</button></p>
+        <p class="meta" id="sbMsg" role="alert"></p>
+      </form>
+      <p class="meta">${h(b2('Your first month is free, with no card needed. Your reps always join free.'))}</p>
+      <p class="meta">${h(b2('Joining a team that is already here? Ask its owner to add this email.'))}</p>
+      <button class="b ghost" id="so">Sign out</button></div>`;
+    $('#so').onclick = signOut;
+    $('#startBrand').onsubmit = async e => {
+      e.preventDefault(); const go = $('#sbGo'); go.disabled = true; go.textContent = 'Setting up…'; $('#sbMsg').textContent = '';
+      const { data, error } = await sb.rpc('collabist_start_brand', { p_name: $('#sbName').value.trim(), p_website: $('#sbSite').value.trim() || null });
+      if (error || !data) { go.disabled = false; go.textContent = 'Start my brand';
+        $('#sbMsg').textContent = error && error.code === 'P0001' ? error.message : "We couldn't set up your brand just now. Please try again in a minute."; return; }
+      S.brand = data; S.tab = 'today'; S.fresh = true; S.tour = undefined;
+      try { localStorage.setItem('collabist-web-brand', data); localStorage.setItem('collabist-web-tab', 'today'); localStorage.removeItem('collabist-brand-tour'); } catch {}
+      await load();
+      if (S.programs.length) render();
+    };
+    return false;
+  }
   if (S.brand !== 'all' && !S.programs.some(p => p.id === S.brand)) S.brand = 'all';
   const ids = S.programs.map(p => p.id);
   const [mem, subs, pts, ch, apps, seas, forms, invs] = await Promise.all([
