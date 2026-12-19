@@ -162,7 +162,7 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 .cardrow{padding:10px 0;border-top:1px solid var(--line)}.cardrow:first-of-type{border-top:0}
 .inv>h3.mt:first-child{margin-top:0}a.b{display:inline-flex;align-items:center;box-sizing:border-box;font-weight:600;font-size:14px;text-decoration:none;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;min-height:40px}a.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}a.b.sm{padding:5px 12px;min-height:32px;font-size:13px}
 </style>
-</head>
+<style>.sgbrands{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}.sgbrands button{all:unset;box-sizing:border-box;cursor:pointer;min-height:64px;padding:11px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}.sgbrands button[aria-pressed=true]{border:2px solid var(--ink);padding:10px 13px}.sgbrands button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}</style></head>
 <body>
 <header class="band"><div class="wrap">
   <div class="top">
@@ -812,8 +812,18 @@ async function giftsFn(body) {
   if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} return { error: m }; }
   return r.data || {};
 }
+/** Gifts that need the owner: extras to answer, and orders to fix. */
+const sgNeeds = l => (l || []).filter(g => g.status === 'chosen' && g.extras?.length || g.status === 'ordered' && g.details?.declined).length;
+/** Counts each brand once. The first time, Gifting opens on a brand that needs an answer. A brand the owner taps always wins. */
+async function sgCount() {
+  if (S.sgWait || S.sgCounting) return; S.sgCounting = true;
+  const ps = S.programs.filter(shopOf), l = await Promise.all(ps.map(p => sb.rpc('collabist_brand_gifts', { p: p.id }).then(x => sgNeeds(x.data), () => 0)));
+  S.sgWait = Object.fromEntries(ps.map((p, i) => [p.id, l[i]])); S.sgCounting = false;
+  if (!S.sgPid) S.sgPid = sgProgs().find(p => S.sgWait[p.id])?.id || null;
+}
 const sgRedraw = () => { if (S.tab === 'gifting') { const y = scrollY; render(); scrollTo(0, y); } };
 async function sgLoad(force) {
+  if (!S.sgWait && sgProgs().length > 1) { if (S.sgCounting) return; await sgCount(); sgRedraw(); }
   const p = sgProg(); if (!p) return;
   if (S.sg && S.sg.pid === p.id && !force) return;
   const keep = S.sg && S.sg.pid === p.id ? S.sg : null;
@@ -821,7 +831,7 @@ async function sgLoad(force) {
   const at = S.sg;
   const [g, ppl, bx] = await Promise.all([sb.rpc('collabist_brand_gifts', { p: p.id }), sb.rpc('collabist_gift_people', { p: p.id }), giftsFn({ action: 'boxes', program_id: p.id })]);
   if (S.sg !== at) return;   // another brand was picked while this loaded
-  S.sg.gifts = g.data || []; S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null;
+  S.sg.gifts = g.data || []; if (S.sgWait) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null;
   if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.err = r.error || null; }
   if (S.sg.petShop == null && S.sg.products?.length) S.sg.petShop = S.sg.products.some(sgPetItem);
   // With one saved gift there's nothing to choose between, so it's ready to send. Clear takes it off.
@@ -904,10 +914,12 @@ function vStoreGifts() {
       const what = g.chosen?.length ? sgPicked(g, money) : h([...new Set((g.items || []).map(x => x.group || x.title)), ...(g.rules?.wish ? [+g.rules.wish.max > 1 ? `up to ${+g.rules.wish.max} picks of their own` : 'one pick of their own'] : [])].join(', ')) + (g.retail_value ? ` · up to ${money(+g.retail_value)} at full retail` : '');
       const num = (g.shopify_order_id || '').split('/').pop();
       const link = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? g.tracking_url : num ? shopAdmin(shop, '/orders/' + num) : '';
-      return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${what}${g.offered_at ? (g.chosen?.length ? '<br>Offered ' : ' · ') + h(fmt(g.offered_at)) : ''}</div>${no ? `<p class="meta" style="color:var(--warn);margin:6px 0 0">${h(kept(`The supplier declined this order${no.why ? `: ${no.why.replace(/[.\s]+$/, '')}` : ''}. Open it in Shopify, fix what's wrong, then request fulfillment again.`))}</p>` : ''}</div>
+      return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${what}${g.offered_at ? (g.chosen?.length ? '<br>Offered ' : ' · ') + h(fmt(g.offered_at)) : ''}</div>${no ? `<p class="meta" style="color:var(--warn);margin:6px 0 0">${h(kept(no.edited ? "This order was edited in Shopify after it went to the supplier, and suppliers can't take edits. Cancel it, then place a new one with the right items." : `The supplier declined this order${no.why ? `: ${no.why.replace(/[.\s]+$/, '')}` : ''}. Open it in Shopify, fix what's wrong, then request fulfillment again.`))}</p>` : ''}</div>
       <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div>${g.status === 'offered' ? '' : sgDetails(g)}</li>`; }).join('')}</ul>` : '';
-  return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept(`Pick reps and products. Each rep ${sg && !sgAsks(sg, 'pets') ? '' : 'adds their pets, '}${sg && !sgAsks(sg, 'pets') ? 'picks sizes and' : 'picks sizes, and'} confirms their address, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.`)}</p></div>
-    <div class="row">${ps.length > 1 ? ps.map(x => `<button class="chip" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}">${h(x.name)}</button>`).join('') : ''}<a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
+  if (ps.length > 1 && !S.sgWait && !S.sgPid) return '<section class="panel"><p class="meta">Loading your gifts…</p></section>';
+  const brands = ps.length > 1 ? `<div class="sgbrands" role="group" aria-label="Brand">${ps.map(x => { const n = S.sgWait?.[x.id] || 0; return `<button type="button" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}"><b>${h(x.name)}</b>${n ? `<span class="pill warn">${n}\u00a0${n === 1 ? 'needs' : 'need'}\u00a0you</span>` : '<span class="meta">Nothing\u00a0waiting</span>'}</button>`; }).join('')}</div>` : '';
+  return `${brands}<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept(`Pick reps and products. Each rep ${sg && !sgAsks(sg, 'pets') ? '' : 'adds their pets, '}${sg && !sgAsks(sg, 'pets') ? 'picks sizes and' : 'picks sizes, and'} confirms their address, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.`)}</p></div>
+    <div class="row"><a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
     ${!sg ? '<p class="meta mt">Loading your store…</p>' : `${asks ? `<p class="meta mt"><b>Needs your answer</b></p><ul class="list">${asks}</ul>` : ''}${saved}${editing ? `<div class="mt" id="sgEditing"><h3 style="margin:0">${sg.mode === 'copy' ? `New gift, copied from ${h(sg.from)}` : `Edit ${h(sg.from)}`}</h3><p class="meta">${kept(sg.mode === 'copy' ? `${sg.from} stays as it is. Your new gift is added when you save.` : "Saving changes this gift for next time. Gifts you've already offered keep what was offered.")}</p></div>` : ''}<div class="grid2 mt" id="sgBuild">
       <div>${editing ? `<label>Name<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label>` : `<p class="meta"><b>Who's it for</b> ${members.length > 1 ? `<button class="b sm ghost" data-act="sgAll">${sg.reps.length === members.length ? 'Clear' : 'All reps'}</button>` : ''}</p>
         ${members.length ? `<ul class="list" style="max-height:340px;overflow:auto;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${members.map(m => { const x = sg.people[m.rep_id], pl = sgPets(x?.pets);
@@ -939,12 +951,12 @@ ${editing ? `<div class="row mt"><button class="b" data-act="sgSave" ${!has || s
         <div class="row"><input id="sg_q" placeholder="Search ${h(p.name)} products" value="${h(sg.q)}" style="flex:1"><button class="b sm ghost" data-act="sgSearch">Search</button></div>
         ${sg.err ? `<p class="meta" style="color:var(--warn)">${h(sg.err)}</p>` : ''}
         <ul class="list" style="max-height:420px;overflow:auto;margin-top:16px;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
-          return `<li style="flex-wrap:nowrap"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;flex:1">${img(x.image)}<div style="flex:1"><div class="who">${h(kept(x.title))}</div><div class="meta">${h(kept(`${money(priceOf(x))} · ${sizes(x)}`))}</div></div></div>
-          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= SG_MAX ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
+          return `<li style="flex-wrap:nowrap"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;flex:1">${img(x.image)}<div style="flex:1"><div class="who">${h(kept(x.title))}</div><div class="meta">${h(kept(`${money(priceOf(x))} · ${sizes(x)}`))}</div>${x.hold ? `<div class="meta" style="color:var(--warn)">${h(kept(x.hold))}</div>` : ''}</div></div>
+          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && (x.hold || sg.picked.length >= SG_MAX) ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
     </div>
     ${gifts.length ? `<div class="row sp mt"><h3 style="margin:0">Gifts</h3>${gifts.some(g => g.status === 'ordered') ? `<button class="b sm ghost" data-act="sgRefresh">Check Shopify for tracking</button>` : ''}</div>` : ''}
     ${counts ? `<p class="meta mt"><b>What's been chosen</b></p><ul class="list">${counts}</ul>` : ''}
-    ${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered'))}${group('Waiting for the rep to pick', gifts.filter(g => g.status === 'offered'))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Cancelled', gifts.filter(g => g.status === 'declined'))}`}
+    ${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered'))}${gifts.some(g => g.status === 'ordered') ? `<p class="meta">${kept("If a supplier packs your orders, don't edit a gift order in Shopify. Suppliers can't take edits once they have it.")}</p>` : ''}${group('Waiting for the rep to pick', gifts.filter(g => g.status === 'offered'))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Cancelled', gifts.filter(g => g.status === 'declined'))}`}
   </section>`;
 }
 document.addEventListener('toggle', e => { if (S.sg && e.target.matches?.('[data-sgedit]')) S.sg.edit = e.target.open; }, true);
@@ -1035,21 +1047,32 @@ function vVendors() {
 // ---- Gift stock: how many to keep for customers, and when to speak up. Empty means 0, the way it works with nothing set.
 const num0 = v => Math.min(9999, Math.max(0, Math.floor(+v || 0)));
 const keepRow = (id, title, n) => `<li style="padding:6px 0;gap:10px" data-kid="${h(id)}" data-kt="${h(title)}"><span style="min-width:0">${h(title)}</span><span style="display:flex;gap:8px;align-items:center;flex:none"><input type="number" min="0" max="9999" inputmode="numeric" data-kn value="${n}" style="width:76px;margin:0" aria-label="Keep for customers: ${h(title)}"><button type="button" class="b sm ghost" data-kdrop aria-label="Take ${h(title)} off">Take off</button></span></li>`;
+const neverRow = (id, title) => `<li style="padding:6px 0;gap:10px" data-nid="${h(id)}" data-nt="${h(title)}"><span style="min-width:0">${h(title)}</span><button type="button" class="b sm ghost" style="flex:none" data-kdrop aria-label="Take ${h(title)} off">Take off</button></li>`;
+const hideView = st => { const x = st.gift_hide || {}; return `<p style="margin:18px 0 4px"><b>Hide from gifts</b></p>
+    <div class="f2"><label>Hide when a size or color is under<input name="gh_under" type="number" min="0" max="9999" inputmode="numeric" value="${num0(x.under)}"></label><label>What to hide<select name="gh_what"><option value="product">The whole product</option><option value="sizes" ${x.what === 'sizes' ? 'selected' : ''}>Only what's running low</option></select></label></div>
+    <p class="meta" style="margin:0 0 8px">${kept('Counts each size and color in your store, and sold out ones count as low. Customers can still buy everything. Use 0 for off.')}</p>
+    <label>Never offer as a gift<input type="search" data-kfind="never" placeholder="Search your products" autocomplete="off"></label><div data-kfound></div>
+    <ul class="list" data-nlist style="margin:0 0 8px">${Object.entries(x.never || {}).map(([id, t]) => neverRow(id, t || 'Product')).join('')}</ul>
+    <p class="meta" style="margin:8px 0 0">${kept("These cover choices, extras, and what reps pick from your store. Things everyone gets stay in gifts you've already offered.")}</p>`; };
+const hideNext = (f, was) => { if (!f.gh_under) return was; const under = num0(f.gh_under.value), rows = [...f.querySelectorAll('[data-nid]')];
+  if (!under && !rows.length) return undefined;
+  return { under, what: f.gh_what.value === 'sizes' ? 'sizes' : 'product', ...(rows.length ? { never: Object.fromEntries(rows.map(x => [x.dataset.nid, x.dataset.nt])) } : {}) }; };
 const stockView = (p, st) => { const g = st.gift_stock || {}, t = g.titles || {}; return `<div data-gstock="${p.id}" style="margin:0 0 16px"><div class="f2"><label>Keep for customers<input name="gs_keep" type="number" min="0" max="9999" inputmode="numeric" value="${num0(g.keep)}"></label><label>Tell me when down to<input name="gs_low" type="number" min="0" max="9999" inputmode="numeric" value="${num0(g.low)}"></label></div>
     <p class="meta" style="margin:0 0 8px">${kept('Both count each size on its own. Reps see a size as all taken once only your kept units are left. We tell you when a gift brings a size down to your number. Use 0 for off.')}</p>
     <ul class="list" data-klist style="margin:0 0 8px">${Object.entries(g.products || {}).map(([id, n]) => keepRow(id, t[id] || 'Product', num0(n))).join('')}</ul>
     <label>Keep a different number of one product<input type="search" data-kfind placeholder="Search your products" autocomplete="off"></label><div data-kfound></div>
-    <p class="meta" style="margin:8px 0 0">${kept('To keep a product out of what reps can choose from your store, tag it "no rep gifts" in Shopify.')}</p></div>`; };
+    ${hideView(st)}</div>`; };
 const stockNext = (f, was) => { if (!f.gs_keep) return was; const rows = [...f.querySelectorAll('[data-kid]')], keep = num0(f.gs_keep.value), low = num0(f.gs_low.value);
   if (!keep && !low && !rows.length) return undefined;
   return { keep, low, ...(rows.length ? { products: Object.fromEntries(rows.map(r => [r.dataset.kid, num0(r.querySelector('[data-kn]').value)])), titles: Object.fromEntries(rows.map(r => [r.dataset.kid, r.dataset.kt])) } : {}) }; };
 let kTimer = 0;
-document.addEventListener('input', e => { if (!e.target.matches?.('[data-kfind]')) return; clearTimeout(kTimer); const t = e.target, box = t.closest('[data-gstock]'), out = box.querySelector('[data-kfound]'), q = t.value.trim(); if (!q) { out.innerHTML = ''; return; }
+document.addEventListener('input', e => { if (!e.target.matches?.('[data-kfind]')) return; clearTimeout(kTimer); const t = e.target, box = t.closest('[data-gstock]'), never = t.dataset.kfind === 'never', out = t.closest('label').nextElementSibling, q = t.value.trim(); if (!q) { out.innerHTML = ''; return; }
   kTimer = setTimeout(async () => { out.innerHTML = '<p class="meta">Looking…</p>'; const r = await giftsFn({ action: 'products', program_id: box.dataset.gstock, q }); if (t.value.trim() !== q) return;
-    const have = new Set([...box.querySelectorAll('[data-kid]')].map(x => x.dataset.kid)), l = (r.products || []).filter(p => !have.has(p.id)).slice(0, 8);
-    out.innerHTML = r.error ? `<p class="meta">${h(r.error)}</p>` : l.length ? `<ul class="list">${l.map(p => `<li style="padding:6px 0;gap:10px"><span style="min-width:0">${h(p.title)}</span><button type="button" class="b sm ghost" data-kadd="${h(p.id)}" data-kt="${h(p.title)}" aria-label="Add ${h(p.title)}">Add</button></li>`).join('')}</ul>` : '<p class="meta">Nothing matched. Try another word.</p>'; }, 300); });
+    const have = new Set([...box.querySelectorAll(never ? '[data-nid]' : '[data-kid]')].map(x => never ? x.dataset.nid : x.dataset.kid)), l = (r.products || []).filter(p => !have.has(p.id)).slice(0, 8);
+    out.innerHTML = r.error ? `<p class="meta">${h(r.error)}</p>` : l.length ? `<ul class="list">${l.map(p => `<li style="padding:6px 0;gap:10px"><span style="min-width:0">${h(p.title)}</span><button type="button" class="b sm ghost" data-kadd="${h(p.id)}"${never ? ' data-never' : ''} data-kt="${h(p.title)}" aria-label="Add ${h(p.title)}">Add</button></li>`).join('')}</ul>` : '<p class="meta">Nothing matched. Try another word.</p>'; }, 300); });
 document.addEventListener('keydown', e => { if (e.key === 'Enter' && e.target.matches?.('[data-kfind]')) e.preventDefault(); });
 document.addEventListener('click', e => { const d = e.target.closest?.('[data-kdrop]'); if (d) return d.closest('li').remove(); const a = e.target.closest?.('[data-kadd]'); if (!a) return; const box = a.closest('[data-gstock]');
+  if ('never' in a.dataset) { box.querySelector('[data-nlist]').insertAdjacentHTML('beforeend', neverRow(a.dataset.kadd, a.dataset.kt)); const i = box.querySelector('[data-kfind=never]'); i.value = ''; a.closest('[data-kfound]').innerHTML = ''; i.focus(); return; }
   box.querySelector('[data-klist]').insertAdjacentHTML('beforeend', keepRow(a.dataset.kadd, a.dataset.kt, Math.max(1, num0(box.querySelector('[name=gs_keep]').value)))); box.querySelector('[data-kfind]').value = ''; box.querySelector('[data-kfound]').innerHTML = ''; [...box.querySelectorAll('[data-kn]')].pop().focus(); });
 
 /* ---------- settings ---------- */
@@ -1930,6 +1953,7 @@ document.addEventListener('submit', e => {
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0, comment_points: Math.max(0, +f.cmp.value || 0) },
       storefront_url: web || null };
     { const gs = stockNext(f, st.gift_stock); if (gs) next.gift_stock = gs; else delete next.gift_stock; }
+    { const gh = hideNext(f, st.gift_hide); if (gh) next.gift_hide = gh; else delete next.gift_hide; }
     if (f.gship) { const l = f.gship.value.split(',').filter(Boolean); if (!l.length || l[0] === '*') delete next.gift_ship_to; else next.gift_ship_to = l; }
     if (f.cp_open) { const yr = +f.cp_founded.value || null; if (yr && (yr < 1900 || yr > new Date().getFullYear())) return toast('Founded is a year, like 2021');
       next.profile_card = { show: Object.fromEntries(['paid', 'gifted', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
