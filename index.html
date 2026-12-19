@@ -735,7 +735,7 @@ async function sgLoad(force) {
   const p = sgProg(); if (!p) return;
   if (S.sg && S.sg.pid === p.id && !force) return;
   const keep = S.sg && S.sg.pid === p.id ? S.sg : null;
-  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, limits: keep?.limits || {}, cap: keep?.cap || '', cap2: keep?.cap2 || '', wish: keep?.wish || false, wishLabel: keep?.wishLabel || '', per: keep?.per || {}, name: keep?.name || '', boxId: keep?.boxId || null, pickedItems: keep?.pickedItems, boxes: keep?.boxes || null, people: keep?.people || {}, no: keep?.no || {}, busy: false, err: null };
+  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, limits: keep?.limits || {}, cap: keep?.cap || '', cap2: keep?.cap2 || '', wish: keep?.wish || false, wishLabel: keep?.wishLabel || '', wishMax: keep?.wishMax || '3', per: keep?.per || {}, name: keep?.name || '', boxId: keep?.boxId || null, pickedItems: keep?.pickedItems, boxes: keep?.boxes || null, people: keep?.people || {}, no: keep?.no || {}, busy: false, err: null };
   const at = S.sg;
   const [g, ppl, bx] = await Promise.all([sb.rpc('collabist_brand_gifts', { p: p.id }), sb.rpc('collabist_gift_people', { p: p.id }), giftsFn({ action: 'boxes', program_id: p.id })]);
   if (S.sg !== at) return;   // another brand was picked while this loaded
@@ -748,6 +748,8 @@ const sgPets = list => (list || []).filter(x => x.name).map(x => `${x.name} (${[
 const sgInches = x => [['chest_in', 'chest'], ['neck_in', 'neck'], ['back_in', 'back']].filter(([k]) => x[k]).map(([k, l]) => `${l} ${x[k]} in`).join(', ');
 const sgLine = x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : '', x.pet ? 'for ' + x.pet : ''].filter(Boolean).join(' · ');
 /** A choice starts with "one per pet" on when its products come in sizes or are toys. The owner can change it. */
+/** What a rep picked, one line each with its full price, then the total. Older gifts have no prices saved, so they show names only. */
+const sgPicked = (g, money) => `${(g.chosen || []).map(x => h(sgLine(x) + (x.extra ? ' (extra)' : x.wish ? ' (their own pick)' : '')) + (x.price ? ` · ${money(+x.price)}` : '')).join('<br>')}${g.retail_value ? `<br><b>${money(+g.retail_value)} at full retail</b>` : ''}`;
 const sgPerDefault = list => list.some(x => (x.variants || []).length > 1 || /\b(toy|plush)/i.test(x.title));
 const sgPerOn = (sg, k, list) => sg.per[k] ?? sgPerDefault(list);
 /** What the rep told us for one gift: pets, colors, and where it ships. */
@@ -777,6 +779,8 @@ function vStoreGifts() {
   const capNote = !cap ? (sg?.wish ? 'Set a total so reps know how much they can choose.' : '') : retailEach > cap ? `These picks can add up to ${money(retailEach)}, which is over ${money(cap)}.`
     : cap2 && cap2 < cap ? `The total for two or more pets can't be lower than ${money(cap)}.`
     : sg.wish ? (cap - least > cap - retailEach ? `Reps ${cap2 ? 'with one pet ' : ''}will have ${money(cap - retailEach)} to ${money(cap - least)} left for it, depending on their other picks.` : `Reps ${cap2 ? 'with one pet ' : ''}will have ${money(cap - retailEach)} left for it.`) + (cap2 > cap ? ` With two or more pets, they have ${money(cap2 - cap)} more, extras included.` : '') : '';
+  // What a send can cost at full retail. Reps can still add a pet when they choose, so this is the most it can be.
+  const top = Math.max(cap, cap2), costNote = `${+sg?.wishMax > 1 ? 'Picking more things never raises the total. ' : ''}${nReps ? `For ${nReps} rep${nReps === 1 ? '' : 's'}, this can add up to ${money(nReps * top)} at full retail.` : `Each gift can add up to ${money(top)} at full retail.`}`;
   // One line per send that has limits: how many of each option are gone.
   const batches = new Map(); for (const g of gifts) if (g.batch_id && g.rules?.limits && g.status !== 'declined') batches.set(g.batch_id, [...(batches.get(g.batch_id) || []), g]);
   const counts = [...batches.values()].filter(b => b.some(g => g.status === 'offered')).map(b => { const g = b[0];
@@ -784,21 +788,21 @@ function vStoreGifts() {
   // Gifts you've put together. Nothing here has been sent.
   const choiceLines = b => { const m = new Map(); for (const x of b.items || []) { const k = x.group || 'Everyone gets'; m.set(k, [...(m.get(k) || []), x]); }
     return [...m].map(([k, l]) => `<div class="meta" style="margin-top:8px"><b>${h(k)}</b>${l[0].group ? ' · reps choose one' : ''}${(b.rules?.per_pet || []).includes(l[0].group || l[0].id) ? ' · can ask for one per pet' : ''}${l.map(x => `<br>${h(x.title)}${x.variants?.length ? ` · ${money(priceOf(x))}` : ''}${x.hold ? ` <span style="color:var(--warn);font-weight:600">${h(x.hold)}</span>` : ''}`).join('')}</div>`).join('')
-      + (b.rules?.wish ? `<div class="meta" style="margin-top:8px"><b>${h(b.rules.wish.label || "Something you've been wanting")}</b><br>Anything from your store within what's left</div>` : ''); };
+      + (b.rules?.wish ? `<div class="meta" style="margin-top:8px"><b>${h(b.rules.wish.label || "Something you've been wanting")}</b><br>${+b.rules.wish.max > 1 ? `Up to ${+b.rules.wish.max} things from your store within what's left` : "One thing from your store within what's left"}</div>` : ''); };
   const saved = sg?.boxes?.length ? `<p class="meta mt"><b>Saved gifts</b></p><ul class="list">${sg.boxes.map(b => { const held = (b.items || []).filter(x => x.hold).length;
     return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(b.name)} ${held ? `<span class="pill warn">${held} not ready</span>` : '<span class="pill ok">Ready to send</span>'}</div><div class="meta">${b.rules?.cap ? `Up to ${money(+b.rules.cap)} at full retail${b.rules.cap_multi ? `, or ${money(+b.rules.cap_multi)} with two or more pets` : ''}. ` : ''}Not sent to anyone.</div>${choiceLines(b)}</div>
     <div class="row"><button class="b sm" data-act="sgUse" data-id="${h(b.id)}">Open</button><a class="b sm ghost" href="/gift.html?preview=${h(b.id)}" target="_blank" rel="noopener">See it as a rep</a><button class="b sm ghost" data-act="sgDrop" data-id="${h(b.id)}">Delete</button></div></li>`; }).join('')}</ul>` : sg?.boxErr ? `<p class="meta mt" style="color:var(--warn)">${h(kept(sg.boxErr))}</p>` : '';
   // Extras reps asked for. The whole gift waits, so it ships together.
   const asks = gifts.filter(g => g.status === 'chosen' && g.extras?.length).map(g => { const no = sg.no[g.id] || [], yes = g.extras.filter((_, i) => !no.includes(i)), add = yes.reduce((s, x) => s + (+x.price || 0), 0);
-    return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(g.rep_name || 'Rep')}</div><div class="meta">${(g.chosen || []).map(x => h(sgLine(x))).join('<br>')}<br>${money(+g.retail_value || 0)} retail</div>
+    return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(g.rep_name || 'Rep')}</div><div class="meta">${sgPicked(g, money)}</div>
       <p class="meta" style="margin:10px 0 6px"><b>Asked for extras</b></p>${g.extras.map((x, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--text);margin:0 0 8px"><input type="checkbox" data-sgx="${h(g.id)}|${i}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${no.includes(i) ? '' : 'checked'}>${h(sgLine(x))} · ${money(+x.price || 0)}</label>`).join('')}
       <div class="meta"><b>${money((+g.retail_value || 0) + add)} retail in all</b>${add ? `, with ${money(add)} in extras` : ''}</div></div>
     <button class="b sm" data-act="sgDecide" data-id="${h(g.id)}" ${sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : yes.length ? `Send with ${yes.length} extra${yes.length === 1 ? '' : 's'}` : 'Send without extras'}</button>${sgDetails(g)}</li>`; }).join('');
   const group = (title, list) => list.length ? `<p class="meta mt"><b>${title}</b></p><ul class="list">${list.map(g => { const [l, c] = SG_STATUS[g.status] || [g.status, ''];
-      const what = (g.chosen?.length ? g.chosen.map(x => sgLine(x) + (x.extra ? ' (extra)' : '')) : [...new Set((g.items || []).map(x => x.group || x.title))]).join(', ');
+      const what = g.chosen?.length ? sgPicked(g, money) : h([...new Set((g.items || []).map(x => x.group || x.title)), ...(g.rules?.wish ? [+g.rules.wish.max > 1 ? `up to ${+g.rules.wish.max} picks of their own` : 'one pick of their own'] : [])].join(', ')) + (g.retail_value ? ` · up to ${money(+g.retail_value)} at full retail` : '');
       const num = (g.shopify_order_id || '').split('/').pop();
       const link = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? g.tracking_url : num ? shopAdmin(shop, '/orders/' + num) : '';
-      return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${h(what)}${g.retail_value ? ' · ' + money(+g.retail_value) + ' retail' : ''}${g.offered_at ? ' · ' + h(fmt(g.offered_at)) : ''}</div></div>
+      return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${what}${g.offered_at ? (g.chosen?.length ? '<br>Offered ' : ' · ') + h(fmt(g.offered_at)) : ''}</div></div>
       <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div>${g.status === 'offered' ? '' : sgDetails(g)}</li>`; }).join('')}</ul>` : '';
   return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept('Pick reps and products. Each rep adds their pets, picks sizes, and confirms their address, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.')}</p></div>
     <div class="row">${ps.length > 1 ? ps.map(x => `<button class="chip" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}">${h(x.name)}</button>`).join('') : ''}<a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
@@ -816,10 +820,12 @@ function vStoreGifts() {
         ${used.length || picked.some(x => sgPerDefault([x])) ? `<p class="meta">${kept(`Extras are requests. You say yes or no to each one before anything is ordered${cap ? ', and they count toward the total' : ''}.`)}</p>` : ''}
         ${picked.length > 1 ? `<p class="meta">${kept(used.length ? 'Reps get every product marked Everyone, plus one from each choice. They pick theirs at thecollabist.app/gift.html. You can share that link in your group chat, and each rep sees only their own gift.' : 'Want reps to choose between products? Put two or more in the same choice.')}</p>` : ''}` : ''}
         ${picked.length || sg.wish ? `<label class="mt" style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="sg_wish" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.wish ? 'checked' : ''}> Let each rep also pick something they've been wanting from your store</label>
-        ${sg.wish ? `<label>What to call it<input id="sg_wl" maxlength="60" value="${h(sg.wishLabel)}" placeholder="Something you've been wanting"></label>` : ''}
+        ${sg.wish ? `<label>What to call it<input id="sg_wl" maxlength="60" value="${h(sg.wishLabel)}" placeholder="Something you've been wanting"></label>
+        <label>How many things each rep can pick (1 to 10)<input id="sg_wm" type="number" inputmode="numeric" min="1" max="10" step="1" value="${h(sg.wishMax)}"></label>` : ''}
         <label>Total each gift can add up to${sg.wish ? '' : ' (optional)'}<input id="sg_cap" type="number" inputmode="decimal" min="1" value="${h(sg.cap)}" placeholder="150"></label>
         ${cap || cap2 ? `<label>Total with two or more pets (optional)<input id="sg_cap2" type="number" inputmode="decimal" min="1" value="${h(sg.cap2)}" placeholder="200"></label>` : ''}
-        ${capNote ? `<p class="meta" ${capBad ? 'style="color:var(--warn)"' : ''}>${kept(capNote)}</p>` : ''}` : ''}
+        ${capNote ? `<p class="meta" ${capBad ? 'style="color:var(--warn)"' : ''}>${kept(capNote)}</p>` : ''}
+        ${sg.wish && cap && !capBad ? `<p class="meta">${kept(costNote)}</p>` : ''}` : ''}
         <button class="b mt" data-act="sgSend" ${!sg.reps.length || !(picked.length || sg.wish) || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : !sg.reps.length || !(picked.length || sg.wish) ? 'Pick reps and products' : `Offer to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}`}</button>
         <p class="meta">${kept("Nothing is ordered until each rep picks. Orders are $0 with free shipping.")}</p>
         ${picked.length || sg.wish ? `<label class="mt">Save this gift for later<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label><button class="b sm ghost" data-act="sgSave" ${sg.busy ? 'disabled' : ''}>${sg.boxId ? 'Save changes' : 'Save for later'}</button>` : ''}</div>
@@ -840,12 +846,12 @@ document.addEventListener('change', e => { if (S.tab !== 'gifting' || !S.sg) ret
   if (t.dataset.sgper) return sgClick('sgPer', t.dataset.sgper + '|' + (t.checked ? 1 : ''));
   if (t.dataset.sgx) return sgClick('sgAsk', t.dataset.sgx);
   if (t.dataset.sgg) return sgClick('sgGroup', t.value + '|' + t.dataset.sgg);
-  if (t.id === 'sg_wish') return sgClick('sgWish'); if (t.dataset.sgl || t.id === 'sg_cap' || t.id === 'sg_cap2' || /^sg_gn_/.test(t.id)) return sgClick('sgKeep'); });
+  if (t.id === 'sg_wish') return sgClick('sgWish'); if (t.dataset.sgl || t.id === 'sg_cap' || t.id === 'sg_cap2' || t.id === 'sg_wm' || /^sg_gn_/.test(t.id)) return sgClick('sgKeep'); });
 async function sgClick(a, id) {
   const sg = S.sg; if (!sg && a !== 'sgProg') return true;
   if (a === 'sgProg') { S.sgPid = id; S.sg = null; render(); return true; }
   const keepNote = () => { const n = $('#sg_note'); if (n) sg.note = n.value; for (const g of SG_GROUPS) { const i = $('#sg_gn_' + g); if (i) sg.gnames[g] = i.value; }
-    const c = $('#sg_cap'), w = $('#sg_wl'); if (c) sg.cap = c.value; const c2 = $('#sg_cap2'); if (c2) sg.cap2 = c2.value; if (w) sg.wishLabel = w.value; const nm = $('#sg_name'); if (nm) sg.name = nm.value;
+    const c = $('#sg_cap'), w = $('#sg_wl'); if (c) sg.cap = c.value; const c2 = $('#sg_cap2'); if (c2) sg.cap2 = c2.value; if (w) sg.wishLabel = w.value; const wm = $('#sg_wm'); if (wm) sg.wishMax = wm.value; const nm = $('#sg_name'); if (nm) sg.name = nm.value;
     for (const i of document.querySelectorAll('[data-sgl]')) { if (i.value) sg.limits[i.dataset.sgl] = i.value; else delete sg.limits[i.dataset.sgl]; } };
   if (a === 'sgKeep') { keepNote(); sgRedraw(); return true; }
   if (a === 'sgWish') { keepNote(); sg.wish = !sg.wish; if (sg.wish && !sg.cap) sg.cap = '150'; sgRedraw(); return true; }
@@ -869,7 +875,7 @@ async function sgClick(a, id) {
   if (a === 'sgUse') { const b = sg.boxes.find(x => x.id === id); if (!b) return true; keepNote();
     const names = [...new Set(b.items.map(x => x.group).filter(Boolean))].slice(0, SG_GROUPS.length);
     Object.assign(sg, { boxId: b.id, name: b.name, note: b.note || '', picked: b.items.map(x => x.id), pickedItems: { ...sg.pickedItems, ...Object.fromEntries(b.items.map(x => [x.id, x])) }, groups: Object.fromEntries(b.items.filter(x => x.group).map(x => [x.id, SG_GROUPS[names.indexOf(x.group)]])), gnames: Object.fromEntries(names.map((n, i) => [SG_GROUPS[i], n])),
-      limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', cap2: b.rules?.cap_multi ? String(b.rules.cap_multi) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', per: {} });
+      limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', cap2: b.rules?.cap_multi ? String(b.rules.cap_multi) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', wishMax: b.rules?.wish ? String(+b.rules.wish.max || 1) : '3', per: {} });
     for (const x of b.items) { const k = x.group ? sg.groups[x.id] : x.id; sg.per[k] = (b.rules?.per_pet || []).includes(x.group || x.id); }
     sgRedraw(); $('#sgBuild')?.scrollIntoView({ behavior: 'smooth' }); return true; }
   if (a === 'sgSend' || a === 'sgSave') { keepNote(); const keepAll = a === 'sgSave', nameOf = x => sg.groups[x.id] ? (sg.gnames[sg.groups[x.id]] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(sg.groups[x.id]) + 1) : '';
@@ -881,9 +887,10 @@ async function sgClick(a, id) {
     if (Object.values(sizes).some(n => n < 2)) { toast('A choice needs at least two products.'); return true; }
     if (+sg.cap > 0 && +sg.cap2 > 0 && +sg.cap2 < +sg.cap) { toast("The total for two or more pets can't be lower than the total for one."); return true; }
     if (!keepAll) { const held = items.find(it => it.hold) || items.find(it => !it.variants.length); if (held) { toast(`${held.title} isn't ready${held.hold ? `: ${held.hold.toLowerCase()}` : ': sold out'}. Take it off the list first.`); return true; } }
+    const wm = +sg.wishMax; if (sg.wish && !(Number.isInteger(wm) && wm >= 1 && wm <= 10)) { toast('Reps can pick 1 to 10 things of their own.'); $('#sg_wm')?.focus(); return true; }
     const limits = Object.fromEntries(items.filter(it => it.group && +sg.limits[it.id] > 0).map(it => [it.id, +sg.limits[it.id]]));
     const per = [...new Set(from.filter(x => { const k = sg.groups[x.id]; return sgPerOn(sg, k || x.id, k ? from.filter(y => sg.groups[y.id] === k) : [x]); }).map(x => nameOf(x) || x.id))];
-    const rules = { ...(+sg.cap > 0 ? { cap: +sg.cap, ...(+sg.cap2 > 0 ? { cap_multi: +sg.cap2 } : {}) } : {}), ...(sg.wish ? { wish: { label: sg.wishLabel.trim() } } : {}), ...(Object.keys(limits).length ? { limits } : {}), ...(per.length ? { per_pet: per } : {}) };
+    const rules = { ...(+sg.cap > 0 ? { cap: +sg.cap, ...(+sg.cap2 > 0 ? { cap_multi: +sg.cap2 } : {}) } : {}), ...(sg.wish ? { wish: { label: sg.wishLabel.trim(), ...(wm > 1 ? { max: wm } : {}) } } : {}), ...(Object.keys(limits).length ? { limits } : {}), ...(per.length ? { per_pet: per } : {}) };
     if (keepAll) { if (!sg.name.trim()) { toast('Give this gift a name first.'); $('#sg_name')?.focus(); return true; }
       sg.busy = true; sgRedraw(); const r = await giftsFn({ action: 'save_box', program_id: sg.pid, ...(sg.boxId ? { box_id: sg.boxId } : {}), name: sg.name.trim(), items, rules, note: sg.note.trim() || null }); sg.busy = false;
       toast(r.error || 'Saved. Nothing was sent.'); if (r.error) { sgRedraw(); return true; } const n = sg.name.trim(); await sgLoad(true); if (!S.sg.boxId) S.sg.boxId = S.sg.boxes.find(b => b.name === n)?.id || null; sgRedraw(); return true; }
@@ -891,7 +898,7 @@ async function sgClick(a, id) {
     sg.busy = true; sgRedraw();
     const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: sg.reps, items, rules, note: sg.note.trim() || null });
     sg.busy = false; if (r.error) { toast(r.error); return sgRedraw(), true; }
-    toast(`Offered to ${r.sent || sg.reps.length}. They'll choose at thecollabist.app/gift.html.`); sg.per = {}; sg.boxId = null; sg.name = ''; sg.reps = []; sg.picked = []; sg.note = ''; sg.groups = {}; sg.gnames = {}; sg.limits = {}; sg.cap = ''; sg.cap2 = ''; sg.wish = false; sg.wishLabel = ''; await sgLoad(true); return true; }
+    toast(`Offered to ${r.sent || sg.reps.length}. They'll choose at thecollabist.app/gift.html.`); sg.per = {}; sg.boxId = null; sg.name = ''; sg.reps = []; sg.picked = []; sg.note = ''; sg.groups = {}; sg.gnames = {}; sg.limits = {}; sg.cap = ''; sg.cap2 = ''; sg.wish = false; sg.wishLabel = ''; sg.wishMax = '3'; await sgLoad(true); return true; }
   if (a === 'sgRefresh') { const r = await giftsFn({ action: 'refresh', program_id: sg.pid }); toast(r.error || (r.shipped ? `${r.shipped} marked shipped. Those reps were notified.` : r.cancelled ? `${r.cancelled} cancelled in Shopify.` : 'Nothing new has shipped yet.')); await sgLoad(true); return true; }
   return false;
 }
