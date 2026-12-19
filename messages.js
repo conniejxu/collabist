@@ -4,12 +4,16 @@
 (() => {
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
-const M = S.msg = { pid: null, threads: [], open: 'team', rows: [], names: {}, loaded: false, biz: null, sending: false, key: '', x: null, menu: null, edit: null, photo: null, out: [], urls: {} };
+const M = S.msg = { pid: null, threads: [], open: 'team', rows: [], names: {}, loaded: false, biz: null, sending: false, key: '', x: null, menu: null, edit: null, photo: null, out: [], urls: {}, md: null, people: null, gif: null };
+const CK = window.ChatKit; // GIFs and @tags (chatkit.js). Missing script or old server: the chat works as before.
 const NOTE = 'Sent a photo. Update the app to see it.', QUICK = ['👍', '❤️', '😂', '🙌', '🎉', '🙏'];
 let EMOJI = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*/u; try { EMOJI = new RegExp('\\p{RGI_Emoji}', 'v'); } catch {} // older Safari keeps the simpler one
 const caption = b => String(b || '').split(NOTE).join('').trim();
 const photoBody = c => c ? c.slice(0, 1900) + '\n\n' + NOTE : NOTE;
 const photoOf = id => M.x?.photos?.find(p => p.id === id)?.path || null;
+const gifOf = id => M.md?.gifs?.find(g => g.id === id)?.gif || null;
+const tagsOf = id => M.md?.mentions?.find(g => g.id === id)?.people || [];
+const textOf = (t, id) => CK ? CK.textHtml(t, tagsOf(id)) : h(t);
 const fresh15 = m => Date.now() - new Date(m.created_at) < 15 * 60000;
 const $ = s => document.querySelector(s);
 const on = () => S.tab === 'messages';
@@ -39,6 +43,10 @@ async function loadRows(markRead = true) {
   const x = await sb.rpc('collabist_chat_extras', { p: pid, t });
   if (pid !== pidNow() || t !== M.open) return;
   if (!x.error) M.x = x.data;
+  // GIFs and tags (chat-media). If the server doesn't have them yet, they stay off.
+  const [md, ppl] = await Promise.all([sb.rpc('collabist_chat_media', { p: pid, t }), t === 'team' && !M.people ? sb.rpc('collabist_chat_people', { p: pid }) : null]);
+  if (pid !== pidNow() || t !== M.open) return;
+  M.md = md.error ? null : md.data; if (ppl && !ppl.error) M.people = ppl.data || [];
   const need = (M.x?.photos || []).map(p => p.path).filter(p => !M.urls[p] || M.urls[p].until < Date.now());
   if (need.length) {
     const u = await sb.storage.from('chat-photos').createSignedUrls(need, 3600);
@@ -53,7 +61,7 @@ async function loadRows(markRead = true) {
 async function refresh(full) {
   if (!S.user || !S.programs.length) return;
   const key = pidNow() + '|' + M.open;
-  if (key !== M.key) { M.key = key; M.rows = []; M.loaded = false; M.x = null; M.menu = null; M.edit = null; M.photo = null; M.out = []; }
+  if (key !== M.key) { M.key = key; M.rows = []; M.loaded = false; M.x = null; M.menu = null; M.edit = null; M.photo = null; M.out = []; M.md = null; M.people = null; M.gif = null; }
   await loadRows(on());
   await loadThreads();
   if (!on()) return;
@@ -70,11 +78,18 @@ function paint() {
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60, was = log.dataset.n;
   side.innerHTML = sideHtml();
   const n = logHtml(); if (M.last !== n || !log.innerHTML) { const f = document.activeElement?.closest?.('#msgLog') ? document.activeElement.dataset.k : null; log.innerHTML = M.last = n; if (f) log.querySelector(`[data-k="${f}"]`)?.focus(); } log.dataset.n = M.rows.length;
-  const extra = $('#msgExtra'); if (extra) extra.innerHTML = extraHtml(); const add = $('#msgAdd'); if (add) add.hidden = !M.x || !!M.edit;
+  const extra = $('#msgExtra'); if (extra) extra.innerHTML = extraHtml(); const add = $('#msgAdd'); if (add) add.hidden = !M.x || !!M.edit; const gb = $('#msgGif'); if (gb) gb.hidden = gifHidden(); tagUp();
   if (stick || was !== String(M.rows.length)) log.scrollTop = log.scrollHeight;
   const head = $('#msgHead'); if (head) head.textContent = titleOf(M.open);
   tabs();
 }
+
+const gifHidden = () => !CK?.gifsOn || !M.md || !!M.edit;
+// @tags in the team chat: the brand and every rep. Hooked to the box each time it's drawn.
+let tagger = null;
+function tagUp() { const box = $('#msgText'); if (!CK || !box || box.dataset.ck || M.open !== 'team' || !M.md) return;
+  tagger = CK.tagger(box, () => (M.people || []).map(p => ({ id: p.id, name: p.name, brand: p.brand, detail: p.handle ? '@' + String(p.handle).replace(/^@/, '') : '' }))); }
+const tagsNow = () => (M.open === 'team' && tagger ? tagger.tags() : []);
 
 function bizRow() {
   const b = M.biz, n = b?.unread || 0, st = b?.me?.status;
@@ -119,15 +134,15 @@ function logHtml() {
   const brand = prog()?.settings?.contact_name || prog()?.name || 'Brand';
   const seen = receipt();
   return M.rows.map(m => { const mine = m.sender === S.user.id, who = mine ? 'You' : (repName(m.sender) || (M.open !== 'team' && m.sender === M.open ? titleOf(M.open) : brand));
-    const path = photoOf(m.id), text = path ? caption(m.body) : m.body, url = path && M.urls[path]?.url, marks = (M.x?.reactions || []).filter(r => r.id === m.id);
+    const path = photoOf(m.id), g = gifOf(m.id), text = path || g ? CK?.clean(m.body) ?? caption(m.body) : m.body, url = path && M.urls[path]?.url, marks = (M.x?.reactions || []).filter(r => r.id === m.id);
     const [, w, hh] = (path || '').match(/_(\d+)x(\d+)\.jpg$/) || [0, 1, 1], width = Math.round(Math.max(60, Math.min(260, 320 * w / hh)));
-    return `<div class="mmsg${mine ? ' mine' : ''}"><div class="meta">${h(who)} · ${h(when(m.created_at))}${M.x?.edited?.includes(m.id) ? ' · Edited' : ''}</div><div class="mline"><div class="mbub${path ? ' pic' : ''}">${path ? (url ? `<a href="${h(url)}" target="_blank" rel="noopener" aria-label="Open the photo full size"><img src="${h(url)}" alt="Photo from ${h(who)}" style="width:${width}px;aspect-ratio:${w}/${hh}"></a>` : '<span class="meta">The photo is loading…</span>') : ''}${text ? `<span class="mtxt">${h(text)}</span>` : ''}</div>
+    return `<div class="mmsg${mine ? ' mine' : ''}"><div class="meta">${h(who)} · ${h(when(m.created_at))}${M.x?.edited?.includes(m.id) ? ' · Edited' : ''}</div><div class="mline"><div class="mbub${path || g ? ' pic' : ''}">${g ? CK.gifHtml(g, who) : ''}${path ? (url ? `<a href="${h(url)}" target="_blank" rel="noopener" aria-label="Open the photo full size"><img src="${h(url)}" alt="Photo from ${h(who)}" style="width:${width}px;aspect-ratio:${w}/${hh}"></a>` : '<span class="meta">The photo is loading…</span>') : ''}${text ? `<span class="mtxt">${textOf(text, m.id)}</span>` : ''}</div>
     ${M.x ? `<button type="button" class="mmore" data-msg="menu" data-id="${m.id}" data-k="menu-${m.id}" aria-expanded="${M.menu === m.id}" aria-label="Options for this message">⋯</button>` : ''}</div>
     ${M.menu === m.id ? menuHtml(m, mine, text) : ''}
     ${marks.length ? `<div class="mrx">${marks.map(r => `<button type="button" data-msg="react" data-id="${m.id}" data-e="${h(r.emoji)}" data-k="rx-${m.id}-${h(r.emoji)}" aria-pressed="${r.mine}" aria-label="${h(r.emoji)}, ${r.count}">${h(r.emoji)}${r.count > 1 ? ' ' + r.count : ''}</button>`).join('')}</div>` : ''}
     ${seen?.id === m.id ? `<div class="meta mseen">${h(seen.line)}</div>` : ''}</div>`; }).join('')
-    + M.out.map(o => `<div class="mmsg mine"><div class="mbub pic" style="opacity:.65"><img src="${o.url}" alt="Your photo" style="width:${Math.round(Math.max(60, Math.min(260, 320 * o.w / o.h)))}px;aspect-ratio:${o.w}/${o.h}">${o.caption ? `<span class="mtxt">${h(o.caption)}</span>` : ''}</div>
-    <div class="meta mseen">${o.failed ? `Your photo didn't send. <button type="button" class="mlink" data-msg="retry" data-id="${o.id}">Try again</button> <button type="button" class="mlink" data-msg="unsend" data-id="${o.id}">Remove</button>` : 'Sending…'}</div></div>`).join('');
+    + M.out.map(o => `<div class="mmsg mine"><div class="mbub pic" style="opacity:.65">${o.gif ? CK.gifHtml(o.gif, 'you') : `<img src="${o.url}" alt="Your photo" style="width:${Math.round(Math.max(60, Math.min(260, 320 * o.w / o.h)))}px;aspect-ratio:${o.w}/${o.h}">`}${o.caption ? `<span class="mtxt">${h(o.caption)}</span>` : ''}</div>
+    <div class="meta mseen">${o.failed ? `Your ${o.gif ? 'GIF' : 'photo'} didn't send. <button type="button" class="mlink" data-msg="retry" data-id="${o.id}">Try again</button> <button type="button" class="mlink" data-msg="unsend" data-id="${o.id}">Remove</button>` : 'Sending…'}</div></div>`).join('');
 }
 
 // "Read 1:05 PM" in a private chat, "Seen by 3" in the team chat, under my newest message they've seen.
@@ -147,6 +162,7 @@ function menuHtml(m, mine, text) {
 function extraHtml() {
   if (M.edit) return `<div class="mnote"><span>Editing your message</span><button type="button" class="mlink" data-msg="stopEdit">Cancel</button></div>`;
   if (M.photo) return `<div class="mnote"><img src="${M.photo.url}" alt="Your photo"><span>Ready to send</span><button type="button" class="mlink" data-msg="noPhoto">Remove</button></div>`;
+  if (M.gif) return `<div class="mnote"><img src="${h(M.gif.url)}" alt="Your GIF"><span>GIF ready to send</span><button type="button" class="mlink" data-msg="noGif">Remove</button></div>`;
   return '';
 }
 
@@ -154,7 +170,7 @@ function view() {
   if (!S.programs.length) return `<p class="lead">Loading…</p>`;
   const pid = pidNow();
   const pick = S.brand === 'all' && S.programs.length > 1 ? `<div class="chips" role="group" aria-label="Brand" style="margin-bottom:14px">${S.programs.map(x => `<button class="chip" data-msg="brand" data-id="${x.id}" aria-pressed="${x.id === pid}">${h(x.name)}</button>`).join('')}</div>` : '';
-  setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; }, 0);
+  setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; tagUp(); }, 0);
   return `<style>
   .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:760px){.mwrap{grid-template-columns:1fr}}
   .mwrap.team{grid-template-columns:minmax(220px,280px) 1fr 250px}.mppl{padding:12px;max-height:min(72vh,680px);overflow-y:auto}.mpbtn{display:none}
@@ -174,7 +190,7 @@ function view() {
   .mrx{display:flex;gap:6px;margin-top:4px;overflow-x:auto}.mine .mrx{justify-content:flex-end}.mrx button{all:unset;cursor:pointer;flex:none;font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card)}.mrx button[aria-pressed="true"]{border-color:var(--ink);background:var(--blush)}.mrx button:focus-visible{outline:2px solid var(--ink)}
   .mmsg .mseen{margin:4px 6px 0}.mmenu{display:inline-grid;text-align:left;margin-top:6px;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px}.mquick{display:flex;justify-content:space-between}.mquick button{all:unset;cursor:pointer;font-size:20px;width:34px;height:36px;display:grid;place-items:center;border-radius:10px}.mquick button:hover,.mquick button:focus-visible{background:var(--card2)}
   .mact{all:unset;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px}.mact:hover,.mact:focus-visible{background:var(--card2)}.mact.red{color:#a3231f}.many{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px}.many input{width:64px;min-height:34px;text-align:center}
-  .mnote{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 4px}.mnote img{width:48px;height:48px;object-fit:cover;border-radius:10px}.madd{flex:none;margin:0!important;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line)}.madd[hidden]{display:none}.madd:focus-within{outline:2px solid var(--ink)}.madd input{position:absolute;opacity:0;width:1px;height:1px}
+  .mnote{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 4px}.mnote img{width:48px;height:48px;object-fit:cover;border-radius:10px}.msend{position:relative}.madd{flex:none;margin:0!important;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line)}.madd[hidden]{display:none}.madd:focus-within{outline:2px solid var(--ink)}.madd input{position:absolute;opacity:0;width:1px;height:1px}
   .mframe{display:block;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--bg)}
   .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
@@ -185,7 +201,7 @@ function view() {
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
   <div id="msgExtra">${extraHtml()}</div>
-  <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
+  <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><button type="button" class="ckbtn" id="msgGif" data-msg="gif" aria-label="Add a GIF"${gifHidden() ? ' hidden' : ''}>GIF</button><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
 }
 
 // Shrinks to 2000 px and saves as a new JPEG, which also drops the location and camera details.
@@ -202,10 +218,12 @@ async function pickPhoto(file) {
 // Safe to run again: it never uploads or sends the same photo twice.
 async function push(o) {
   o.failed = false; paint();
+  if (o.gif) { const r = await sb.from('messages').insert({ id: o.id, program_id: o.pid, thread: o.thread, sender: S.user.id, body: CK.mediaBody(o.caption, CK.GIF_NOTE), gif: o.gif, mentions: o.tags?.length ? o.tags : null });
+    if (r.error && r.error.code !== '23505') { o.failed = true; return paint(); } return refresh(false); }
   const path = `${o.pid}/${o.thread}/${S.user.id}/${o.id}_${o.w}x${o.h}.jpg`;
   if (!o.up) { const u = await sb.storage.from('chat-photos').upload(path, o.blob, { contentType: 'image/jpeg' }).catch(error => ({ error }));
     if (u.error && String(u.error.statusCode) !== '409') { o.failed = true; return paint(); } o.up = true; }
-  const r = await sb.from('messages').insert({ id: o.id, program_id: o.pid, thread: o.thread, sender: S.user.id, body: photoBody(o.caption), photo_path: path });
+  const r = await sb.from('messages').insert({ id: o.id, program_id: o.pid, thread: o.thread, sender: S.user.id, body: photoBody(o.caption), photo_path: path, ...(o.tags?.length ? { mentions: o.tags } : {}) });
   if (r.error && r.error.code !== '23505') { o.failed = true; return paint(); }
   await refresh(false);
 }
@@ -220,6 +238,8 @@ async function act(t) {
   if (k === 'react') return react(id, t.dataset.e);
   if (k === 'stopEdit') { M.edit = null; $('#msgText').value = ''; return paint(); }
   if (k === 'noPhoto') { M.photo = null; return paint(); }
+  if (k === 'noGif') { M.gif = null; return paint(); }
+  if (k === 'gif') return CK?.pickGif(g => { M.gif = g; M.photo = null; paint(); $('#msgText')?.focus(); }, t);
   if (k === 'unsend') { M.out = M.out.filter(o => o.id !== id); return paint(); }
   if (k === 'retry') { const o = M.out.find(x => x.id === id); return o && push(o); }
   if (!m) return; M.menu = null;
@@ -231,7 +251,7 @@ async function act(t) {
   if (k === 'block') { if (!confirm("Block this person? You won't see their posts, comments, or messages. They aren't told.")) return paint();
     const r = await sb.rpc('collabist_block', { u: m.sender, on_off: true }); toast(r.error ? "We couldn't block them just now. Try again." : 'Blocked.'); return refresh(false); }
 }
-const ACTS = ['menu', 'react', 'edit', 'del', 'report', 'block', 'retry', 'unsend', 'stopEdit', 'noPhoto'];
+const ACTS = ['menu', 'react', 'edit', 'del', 'report', 'block', 'retry', 'unsend', 'stopEdit', 'noPhoto', 'noGif', 'gif'];
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-msg]'); if (!t || t.tagName === 'SELECT') return;
@@ -250,13 +270,15 @@ document.addEventListener('submit', async e => {
   const box = $('#msgText'), text = (box.value || '').trim(), pid = pidNow(); if (!pid || M.sending) return;
   if (M.edit) { const id = M.edit; if (!text && !photoOf(id)) return; M.sending = true; const r = await sb.rpc('collabist_edit_message', { m: id, b: text }); M.sending = false;
     if (r.error) return toast(r.error.message || "That edit didn't save. Try again."); M.edit = null; box.value = ''; await refresh(false); return box.focus(); }
-  if (M.photo) { const o = { ...M.photo, pid, thread: M.open, caption: text }; M.out.push(o); M.photo = null; box.value = ''; const log = $('#msgLog'); push(o); if (log) log.scrollTop = log.scrollHeight; return box.focus(); }
+  if (M.gif) { const o = { id: crypto.randomUUID(), gif: M.gif, pid, thread: M.open, caption: text, tags: tagsNow() }; M.out.push(o); M.gif = null; box.value = ''; tagger?.reset(); push(o); return box.focus(); }
+  if (M.photo) { const o = { ...M.photo, pid, thread: M.open, caption: text, tags: tagsNow() }; tagger?.reset(); M.out.push(o); M.photo = null; box.value = ''; const log = $('#msgLog'); push(o); if (log) log.scrollTop = log.scrollHeight; return box.focus(); }
   if (!text) return;
   M.sending = true;
-  const r = await sb.from('messages').insert({ program_id: pid, thread: M.open, sender: S.user.id, body: text.slice(0, 2000) });
+  const tags = tagsNow();
+  const r = await sb.from('messages').insert({ program_id: pid, thread: M.open, sender: S.user.id, body: text.slice(0, 2000), ...(tags.length ? { mentions: tags } : {}) });
   M.sending = false;
   if (r.error) return toast("That didn't send. Try again.");
-  box.value = ''; await refresh(false); box.focus();
+  box.value = ''; tagger?.reset(); await refresh(false); box.focus();
 });
 
 // Keeps the open conversation fresh, and the unread count on the tab, while the page is in view.

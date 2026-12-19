@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data:; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://bkrhwgffmqufqlpgsssj.supabase.co https://*.klipy.com; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -83,6 +83,10 @@ main{flex:1;display:flex;flex-direction:column;min-height:0}
 .send button.go:disabled{opacity:.4;cursor:default}
 .tools{display:flex;gap:8px;align-items:center;justify-content:space-between;margin-top:8px}
 #err{color:var(--warn);font-size:13px;margin:6px 2px 0}#err:empty{display:none}
+.send{position:relative}.tool{flex:none;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line);color:var(--ink);margin:0}.tool[hidden]{display:none}.tool:focus-within{outline:2px solid var(--ink)}.tool input{position:absolute;opacity:0;width:1px;height:1px}
+#attach{display:flex;align-items:center;gap:10px;font-size:13px;color:var(--mute);margin-bottom:8px}#attach[hidden]{display:none}#attach img{width:48px;height:48px;object-fit:cover;border-radius:10px}
+.bub.media{padding:6px}.bub.media .txt{display:block;padding:8px 8px 4px}.bub img.pic,.dlg img.pic{display:block;max-width:100%;border-radius:13px;object-fit:cover;background:var(--blush)}
+.anyemo{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;margin:4px 0 8px}.anyemo input{width:72px;min-height:40px;text-align:center}
 
 dialog{border:1px solid var(--line);border-radius:24px;padding:0;background:var(--bg);color:var(--text);width:min(520px,calc(100vw - 24px));max-height:min(86dvh,760px);box-shadow:0 18px 50px rgb(78 10 14/.28)}
 dialog::backdrop{background:rgb(58 30 30/.35)}
@@ -113,7 +117,10 @@ dialog::backdrop{background:rgb(58 30 30/.35)}
     <div id="scroll" class="band"><div class="wrap"><div id="list" aria-live="polite"></div></div></div>
     <div id="composer" class="band"><div class="wrap">
       <div id="replying" hidden><span id="replyingTo"></span><button class="act" id="replyX" type="button">Cancel</button></div>
+      <div id="attach" hidden></div>
       <form class="send" id="sendForm">
+        <label class="tool" id="addPhoto" title="Add a photo" hidden><input type="file" id="photoFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label>
+        <button class="ckbtn" type="button" id="addGif" aria-label="Add a GIF" hidden>GIF</button>
         <textarea id="draft" rows="1" maxlength="2000" placeholder="Message the group" aria-label="Message the group"></textarea>
         <button class="go" id="go" aria-label="Send" disabled><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
       </form>
@@ -126,6 +133,7 @@ dialog::backdrop{background:rgb(58 30 30/.35)}
 <div id="toast" hidden role="status"></div>
 
 <script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script src="chatkit.js?v=1"></script>
 <script>
 (() => {
 const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
@@ -138,7 +146,13 @@ const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
 const EMOJI = ['👍', '❤️', '😂', '🙌', '💡', '🙏'];
 const REASONS = ['Spam', 'Inappropriate', 'Harassment or bullying', 'Something else'];
-const S = { user: null, home: null, feed: [], feedKey: '', reply: null, question: false, timer: null, invite: null };
+const S = { user: null, home: null, feed: [], feedKey: '', reply: null, question: false, timer: null, invite: null, md: null, urls: {}, photo: null, gif: null, people: [] };
+// Photos, GIFs, and @tags (Dec 19). chatkit.js does GIF search and tags; biz_feed_media says what each message carries.
+// Until the server has biz_feed_media, S.md stays null and the chat works exactly as before.
+const CK = window.ChatKit;
+const mediaOf = id => ({ photo: S.md?.photos?.find(x => x.id === id)?.path || null, gif: S.md?.gifs?.find(x => x.id === id)?.gif || null, tags: S.md?.mentions?.find(x => x.id === id)?.people || [] });
+const bodyText = m => { const x = mediaOf(m.id); return x.photo || x.gif ? (CK ? CK.clean(m.body) : m.body) : m.body; };
+let EMOJI_RE = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*/u; try { EMOJI_RE = new RegExp('\\p{RGI_Emoji}', 'v'); } catch {}
 
 // Inside the dashboard's Messages tab the chat runs in a frame: no logo block, and no Sign out (that belongs to the dashboard).
 // Only our own dashboard may frame this page: inside any other site's frame it shows nothing.
@@ -270,7 +284,10 @@ function renderTop() {
 }
 const dayLabel = d => { const t = new Date(); const y = new Date(t); y.setDate(t.getDate() - 1);
   return d.toDateString() === t.toDateString() ? 'Today' : d.toDateString() === y.toDateString() ? 'Yesterday' : d.toLocaleDateString(undefined, { weekday: 'long', month: 'long', day: 'numeric' }); };
-const linkify = s => h(s).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+const linkify = (s, tags) => (CK ? CK.textHtml(s, tags) : h(s)).replace(/https:\/\/[^\s<]+[^\s<.,;:!?)\]'"]/g, u => `<a href="${u}" target="_blank" rel="noopener noreferrer nofollow">${u}</a>`);
+const picHtml = (m, x) => { if (x.gif && CK) return CK.gifHtml(x.gif, m.mine ? 'you' : m.name); if (!x.photo) return '';
+  const [, w, hh] = x.photo.match(/_(\d+)x(\d+)\.jpg$/) || [0, 1, 1], width = Math.round(Math.max(80, Math.min(280, 320 * w / hh))), url = S.urls[x.photo]?.url;
+  return url ? `<a href="${h(url)}" target="_blank" rel="noopener" aria-label="Open the photo full size"><img class="pic" src="${h(url)}" alt="Photo from ${h(m.mine ? 'you' : m.name)}" style="width:${width}px;aspect-ratio:${w}/${hh}"></a>` : '<span class="meta">The photo is loading…</span>'; };
 
 function renderFeed(stick) {
   const sc = $('#scroll'); const nearBottom = sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120;
@@ -280,7 +297,7 @@ function renderFeed(stick) {
     const rx = m.reactions.map(r => `<button class="rx" data-rx="${h(r.emoji)}" data-id="${m.id}" aria-pressed="${r.mine}" aria-label="${h(r.emoji)} ${r.count}">${h(r.emoji)} ${r.count}</button>`).join('');
     return `${head}<div class="msg${m.mine ? ' mine' : ''}${m.question ? ' q' : ''}" id="m-${m.id}">
       <div class="by">${m.mine ? '<b>You</b>' : `<b>${h(m.name)}</b><span>${h(m.business)}</span>`}${m.host ? '<span class="pill">Host</span>' : ''}${m.question ? '<span class="pill ok">Question</span>' : ''}<span>${d.toLocaleTimeString(undefined, { hour: 'numeric', minute: '2-digit' })}${m.edited ? ' · edited' : ''}</span></div>
-      <div class="bub">${m.reply ? `<span class="quote"><b>${h(m.reply.name)}</b> ${h(m.reply.body)}</span>` : ''}${linkify(m.body)}</div>
+      ${(() => { const x = mediaOf(m.id), t = bodyText(m); return `<div class="bub${x.photo || x.gif ? ' media' : ''}">${m.reply ? `<span class="quote"><b>${h(m.reply.name)}</b> ${h(CK ? CK.clean(m.reply.body) || 'Photo or GIF' : m.reply.body)}</span>` : ''}${picHtml(m, x)}${t ? `<span class="txt">${linkify(t, x.tags)}</span>` : ''}</div>`; })()}
       ${m.hidden ? `<div class="hid">${kept('Hidden while a host reviews it.')}</div>` : ''}
       <div class="under">${rx}<button class="act" data-reply="${m.id}">Reply</button><button class="act" data-more="${m.id}" aria-label="More options for this message">More</button></div>
     </div>`; }).join('')
@@ -290,10 +307,16 @@ function renderFeed(stick) {
 async function loadFeed(stick) {
   if (!S.home?.room) return;
   try {
-    const feed = await rpc('biz_feed', { r: S.home.room.id });
-    const key = JSON.stringify(feed);
+    const [feed, md] = await Promise.all([rpc('biz_feed', { r: S.home.room.id }), rpc('biz_feed_media', { r: S.home.room.id }).catch(() => null)]);
+    S.md = md; await signPhotos((md?.photos || []).map(x => x.path)); toolsUp();
+    const key = JSON.stringify(feed) + JSON.stringify(md) + Object.keys(S.urls).length;
     if (key !== S.feedKey) { const grew = feed.length && feed[feed.length - 1].id !== S.feed[S.feed.length - 1]?.id; S.feed = feed; S.feedKey = key; renderFeed(stick); if (grew || stick) rpc('biz_read', { r: S.home.room.id }).catch(() => {}); }
   } catch (e) { if (/aren't in this chat/.test(e.message || '')) return route(); }
+}
+async function signPhotos(paths) {
+  const need = paths.filter(p => !S.urls[p] || S.urls[p].until < Date.now()); if (!need.length) return;
+  const { data } = await sb.storage.from('chat-photos').createSignedUrls(need, 3600).catch(() => ({ data: null }));
+  (data || []).forEach(i => { if (i.signedUrl) S.urls[i.path] = { url: i.signedUrl, until: Date.now() + 50 * 60000 }; });
 }
 let tick = 0;
 function startPolling() { stopPolling(); S.timer = setInterval(async () => { if (document.hidden || dlg.open) return; await loadFeed(); if (++tick % 6 === 0) { try { S.home = await rpc('biz_home'); if (S.home.me?.status !== 'active') return route(); renderTop(); } catch {} } }, 5000); }
@@ -301,15 +324,44 @@ function stopPolling() { clearInterval(S.timer); S.timer = null; }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.timer) loadFeed(); });
 
 const draft = $('#draft');
-const fit = () => { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, 160) + 'px'; $('#go').disabled = !draft.value.trim(); $('#count').textContent = draft.value.length > 1800 ? `${2000 - draft.value.length} characters left` : ''; };
+const fit = () => { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, 160) + 'px'; $('#go').disabled = !draft.value.trim() && !S.photo && !S.gif; $('#count').textContent = draft.value.length > 1800 ? `${2000 - draft.value.length} characters left` : ''; };
 draft.addEventListener('input', fit);
 draft.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('#sendForm').requestSubmit(); } });
 $('#ask').onclick = () => { S.question = !S.question; $('#ask').setAttribute('aria-pressed', S.question); draft.placeholder = S.question ? 'Ask the group a question' : 'Message the group'; draft.focus(); };
 $('#replyX').onclick = () => setReply(null);
 function setReply(m) { S.reply = m; $('#replying').hidden = !m; if (m) { $('#replyingTo').textContent = `Replying to ${m.mine ? 'yourself' : m.name}`; draft.focus(); } }
-$('#sendForm').onsubmit = async e => { e.preventDefault(); const txt = draft.value.trim(); if (!txt) return; $('#go').disabled = true; $('#err').textContent = '';
-  try { await rpc('biz_send', { r: S.home.room.id, txt, reply: S.reply?.id || null, is_question: S.question });
-    draft.value = ''; setReply(null); if (S.question) $('#ask').click(); fit(); await loadFeed(true); }
+// Photo, GIF, and tag buttons show once the server has them (S.md set).
+let tagger = null;
+function toolsUp() {
+  const on = !!S.md && !!CK; $('#addPhoto').hidden = !on; $('#addGif').hidden = !on || !CK.gifsOn;
+  if (on && !tagger) { tagger = CK.tagger(draft, () => S.people, fit); rpc('biz_roster', { r: S.home.room.id }).then(rows => { S.people = (rows || []).filter(r => r.status === 'active' && !r.me).map(r => ({ id: r.user_id, name: r.name, detail: r.business })); }).catch(() => {}); }
+}
+function attachUi() { const a = $('#attach'); a.hidden = !S.photo && !S.gif;
+  a.innerHTML = S.photo ? `<img src="${S.photo.url}" alt="Your photo"><span>Photo ready to send</span><button class="act" type="button" id="noAttach">Remove</button>`
+    : S.gif ? `<img src="${h(S.gif.url)}" alt="Your GIF"><span>GIF ready to send</span><button class="act" type="button" id="noAttach">Remove</button>` : '';
+  if ($('#noAttach')) $('#noAttach').onclick = () => { S.photo = null; S.gif = null; attachUi(); fit(); draft.focus(); }; fit(); }
+// Shrinks to 2000 px and saves as a new JPEG, which also drops the location and camera details.
+$('#photoFile').addEventListener('change', async e => { const file = e.target.files[0]; e.target.value = ''; if (!file) return;
+  const img = new Image(), src = URL.createObjectURL(file);
+  try { img.src = src; await img.decode(); } catch { URL.revokeObjectURL(src); return toast("That photo didn't open. Try another one."); }
+  const k = Math.min(1, 2000 / Math.max(img.naturalWidth, img.naturalHeight)), c = document.createElement('canvas');
+  c.width = Math.max(1, Math.round(img.naturalWidth * k)); c.height = Math.max(1, Math.round(img.naturalHeight * k));
+  const g = c.getContext('2d'); g.fillStyle = '#fff'; g.fillRect(0, 0, c.width, c.height); g.drawImage(img, 0, 0, c.width, c.height); URL.revokeObjectURL(src);
+  let blob = null; for (const q of [.82, .6, .4]) { blob = await new Promise(r => c.toBlob(r, 'image/jpeg', q)); if (blob && blob.size < 4900000) break; }
+  if (!blob || blob.size >= 4900000) return toast('That photo is too big. Try another one.');
+  S.gif = null; S.photo = { id: crypto.randomUUID(), blob, w: c.width, h: c.height, url: URL.createObjectURL(blob) }; attachUi(); draft.focus(); });
+$('#addGif').onclick = e => CK?.pickGif(g => { S.photo = null; S.gif = g; attachUi(); draft.focus(); }, e.currentTarget);
+$('#sendForm').onsubmit = async e => { e.preventDefault(); const txt = draft.value.trim(); if (!txt && !S.photo && !S.gif) return; $('#go').disabled = true; $('#err').textContent = '';
+  const r = S.home.room.id, tags = tagger ? tagger.tags() : [];
+  try {
+    if (S.photo || S.gif || tags.length) {
+      let photo = null;
+      if (S.photo) { photo = `biz/${r}/${S.user.id}/${S.photo.id}_${S.photo.w}x${S.photo.h}.jpg`;
+        if (!S.photo.up) { const u = await sb.storage.from('chat-photos').upload(photo, S.photo.blob, { contentType: 'image/jpeg' }).catch(error => ({ error }));
+          if (u.error && String(u.error.statusCode) !== '409') throw new Error("Your photo didn't upload. Check your connection and try again."); S.photo.up = true; } }
+      await rpc('biz_send_media', { r, txt, reply: S.reply?.id || null, is_question: S.question, photo, g: S.gif, tags: tags.length ? tags : null });
+    } else await rpc('biz_send', { r, txt, reply: S.reply?.id || null, is_question: S.question });
+    draft.value = ''; S.photo = null; S.gif = null; tagger?.reset(); attachUi(); setReply(null); if (S.question) $('#ask').click(); fit(); await loadFeed(true); }
   catch (x) { $('#err').textContent = say(x); $('#go').disabled = false; } };
 
 $('#list').addEventListener('click', async e => {
@@ -323,18 +375,22 @@ function moreDlg(m) {
   if (!m) return; const host = S.home.me.role === 'host';
   openDlg(`${dlgHead('Message ', 'options')}
     <div class="react">${EMOJI.map(x => `<button data-emo="${x}" aria-label="React ${x}">${x}</button>`).join('')}</div>
+    ${S.md ? `<label class="anyemo">Any emoji <input id="anyEmo" maxlength="16" autocomplete="off" aria-label="Type or paste an emoji"></label>` : ''}
     <div class="sheet">
       <button data-do="reply">Reply</button>
       <button data-do="copy">Copy text</button>
-      ${m.mine ? `<button data-do="edit">Edit</button><button data-do="delete" class="danger">Delete</button>` : `<button data-do="report">Report message</button><button data-do="block" class="danger">Block ${h(m.name)}</button>${host ? `<button data-do="remove" class="danger">Remove message (host)</button>` : ''}`}
+      ${m.mine ? `${mediaOf(m.id).photo || mediaOf(m.id).gif ? '' : '<button data-do="edit">Edit</button>'}<button data-do="delete" class="danger">Delete</button>` : `<button data-do="report">Report message</button><button data-do="block" class="danger">Block ${h(m.name)}</button>${host ? `<button data-do="remove" class="danger">Remove message (host)</button>` : ''}`}
     </div>`);
+  const react = async emo => { const mine = m.reactions.find(r => r.emoji === emo)?.mine; closeDlg(); try { await rpc('biz_react', { msg: m.id, emo, on_off: !mine }); loadFeed(); } catch (x) { toast(say(x)); } };
+  $('#anyEmo')?.addEventListener('input', e => { const hit = e.target.value.match(EMOJI_RE); if (hit) react(hit[0]); else if (e.target.value) e.target.value = ''; });
   dlg.querySelectorAll('[data-emo]').forEach(b => b.onclick = async () => { const mine = m.reactions.find(r => r.emoji === b.dataset.emo)?.mine; closeDlg(); try { await rpc('biz_react', { msg: m.id, emo: b.dataset.emo, on_off: !mine }); loadFeed(); } catch (x) { toast(say(x)); } });
   dlg.querySelectorAll('[data-do]').forEach(b => b.onclick = async () => { const a = b.dataset.do;
     if (a === 'reply') { closeDlg(); setReply(m); }
-    if (a === 'copy') { closeDlg(); try { await navigator.clipboard.writeText(m.body); toast('Copied'); } catch { toast('Copy didn’t work on this browser'); } }
+    if (a === 'copy') { closeDlg(); try { await navigator.clipboard.writeText(bodyText(m)); toast('Copied'); } catch { toast('Copy didn’t work on this browser'); } }
     if (a === 'edit') editDlg(m);
-    if (a === 'delete') confirmDlg('Delete this ', 'message?', 'It disappears for everyone.', 'Delete', async () => { await rpc('biz_delete', { msg: m.id }); toast('Deleted'); });
-    if (a === 'remove') confirmDlg('Remove this ', 'message?', `It disappears for everyone. ${m.name} isn't told.`, 'Remove', async () => { await rpc('biz_delete', { msg: m.id }); toast('Removed'); });
+    const dropPhoto = () => { const p = mediaOf(m.id).photo; if (p) sb.storage.from('chat-photos').remove([p]).catch(() => {}); };
+    if (a === 'delete') confirmDlg('Delete this ', 'message?', 'It disappears for everyone.', 'Delete', async () => { await rpc('biz_delete', { msg: m.id }); dropPhoto(); toast('Deleted'); });
+    if (a === 'remove') confirmDlg('Remove this ', 'message?', `It disappears for everyone. ${m.name} isn't told.`, 'Remove', async () => { await rpc('biz_delete', { msg: m.id }); dropPhoto(); toast('Removed'); });
     if (a === 'report') reportDlg(m);
     if (a === 'block') confirmDlg(`Block `, `${h(m.name)}?`, 'You won’t see their messages here. They aren’t told. You can undo this under Members.', 'Block', async () => { await rpc('collabist_block', { u: m.sender, on_off: true }); toast('Blocked'); });
   });
@@ -399,8 +455,9 @@ async function inviteDlg() {
 
 /* ---------- reports (hosts) ---------- */
 async function reportsDlg() {
-  let rows = []; try { rows = await rpc('biz_reports', { r: S.home.room.id }); } catch {}
-  openDlg(`${dlgHead('Reports to ', 'review')}${rows.length ? `<ul class="list">${rows.map(r => `<li><div style="flex:1 1 240px"><div class="meta">${h(r.author)} · ${h(r.business)}${r.reports > 1 ? ` · reported ${r.reports} times` : ''}${r.reasons ? ` · ${h(r.reasons)}` : ''}</div><div>“${h(r.snapshot)}”</div></div><div class="row"><button class="b sm" data-rm="${r.message_id}">Remove it</button><button class="b sm ghost" data-keep="${r.message_id}">Keep it</button></div></li>`).join('')}</ul>` : `<p class="meta">${kept('Nothing to review. Thank you for keeping the chat a good place to be.')}</p>`}<p class="meta" id="dmsg" role="alert"></p>`);
+  let rows = [], pics = {}; try { rows = await rpc('biz_reports', { r: S.home.room.id }); } catch {}
+  try { pics = await rpc('biz_report_photos', { r: S.home.room.id }) || {}; await signPhotos(Object.values(pics)); } catch {}
+  openDlg(`${dlgHead('Reports to ', 'review')}${rows.length ? `<ul class="list">${rows.map(r => `<li><div style="flex:1 1 240px"><div class="meta">${h(r.author)} · ${h(r.business)}${r.reports > 1 ? ` · reported ${r.reports} times` : ''}${r.reasons ? ` · ${h(r.reasons)}` : ''}</div><div>“${h(r.snapshot)}”</div>${pics[r.message_id] && S.urls[pics[r.message_id]] ? `<img class="pic" src="${h(S.urls[pics[r.message_id]].url)}" alt="The reported photo" style="width:160px;margin-top:8px">` : ''}</div><div class="row"><button class="b sm" data-rm="${r.message_id}">Remove it</button><button class="b sm ghost" data-keep="${r.message_id}">Keep it</button></div></li>`).join('')}</ul>` : `<p class="meta">${kept('Nothing to review. Thank you for keeping the chat a good place to be.')}</p>`}<p class="meta" id="dmsg" role="alert"></p>`);
   const go = (sel, remove) => dlg.querySelectorAll(sel).forEach(b => b.onclick = async () => { try { await rpc('biz_resolve', { msg: b.dataset.rm || b.dataset.keep, remove }); S.feedKey = ''; loadFeed(); S.home = await rpc('biz_home'); renderTop(); reportsDlg(); } catch (x) { $('#dmsg').textContent = say(x); } });
   go('[data-rm]', true); go('[data-keep]', false);
 }
