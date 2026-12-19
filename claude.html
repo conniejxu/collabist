@@ -1,0 +1,90 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<title>The Collabist in Claude</title>
+<link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
+<meta name="description" content="Ask Claude about your brand's Instagram and rep program with The Collabist connector.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light;--bg:#fcf6f1;--card:#fffdfb;--ink:#6a0d12;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0;background:var(--bg);color:var(--text);font:16px/1.6 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
+h1,h2,h3{text-wrap:balance}p,li,td{text-wrap:pretty}
+.band{padding-left:max(5vw,16px,env(safe-area-inset-left));padding-right:max(5vw,16px,env(safe-area-inset-right))}
+.wrap{max-width:760px;margin:0 auto}
+header{border-bottom:1px solid var(--line);padding-top:calc(env(safe-area-inset-top) + 20px);padding-bottom:18px}
+.brand{display:flex;gap:12px;align-items:center;text-decoration:none}
+.mark{width:40px;height:40px;border-radius:12px;background:var(--ink);color:#fffdfb;display:grid;place-items:center;flex:none}
+.name{font:400 28px/1 "Instrument Serif",serif;color:var(--ink)}.name em{font-style:italic}
+main{padding-block:36px 80px}
+h1{font:400 clamp(40px,7vw,56px)/1.02 "Instrument Serif",serif;color:var(--ink);margin:0 0 10px;letter-spacing:-.01em}
+h2{font:400 28px/1.1 "Instrument Serif",serif;color:var(--ink);margin:40px 0 10px}
+h3{font-size:16px;font-weight:600;color:var(--ink);margin:24px 0 6px}
+.meta{color:var(--mute);font-size:14px;margin:0 0 28px}
+a{color:var(--ink)}
+table{border-collapse:collapse;width:100%;font-size:15px}
+.tw{overflow-x:auto;border:1px solid var(--line);border-radius:14px;background:var(--card)}
+th,td{text-align:left;padding:10px 14px;border-bottom:1px solid var(--line);vertical-align:top}
+th{font-weight:600;color:var(--ink);font-size:14px}tr:last-child td{border-bottom:0}
+.card{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:20px 22px;margin:18px 0}
+details{border-bottom:1px solid var(--line);padding:14px 0}summary{cursor:pointer;font-weight:600;color:var(--ink)}
+details p{margin:8px 0 0}
+footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding-block:22px 40px}
+footer a{color:var(--mute);margin-right:16px}
+</style>
+</head>
+<body>
+<header class="band"><div class="wrap"><a class="brand" href="./"><span class="mark" aria-hidden="true"><svg viewBox="12 12 76 76" width="30" height="30" aria-hidden="true"><defs><mask id="co1o" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 51.33 33.52 A 20 20 0 0 1 58.61 42.67" fill="none" stroke="#000" stroke-width="12"/></mask><mask id="co1c" maskUnits="userSpaceOnUse" x="0" y="0" width="100" height="100"><rect width="100" height="100" fill="#fff"/><path d="M 58.90 64.68 A 15 15 0 0 1 51.60 60.81" fill="none" stroke="#000" stroke-width="12"/></mask></defs><circle cx="62" cy="50" r="15" fill="none" stroke="currentColor" stroke-width="6" mask="url(#co1o)"/><path d="M 54.98 63.25 A 20 20 0 1 1 58.61 42.67" fill="none" stroke="currentColor" stroke-width="6" stroke-linecap="round" mask="url(#co1c)"/></svg></span><span class="name">The <em>Collabist</em></span></a></div></header>
+<main class="band"><div class="wrap">
+<h1>The Collabist in <em>Claude</em></h1>
+<p class="meta">For brand owners. Read-only. Updated December 19, 2026.</p>
+<p>Connect The Collabist to Claude, and you can ask about your brand in plain words: how Instagram did this month, which reps posted the most, or which challenges are still open. Claude reads your numbers. It can't post, edit, invite, or pay anyone.</p>
+
+<h2>How to <em>connect</em></h2>
+<ol>
+<li>In Claude, open Settings, then Connectors, and find The Collabist.</li>
+<li>Choose Connect, then sign in with the email you use for The Collabist.</li>
+<li>Choose Allow.</li>
+</ol>
+<p>Only brand owners can connect. Reps don't need to do anything.</p>
+
+<h2>What Claude can <em>read</em></h2>
+<div class="tw"><table>
+<tr><th>Tool</th><th>What it shows</th></tr>
+<tr><td>List brands</td><td>The brands on your account, with handle and follower count.</td></tr>
+<tr><td>Brand overview</td><td>Followers, reach, views, and posts this month vs last month and last year.</td></tr>
+<tr><td>Instagram growth by month</td><td>Up to 25 months of follower and engagement numbers.</td></tr>
+<tr><td>Top posts</td><td>Your posts ranked by reach or engagement.</td></tr>
+<tr><td>Audience</td><td>Follower age, gender, places, and when they're online.</td></tr>
+<tr><td>Recent comments</td><td>The newest comments on your posts.</td></tr>
+<tr><td>Reps</td><td>Each rep's status, tier, points, and posts.</td></tr>
+<tr><td>Search posts, comments, and reps</td><td>Find a word or phrase across all of them.</td></tr>
+<tr><td>Rep challenges</td><td>Open and past challenges with entry counts.</td></tr>
+<tr><td>Rep leaderboard</td><td>This season's standings.</td></tr>
+<tr><td>Tiers and rewards</td><td>Your tiers, points rules, and badges.</td></tr>
+<tr><td>Rep posts</td><td>Recent approved rep posts from reps who agreed to be featured.</td></tr>
+<tr><td>Giveaways</td><td>Your giveaways and their draws, without winner contact details.</td></tr>
+<tr><td>Updates to reps</td><td>The news you posted to your reps.</td></tr>
+</table></div>
+
+<h2>Your reps' <em>privacy</em></h2>
+<p>Claude sees reps by first name and last initial. The connector doesn't share rep emails, home addresses, or payout details. By default, rep posts are listed only for reps who said yes to being featured, and Claude is told not to name anyone else in public content.</p>
+
+<h2>Try <em>asking</em></h2>
+<ul>
+<li>How did our Instagram do this month compared with last December?</li>
+<li>Who are our top five reps this season, and how close are they to the next tier?</li>
+<li>Which challenges close this week, and how many entries are waiting for review?</li>
+</ul>
+
+<h2>Disconnect <em>anytime</em></h2>
+<p>In Claude, open Settings, then Connectors, and choose Disconnect next to The Collabist. Claude loses access right away. Your Collabist data stays as it is.</p>
+
+<p style="margin-top:32px">Questions? Email <a href="mailto:hello@thecollabist.app?subject=The%20Collabist%20in%20Claude">hello@thecollabist.app</a>. See our <a href="privacy.html">privacy policy</a>.</p>
+</div></main>
+<footer class="band"><div class="wrap"><a href="waitlist.html">Founding Brands</a><a href="support.html">Support</a><a href="privacy.html">Privacy</a><span>© 2026 The Developist LLC</span></div></footer>
+</body>
+</html>
