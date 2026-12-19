@@ -88,7 +88,42 @@ const KINDS = [['dog', 'Dog'], ['cat', 'Cat'], ['other', 'Other pet']], PET_SIZE
 let wish = null;      // { picks: [{ k, item, variant }], list, busy, err, part, q, type, sort, fits, shown, skip }, see newWish()
 const pick = {};      // item id -> variant id (the size picked for that product)
 const chose = {};     // choice name -> item id (the product picked from that choice)
-const addr = { first_name: '', last_name: '', address1: '', address2: '', city: '', province: '', zip: '', country: 'US', phone: '' };
+const addr = { first_name: '', last_name: '', address1: '', address2: '', city: '', province: '', zip: '', country: '', phone: '' };
+// ---- Countries. A brand lists where its gifts can go, or "*" for anywhere. No list means the United States.
+const placeNames = new Intl.DisplayNames(['en'], { type: 'region' }), placeName = c => { try { return placeNames.of(c) || c; } catch { return c; } };
+const thePlace = c => (/^(United|Netherlands|Philippines|Bahamas)/.test(placeName(c)) ? 'the ' : '') + placeName(c);
+const PLACES = 'AD AE AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PT PY QA RE RO RS RW SA SB SC SE SG SI SK SL SM SN SR ST SV SX SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VG VI VN VU WF WS YT ZA ZM ZW'.split(' ').sort((a, b) => (b === 'US') - (a === 'US') || placeName(a).localeCompare(placeName(b)));
+const STATES = 'AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|PR Puerto Rico|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|AA Armed Forces Americas|AE Armed Forces Europe|AP Armed Forces Pacific'.split('|').map(x => [x.slice(0, 2), x.slice(3)]);
+let places = {};      // gift id -> countries its brand ships to
+const goesTo = () => gift ? gift.ship_to || places[gift.id] || null : ['*'];
+const reaches = c => { const l = goesTo(); return !l || l[0] === '*' || l.includes(c); };
+function reachLine() {
+  const l = goesTo(), b = gift.brand;
+  return l.length === 1 ? `${b} can only send gifts within ${thePlace(l[0])} right now.` : l.length <= 5 ? `${b} can send gifts to ${new Intl.ListFormat('en').format(l.map(thePlace))} right now.` : `${b} can't send gifts to that country yet.`;
+}
+const stateOf = v => { const t = String(v || '').trim().toLowerCase(); return STATES.find(([c, n]) => c.toLowerCase() === t || n.toLowerCase() === t)?.[0] || ''; };
+/** What's wrong with the address, in words. The service checks the same things. */
+function addressNeeds() {
+  if (!addr.country) return 'Choose your country.';
+  if (!reaches(addr.country)) return reachLine();
+  if (!['first_name', 'address1', 'city'].every(k => addr[k].trim())) return 'Add your name and shipping address.';
+  const z = addr.zip.trim();
+  if (addr.country === 'US') return !stateOf(addr.province) ? 'Choose your state.' : /^\d{5}(-?\d{4})?$/.test(z) ? '' : 'Add your ZIP code. It should be five numbers.';
+  if (addr.country === 'GB' && !/^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i.test(z)) return 'Add your postcode. It should look like SW1A 1AA.';
+  if (addr.country === 'CA' && !/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i.test(z)) return 'Add your postal code. It should look like M5V 2T6.';
+  return '';
+}
+/** A saved state that isn't a state usually means a saved country that isn't right, so that one gets asked again. */
+const addressNeeds2 = () => addr.country === 'US' && !stateOf(addr.province) ? 'state' : '';
+const countryPick = id => `<label>Country<select data-country id="${id}" autocomplete="country"><option value="">Choose your country</option>${PLACES.map(c => `<option value="${c}" ${addr.country === c ? 'selected' : ''}>${h(placeName(c))}</option>`).join('')}</select></label>`;
+/** First thing on the page, so nobody makes every pick and then finds out it can't reach them. */
+function whereView() {
+  if (preview) return '';
+  const stop = addr.country && !reaches(addr.country), known = addr.country && reaches(addr.country) && whereOk;
+  if (known) return '';
+  return `<div class="sec"><h3>Where should we send it?</h3>${countryPick('a_where')}${stop ? `<div class="hint" role="alert">${h(kept(`${reachLine()} If you have an address there, choose that country. If not, message ${gift.brand} to let them know.`))}</div>` : ''}</div>`;
+}
+let whereOk = false;  // a saved address already reaches
 
 function signIn(msg) {
   const email = (() => { try { return localStorage.getItem('collabist-apply-email') || ''; } catch { return ''; } })();
@@ -153,7 +188,7 @@ function missing() {
     const p = wish.picks.find(e => !oneSize(e.item) && named().length > 1 && petOf(e.k) == null); if (p) return `Choose which pet the ${p.item.title} is for.`;
     if (toSpend() < 0) return `You're ${money(-toSpend())} over your ${money(limit())} gift. Take something off.`;
   }
-  if (!['first_name', 'address1', 'city', 'zip'].every(k => addr[k].trim())) return 'Add your name and shipping address.';
+  { const a = addressNeeds(); if (a) return a; }
   return goodEmail() ? '' : 'Add your email.';
 }
 const ready = () => !missing() && !preview;
@@ -247,8 +282,11 @@ function shipView() {
       <label>Email<input id="email" type="email" autocomplete="email" maxlength="120" value="${h(email)}"></label>
       <label>Street address<input data-a="address1" id="a_1" autocomplete="address-line1" value="${h(addr.address1)}"></label>
       <label>Apt, suite (optional)<input data-a="address2" id="a_2" autocomplete="address-line2" value="${h(addr.address2)}"></label>
-      <div class="f2"><label>City<input data-a="city" id="a_c" autocomplete="address-level2" value="${h(addr.city)}"></label><label>State<input data-a="province" id="a_s" autocomplete="address-level1" maxlength="2" value="${h(addr.province)}"></label></div>
-      <div class="f2"><label>ZIP<input data-a="zip" id="a_z" autocomplete="postal-code" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" id="a_p" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
+      ${(us => `<div class="f2"><label>City<input data-a="city" id="a_c" autocomplete="address-level2" value="${h(addr.city)}"></label>${us
+        ? `<label>State<select data-a="province" id="a_s" autocomplete="address-level1"><option value="">Choose</option>${STATES.map(([c, n]) => `<option value="${c}" ${stateOf(addr.province) === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+        : `<label>Region (optional)<input data-a="province" id="a_s" autocomplete="address-level1" maxlength="60" value="${h(addr.province)}"></label>`}</div>
+      <div class="f2"><label>${us ? 'ZIP' : addr.country === 'GB' ? 'Postcode' : 'Postal code'}<input data-a="zip" id="a_z" autocomplete="postal-code" maxlength="12" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" id="a_p" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
+      ${countryPick('a_country')}`)(!addr.country || addr.country === 'US')}
       <p class="meta">${h(kept(gift ? `Shared with ${gift.brand} only for this gift, and saved for next time.` : 'A brand sees your address only after you confirm a gift from them.'))}</p></div>`;
 }
 /** The same shirt in three colors is listed as three products, so it shows as one pick with a color list. */
@@ -322,7 +360,8 @@ function render() {
   const need = missing(), ask = extras().length;
   $('#view').innerHTML = (preview ? `<section class="hint" style="margin-bottom:18px"><b>This is a preview.</b> ${h(kept("It's what a rep sees. Try every pick. Nothing here is sent, ordered, or saved."))}</section>` : many) + `<section class="panel"><h2>A gift from <em>${h(gift.brand)}</em></h2>
     ${gift.note ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}${cap}
-    ${petsView()}
+    ${whereView()}
+    ${!preview && addr.country && !reaches(addr.country) ? '</section>' + done : `${petsView()}
     ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div class="who">${h(kept(it.title))}</div></div>${asksPet(it) ? below(it) : ''}</div>`).join('')}
     ${groups().map(([g, list]) => { const on = list.find(it => it.id === chose[g]); return `<div class="sec"><h3>${h(g)}: <span style="font-weight:400">choose one</span></h3>
       <div class="picks">${tiles(list).map(t => { const ns = t.list.map(limitLeft), n = ns.some(x => x == null) ? null : ns.reduce((a, b) => a + b, 0), here = t.list.includes(on), it = here ? on : t.list.find(x => limitLeft(x) !== 0) || t.list[0], off = n === 0 || !t.list.some(x => (x.variants || []).length), soon = t.list[0].hold;
@@ -332,7 +371,7 @@ function render() {
     ${shipView()}
     <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : ask ? 'Send my picks' : 'Send it to me'}</button>
     <p class="meta" id="need" style="text-align:center;margin:8px 0 0">${h(kept(preview ? 'Reps finish here.' : need))}</p>
-    <p class="meta mt">${h(kept(ask ? `It's free, shipping included. You asked for ${ask === 1 ? 'an extra' : ask + ' extras'}, so ${gift.brand} answers first, then your whole gift ships together.` : `It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`;
+    <p class="meta mt">${h(kept(ask ? `It's free, shipping included. You asked for ${ask === 1 ? 'an extra' : ask + ' extras'}, so ${gift.brand} answers first, then your whole gift ships together.` : `It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`}`;
 }
 const redraw = () => { const y = scrollY, w = $('#wlist')?.scrollTop || 0, a = document.activeElement, f = a?.id, at = (() => { try { return a?.selectionStart; } catch { return null; } })(); render(); if ($('#wlist')) $('#wlist').scrollTop = w;
   const i = f && document.getElementById(f); if (i) { i.focus({ preventScroll: true }); if (at != null) try { i.setSelectionRange(at, at); } catch {} } scrollTo(0, y); };
@@ -371,6 +410,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'wfind') return; e.preventDefault(); wish.q = $('#wq').value.trim(); wish.shown = 24; if (wish.part) loadWish(wish.q); else redraw(); $('#wq').blur(); });
 document.addEventListener('change', e => { const t = e.target, d = t.dataset;
+  if ('country' in d) { if (addr.country !== t.value) addr.province = ''; addr.country = t.value; return redraw(); }
+  if (t.tagName === 'SELECT' && d.a) { addr[d.a] = t.value; return redraw(); }
   if (t.id === 'which') { use(open().find(g => g.id === t.value)); syncWish(); return render(); }
   if (t.id === 'wtype' || t.id === 'wsort') { wish[t.id.slice(1)] = t.value; wish.shown = 24; redraw(); return $('#wlist').scrollTop = 0; }
   if (t.id === 'wfits') { wish.fits = t.checked; wish.shown = 24; return redraw(); }
@@ -418,6 +459,12 @@ async function load() {
   // The app's example profile uses this address. It never belongs on a real gift.
   if (/^\s*123\s+sample\s+st/i.test(a.address1 || '')) a = {};
   for (const k of Object.keys(addr)) if (a[k] && !addr[k]) addr[k] = String(a[k]);
+  if (a.address1 && !addr.country) addr.country = 'US';
+  if (!/^[A-Z]{2}$/.test(addr.country)) addr.country = '';
+  if (addr.country === 'US') addr.province = stateOf(addr.province);
+  if (!preview && gifts.some(x => x.status === 'offered')) { const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'ship_to' } }); places = r.data?.ship_to || {}; }
+  // A saved address that already works doesn't need asking about.
+  whereOk = !!a.address1 && !addressNeeds2();
   email = email || a.email || p.data?.email || user.email || '';
   use(open()[0] || null);
   render(); syncWish(); if (wish) redraw();
