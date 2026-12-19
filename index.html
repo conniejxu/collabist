@@ -143,7 +143,8 @@ ol.steps{margin:12px 0;padding-left:20px;display:grid;gap:10px}ol.steps li{line-
 details summary{cursor:pointer;list-style:none}details summary::-webkit-details-marker{display:none}
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 .cardrow{padding:10px 0;border-top:1px solid var(--line)}.cardrow:first-of-type{border-top:0}
-.inv>h3.mt:first-child{margin-top:0}</style>
+.inv>h3.mt:first-child{margin-top:0}a.b{display:inline-flex;align-items:center;box-sizing:border-box;font-weight:600;font-size:14px;text-decoration:none;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;min-height:40px}a.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}a.b.sm{padding:5px 12px;min-height:32px;font-size:13px}
+</style>
 </head>
 <body>
 <header class="band"><div class="wrap">
@@ -169,7 +170,7 @@ const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
 const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email' || S.tab === 'updates' || S.tab === 'partnerships') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + (s[i - 1] === '-' ? '\u2060' : '') + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
@@ -704,8 +705,9 @@ function vGifting() {
   ${vVendors()}`;
 }
 /* ---------- gifting from the brand's own Shopify store (Dec 4, 2026) ---------- */
-const SG_GROUPS = ['A', 'B', 'C'];
-const SG_STATUS = { offered: ['Picking a size', ''], ordered: ['To pack', 'warn'], shipped: ['Shipped', 'ok'], declined: ['Cancelled', ''] };
+const SG_GROUPS = ['A', 'B', 'C', 'D', 'E', 'F'];
+const SG_MAX = 30;   // products in one gift
+const SG_STATUS = { chosen: ['Needs your answer', 'warn'], offered: ['Picking', ''], ordered: ['To pack', 'warn'], shipped: ['Shipped', 'ok'], declined: ['Cancelled', ''] };
 const shopOf = p => p?.settings?.shop_domain || p?.shopify_domain || '';
 const sgProgs = () => S.programs.filter(p => inBrand(p.id) && shopOf(p));
 const sgProg = () => { const ps = sgProgs(); return ps.find(p => p.id === S.sgPid) || ps[0] || null; };
@@ -720,10 +722,27 @@ async function sgLoad(force) {
   const p = sgProg(); if (!p) return;
   if (S.sg && S.sg.pid === p.id && !force) return;
   const keep = S.sg && S.sg.pid === p.id ? S.sg : null;
-  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, busy: false, err: null };
-  const g = await sb.rpc('collabist_brand_gifts', { p: p.id }); S.sg.gifts = g.data || [];
-  if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); S.sg.products = r.products || []; S.sg.err = r.error || null; }
+  S.sg = { pid: p.id, gifts: keep?.gifts || null, products: keep?.products || null, q: keep?.q || '', picked: keep?.picked || [], reps: keep?.reps || [], note: keep?.note || '', groups: keep?.groups || {}, gnames: keep?.gnames || {}, limits: keep?.limits || {}, cap: keep?.cap || '', wish: keep?.wish || false, wishLabel: keep?.wishLabel || '', per: keep?.per || {}, name: keep?.name || '', boxId: keep?.boxId || null, pickedItems: keep?.pickedItems, boxes: keep?.boxes || null, people: keep?.people || {}, no: keep?.no || {}, busy: false, err: null };
+  const at = S.sg;
+  const [g, ppl, bx] = await Promise.all([sb.rpc('collabist_brand_gifts', { p: p.id }), sb.rpc('collabist_gift_people', { p: p.id }), giftsFn({ action: 'boxes', program_id: p.id })]);
+  if (S.sg !== at) return;   // another brand was picked while this loaded
+  S.sg.gifts = g.data || []; S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null;
+  if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.err = r.error || null; }
   sgRedraw();
+}
+const SG_KIND = { dog: 'dog', cat: 'cat', other: 'pet' };
+const sgPets = list => (list || []).filter(x => x.name).map(x => `${x.name} (${[SG_KIND[x.kind] || 'pet', x.size || 'no size yet'].join(', ')})`).join(', ');
+const sgInches = x => [['chest_in', 'chest'], ['neck_in', 'neck'], ['back_in', 'back']].filter(([k]) => x[k]).map(([k, l]) => `${l} ${x[k]} in`).join(', ');
+const sgLine = x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : '', x.pet ? 'for ' + x.pet : ''].filter(Boolean).join(' · ');
+/** A choice starts with "one per pet" on when its products come in sizes or are toys. The owner can change it. */
+const sgPerDefault = list => list.some(x => (x.variants || []).length > 1 || /\b(toy|plush)/i.test(x.title));
+const sgPerOn = (sg, k, list) => sg.per[k] ?? sgPerDefault(list);
+/** What the rep told us for one gift: pets, colors, and where it ships. */
+function sgDetails(g) {
+  const d = g.details; if (!d) return '';
+  const a = d.ship_to || {}, rows = [['Pets', (d.pets || []).map(x => [sgPets([x]), sgInches(x)].filter(Boolean).join(' · ')).join('\n')], ['Colors they love', d.colors], ['Email', d.email],
+    ['Ship to', [[a.first_name, a.last_name].filter(Boolean).join(' '), [a.address1, a.address2].filter(Boolean).join(', '), [a.city, [a.province, a.zip].filter(Boolean).join(' ')].filter(Boolean).join(', '), a.phone].filter(Boolean).join('\n')]].filter(r => r[1]);
+  return `<details style="flex:1 1 100%"><summary class="meta" style="color:var(--ink);font-weight:600;padding:6px 0">Pets, colors, and address</summary>${rows.map(([l, v]) => `<div class="meta" style="margin:0 0 8px"><b>${l}</b><br>${h(v).replace(/\n/g, '<br>')}</div>`).join('')}</details>`;
 }
 function vStoreGifts() {
   const ps = sgProgs(), p = sgProg();
@@ -739,56 +758,124 @@ function vStoreGifts() {
   const gifts = sg?.gifts || [];
   const used = sg ? SG_GROUPS.filter(g => picked.some(x => sg.groups[x.id] === g)) : [];
   const retailEach = picked.filter(x => !sg.groups[x.id]).reduce((s, x) => s + priceOf(x), 0) + used.reduce((s, g) => s + Math.max(0, ...picked.filter(x => sg.groups[x.id] === g).map(priceOf)), 0);
+  // Least and most the brand's own picks can add up to, so the owner can see what's left for a wish pick.
+  const least = picked.filter(x => !sg.groups[x.id]).reduce((s, x) => s + priceOf(x), 0) + used.reduce((s, g) => s + Math.min(...picked.filter(x => sg.groups[x.id] === g).map(priceOf)), 0);
+  const cap = sg ? +sg.cap || 0 : 0, nReps = sg?.reps.length || 0;
+  const capNote = !cap ? (sg?.wish ? 'Set a total so reps know how much they can choose.' : '') : retailEach > cap ? `These picks can add up to ${money(retailEach)}, which is over ${money(cap)}.`
+    : sg.wish ? (cap - least > cap - retailEach ? `Reps will have ${money(cap - retailEach)} to ${money(cap - least)} left for it, depending on their other picks.` : `Reps will have ${money(cap - retailEach)} left for it.`) : '';
+  // One line per send that has limits: how many of each option are gone.
+  const batches = new Map(); for (const g of gifts) if (g.batch_id && g.rules?.limits && g.status !== 'declined') batches.set(g.batch_id, [...(batches.get(g.batch_id) || []), g]);
+  const counts = [...batches.values()].filter(b => b.some(g => g.status === 'offered')).map(b => { const g = b[0];
+    return `<li><div><div class="who">Sent ${h(fmt(g.offered_at))} to ${b.length} rep${b.length === 1 ? '' : 's'}</div><div class="meta">${(g.items || []).filter(x => g.rules.limits[x.id]).map(x => { const l = +g.rules.limits[x.id]; return h(`${x.title}: ${l - (+g.options_left?.[x.id] || 0)} of ${l} taken`); }).join('<br>')}</div></div></li>`; }).join('');
+  // Gifts you've put together. Nothing here has been sent.
+  const choiceLines = b => { const m = new Map(); for (const x of b.items || []) { const k = x.group || 'Everyone gets'; m.set(k, [...(m.get(k) || []), x]); }
+    return [...m].map(([k, l]) => `<div class="meta" style="margin-top:8px"><b>${h(k)}</b>${l[0].group ? ' · reps choose one' : ''}${(b.rules?.per_pet || []).includes(l[0].group || l[0].id) ? ' · can ask for one per pet' : ''}${l.map(x => `<br>${h(x.title)}${x.variants?.length ? ` · ${money(priceOf(x))}` : ''}${x.hold ? ` <span style="color:var(--warn);font-weight:600">${h(x.hold)}</span>` : ''}`).join('')}</div>`).join('')
+      + (b.rules?.wish ? `<div class="meta" style="margin-top:8px"><b>${h(b.rules.wish.label || "Something you've been wanting")}</b><br>Anything from your store within what's left</div>` : ''); };
+  const saved = sg?.boxes?.length ? `<p class="meta mt"><b>Saved gifts</b></p><ul class="list">${sg.boxes.map(b => { const held = (b.items || []).filter(x => x.hold).length;
+    return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(b.name)} ${held ? `<span class="pill warn">${held} not ready</span>` : '<span class="pill ok">Ready to send</span>'}</div><div class="meta">${b.rules?.cap ? `Up to ${money(+b.rules.cap)} at full retail. ` : ''}Not sent to anyone.</div>${choiceLines(b)}</div>
+    <div class="row"><button class="b sm" data-act="sgUse" data-id="${h(b.id)}">Open</button><a class="b sm ghost" href="/gift.html?preview=${h(b.id)}" target="_blank" rel="noopener">See it as a rep</a><button class="b sm ghost" data-act="sgDrop" data-id="${h(b.id)}">Delete</button></div></li>`; }).join('')}</ul>` : sg?.boxErr ? `<p class="meta mt" style="color:var(--warn)">${h(kept(sg.boxErr))}</p>` : '';
+  // Extras reps asked for. The whole gift waits, so it ships together.
+  const asks = gifts.filter(g => g.status === 'chosen' && g.extras?.length).map(g => { const no = sg.no[g.id] || [], yes = g.extras.filter((_, i) => !no.includes(i)), add = yes.reduce((s, x) => s + (+x.price || 0), 0);
+    return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${h(g.rep_name || 'Rep')}</div><div class="meta">${(g.chosen || []).map(x => h(sgLine(x))).join('<br>')}<br>${money(+g.retail_value || 0)} retail</div>
+      <p class="meta" style="margin:10px 0 6px"><b>Asked for extras</b></p>${g.extras.map((x, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--text);margin:0 0 8px"><input type="checkbox" data-sgx="${h(g.id)}|${i}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${no.includes(i) ? '' : 'checked'}>${h(sgLine(x))} · ${money(+x.price || 0)}</label>`).join('')}
+      <div class="meta"><b>${money((+g.retail_value || 0) + add)} retail in all</b>${add ? `, with ${money(add)} in extras` : ''}</div></div>
+    <button class="b sm" data-act="sgDecide" data-id="${h(g.id)}" ${sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : yes.length ? `Send with ${yes.length} extra${yes.length === 1 ? '' : 's'}` : 'Send without extras'}</button>${sgDetails(g)}</li>`; }).join('');
   const group = (title, list) => list.length ? `<p class="meta mt"><b>${title}</b></p><ul class="list">${list.map(g => { const [l, c] = SG_STATUS[g.status] || [g.status, ''];
-      const what = (g.chosen?.length ? g.chosen.map(x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
+      const what = (g.chosen?.length ? g.chosen.map(x => sgLine(x) + (x.extra ? ' (extra)' : '')) : [...new Set((g.items || []).map(x => x.group || x.title))]).join(', ');
       const num = (g.shopify_order_id || '').split('/').pop();
       const link = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? g.tracking_url : num ? shopAdmin(shop, '/orders/' + num) : '';
       return `<li><div><div class="who">${h(g.rep_name || 'Rep')}${g.rep_handle ? ` <span class="meta">· ${h(g.rep_handle)}</span>` : ''}</div><div class="meta">${h(what)}${g.retail_value ? ' · ' + money(+g.retail_value) + ' retail' : ''}${g.offered_at ? ' · ' + h(fmt(g.offered_at)) : ''}</div></div>
-      <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div></li>`; }).join('')}</ul>` : '';
-  return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept('Pick reps and products. Each rep picks their size and confirms their address in the app, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.')}</p></div>
+      <div class="row">${g.posted ? `<span class="pill ok">Posted</span>` : ''}<span class="pill ${c}">${h(l)}</span>${g.order_name ? `<span class="meta">${h(g.order_name)}</span>` : ''}${link ? `<a class="b sm ghost" href="${h(link)}" target="_blank" rel="noopener">${g.tracking_url ? 'Track' : 'Open in Shopify'}</a>` : ''}</div>${g.status === 'offered' ? '' : sgDetails(g)}</li>`; }).join('')}</ul>` : '';
+  return `<section class="panel"><div class="row sp"><div><h3 style="margin:0">Gift from ${h(p.name)}'s store</h3><p class="meta">${kept('Pick reps and products. Each rep adds their pets, picks sizes, and confirms their address, then a $0 order lands in Shopify tagged Collabist gift, ready to pack.')}</p></div>
     <div class="row">${ps.length > 1 ? ps.map(x => `<button class="chip" data-act="sgProg" data-id="${x.id}" aria-pressed="${x.id === p.id}">${h(x.name)}</button>`).join('') : ''}<a class="b sm ghost" href="${h(shopAdmin(shop, '/orders?query=' + encodeURIComponent('tag:"Collabist gift"')))}" target="_blank" rel="noopener">Gift orders in Shopify</a></div></div>
-    ${!sg ? '<p class="meta mt">Loading your store…</p>' : `<div class="grid2 mt">
+    ${!sg ? '<p class="meta mt">Loading your store…</p>' : `${asks ? `<p class="meta mt"><b>Needs your answer</b></p><ul class="list">${asks}</ul>` : ''}${saved}<div class="grid2 mt" id="sgBuild">
       <div><p class="meta"><b>Who's it for</b> ${members.length > 1 ? `<button class="b sm ghost" data-act="sgAll">${sg.reps.length === members.length ? 'Clear' : 'All reps'}</button>` : ''}</p>
-        <div class="chips">${members.length ? members.map(m => `<button class="chip" data-act="sgRep" data-id="${m.rep_id}" aria-pressed="${sg.reps.includes(m.rep_id)}">${h(repName(m.rep_id))}</button>`).join('') : '<span class="meta">No active reps yet.</span>'}</div>
+        ${members.length ? `<ul class="list" style="max-height:340px;overflow:auto;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${members.map(m => { const x = sg.people[m.rep_id], pl = sgPets(x?.pets);
+          return `<li><label style="display:flex;gap:12px;align-items:center;margin:0;width:100%;cursor:pointer"><input type="checkbox" data-sgr="${m.rep_id}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.reps.includes(m.rep_id) ? 'checked' : ''}><span><span class="who">${h(repName(m.rep_id))}</span><br><span class="meta">${h(pl || 'No pets added yet')}${x?.colors ? `<br>Loves ${h(x.colors)}` : ''}</span></span></label></li>`; }).join('')}</ul>` : '<span class="meta">No active reps yet.</span>'}
         <label class="mt">Note for the rep (optional)<input id="sg_note" maxlength="300" value="${h(sg.note)}" placeholder="A little something for the holidays!"></label>
-        ${picked.length ? `<p class="meta mt"><b>Sending</b> · ${money(retailEach)} retail each</p>
-        <ul class="list">${picked.map(x => `<li><div class="who" style="flex:1 1 160px">${h(x.title)}</div><div class="chips">${[['', 'Everyone gets this'], ...SG_GROUPS.map((g, i) => [g, 'Choice ' + (i + 1)])].map(([g, l]) => `<button class="chip" data-act="sgGroup" data-id="${h(g + '|' + x.id)}" aria-pressed="${(sg.groups[x.id] || '') === g}">${l}</button>`).join('')}</div></li>`).join('')}</ul>
-        ${used.map(g => `<label class="mt">Name for choice ${SG_GROUPS.indexOf(g) + 1} (reps pick one)<input id="sg_gn_${g}" maxlength="40" value="${h(sg.gnames[g] || '')}" placeholder="Bag charm"></label>`).join('')}
-        ${picked.length > 1 ? `<p class="meta">${kept(used.length ? 'Reps get every product marked Everyone, plus one from each choice. They pick theirs in the latest app or at thecollabist.app/gift.html.' : 'Want reps to choose between products? Put two or more in the same choice.')}</p>` : ''}` : ''}
-        <button class="b mt" data-act="sgSend" ${!sg.reps.length || !picked.length || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : !sg.reps.length || !picked.length ? 'Pick reps and products' : `Offer to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}`}</button>
-        <p class="meta">${kept("Nothing is ordered until each rep picks a size. Orders are $0 with free shipping.")}</p></div>
+        ${picked.length ? `<p class="meta mt"><b>Sending</b> · ${cap && sg.wish ? 'up to ' + money(cap) : money(retailEach)} retail each</p>
+        <ul class="list">${picked.map(x => `<li><div style="flex:1 1 160px"><div class="who">${h(kept(x.title))}</div>${x.hold ? `<div class="meta" style="color:var(--warn)">${h(x.hold)}</div>` : ''}<button data-act="sgTake" data-id="${h(x.id)}" aria-label="Take ${h(x.title)} off" style="all:unset;cursor:pointer;color:var(--ink);font-size:13px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:6px 0">Take off</button></div><div style="display:flex;gap:8px;align-items:center;flex:0 1 auto;min-width:0;max-width:100%"><select data-sgg="${h(x.id)}" aria-label="Who gets ${h(x.title)}" style="width:auto;min-width:0;flex:0 1 auto;text-overflow:ellipsis">${[['', 'Everyone'], ...SG_GROUPS.slice(0, Math.min(SG_GROUPS.length, Math.max(0, ...used.map(g => SG_GROUPS.indexOf(g) + 1)) + 1)).map(g => [g, (sg.gnames[g] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(g) + 1)])].map(([g, l]) => `<option value="${g}" ${(sg.groups[x.id] || '') === g ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>${sg.groups[x.id] ? `<span class="meta" style="flex:none">Max</span><input data-sgl="${h(x.id)}" type="number" inputmode="numeric" min="1" step="1" value="${h(sg.limits[x.id] || '')}" placeholder="No limit" aria-label="How many reps can choose ${h(x.title)}" style="width:112px;flex:none">${+sg.limits[x.id] > 0 && nReps ? `<span class="meta" style="flex:none" title="Share of the reps you picked">${Math.min(100, Math.round(+sg.limits[x.id] / nReps * 100))}%</span>` : ''}` : ''}</div></li>`).join('')}</ul>
+        ${used.map(g => `<label class="mt">Name for choice ${SG_GROUPS.indexOf(g) + 1} (reps pick one)<input id="sg_gn_${g}" maxlength="40" value="${h(sg.gnames[g] || '')}" placeholder="Bag charm"></label>${(() => { const opts = picked.filter(x => sg.groups[x.id] === g), lim = opts.filter(x => +sg.limits[x.id] > 0), room = lim.reduce((s, x) => s + +sg.limits[x.id], 0);
+          const line = !lim.length ? 'No limits, so reps can all choose the same one.' : lim.length < opts.length ? `First come, first served on ${lim.length} of ${opts.length} options.` : !nReps ? `Room for ${room} rep${room === 1 ? '' : 's'}, first come, first served.` : room < nReps ? `Room for ${room} of your ${nReps} reps. Raise a limit so everyone can choose.` : `Room for ${room} and you picked ${nReps}, first come, first served.`;
+          return opts.length > 1 ? `<div class="row" style="margin:-4px 0 6px"><span class="meta" style="flex:1 1 200px${lim.length === opts.length && room < nReps ? ';color:var(--warn)' : ''}">${kept(line)}</span>${nReps > 1 ? `<button class="b sm ghost" data-act="sgSplit" data-id="${g}">Split evenly</button>` : ''}${lim.length ? `<button class="b sm ghost" data-act="sgNoLimit" data-id="${g}">No limits</button>` : ''}</div>` : ''; })()}`).join('')}
+        ${[...used.map(k => [k, (sg.gnames[k] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(k) + 1), picked.filter(x => sg.groups[x.id] === k)]), ...picked.filter(x => !sg.groups[x.id] && sgPerDefault([x])).map(x => [x.id, x.title, [x]])].map(([k, l, list]) => `<label style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" data-sgper="${h(k)}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sgPerOn(sg, k, list) ? 'checked' : ''}>Reps can ask for ${h(l)} for each pet</label>`).join('')}
+        ${used.length || picked.some(x => sgPerDefault([x])) ? `<p class="meta">${kept('Extras are requests. You say yes or no to each one before anything is ordered, and they count on top of the total.')}</p>` : ''}
+        ${picked.length > 1 ? `<p class="meta">${kept(used.length ? 'Reps get every product marked Everyone, plus one from each choice. They pick theirs at thecollabist.app/gift.html. You can share that link in your group chat, and each rep sees only their own gift.' : 'Want reps to choose between products? Put two or more in the same choice.')}</p>` : ''}` : ''}
+        ${picked.length || sg.wish ? `<label class="mt" style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="sg_wish" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.wish ? 'checked' : ''}> Let each rep also pick something they've been wanting from your store</label>
+        ${sg.wish ? `<label>What to call it<input id="sg_wl" maxlength="60" value="${h(sg.wishLabel)}" placeholder="Something you've been wanting"></label>` : ''}
+        <label>Total each gift can add up to${sg.wish ? '' : ' (optional)'}<input id="sg_cap" type="number" inputmode="decimal" min="1" value="${h(sg.cap)}" placeholder="150"></label>
+        ${capNote ? `<p class="meta" ${retailEach > cap ? 'style="color:var(--warn)"' : ''}>${kept(capNote)}</p>` : ''}` : ''}
+        <button class="b mt" data-act="sgSend" ${!sg.reps.length || !(picked.length || sg.wish) || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : !sg.reps.length || !(picked.length || sg.wish) ? 'Pick reps and products' : `Offer to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}`}</button>
+        <p class="meta">${kept("Nothing is ordered until each rep picks. Orders are $0 with free shipping.")}</p>
+        ${picked.length || sg.wish ? `<label class="mt">Save this gift for later<input id="sg_name" maxlength="60" value="${h(sg.name)}" placeholder="Holiday gift"></label><button class="b sm ghost" data-act="sgSave" ${sg.busy ? 'disabled' : ''}>${sg.boxId ? 'Save changes' : 'Save for later'}</button>` : ''}</div>
       <div><p class="meta"><b>What to send</b></p>
         <div class="row"><input id="sg_q" placeholder="Search ${h(p.name)} products" value="${h(sg.q)}" style="flex:1"><button class="b sm ghost" data-act="sgSearch">Search</button></div>
         ${sg.err ? `<p class="meta" style="color:var(--warn)">${h(sg.err)}</p>` : ''}
         <ul class="list" style="max-height:420px;overflow:auto;margin-top:16px;padding:2px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card)">${(sg.products || []).map(x => { const on = sg.picked.includes(x.id);
-          return `<li><div class="row" style="gap:10px;align-items:center">${img(x.image)}<div><div class="who">${h(x.title)}</div><div class="meta">${money(priceOf(x))} · ${h(sizes(x))}</div></div></div>
-          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= 12 ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
+          return `<li style="flex-wrap:nowrap"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;flex:1">${img(x.image)}<div style="flex:1"><div class="who">${h(kept(x.title))}</div><div class="meta">${h(kept(`${money(priceOf(x))} · ${sizes(x)}`))}</div></div></div>
+          <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && sg.picked.length >= SG_MAX ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
     </div>
     ${gifts.length ? `<div class="row sp mt"><h3 style="margin:0">Gifts</h3>${gifts.some(g => g.status === 'ordered') ? `<button class="b sm ghost" data-act="sgRefresh">Check Shopify for tracking</button>` : ''}</div>` : ''}
-    ${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered'))}${group('Waiting for the rep to pick a size', gifts.filter(g => g.status === 'offered'))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Cancelled', gifts.filter(g => g.status === 'declined'))}`}
+    ${counts ? `<p class="meta mt"><b>What's been chosen</b></p><ul class="list">${counts}</ul>` : ''}
+    ${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered'))}${group('Waiting for the rep to pick', gifts.filter(g => g.status === 'offered'))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Cancelled', gifts.filter(g => g.status === 'declined'))}`}
   </section>`;
 }
+document.addEventListener('change', e => { if (S.tab !== 'gifting' || !S.sg) return; const t = e.target;
+  if (t.dataset.sgr) return sgClick('sgRep', t.dataset.sgr);
+  if (t.dataset.sgper) return sgClick('sgPer', t.dataset.sgper + '|' + (t.checked ? 1 : ''));
+  if (t.dataset.sgx) return sgClick('sgAsk', t.dataset.sgx);
+  if (t.dataset.sgg) return sgClick('sgGroup', t.value + '|' + t.dataset.sgg);
+  if (t.id === 'sg_wish') return sgClick('sgWish'); if (t.dataset.sgl || t.id === 'sg_cap' || /^sg_gn_/.test(t.id)) return sgClick('sgKeep'); });
 async function sgClick(a, id) {
   const sg = S.sg; if (!sg && a !== 'sgProg') return true;
   if (a === 'sgProg') { S.sgPid = id; S.sg = null; render(); return true; }
-  const keepNote = () => { const n = $('#sg_note'); if (n) sg.note = n.value; for (const g of SG_GROUPS) { const i = $('#sg_gn_' + g); if (i) sg.gnames[g] = i.value; } };
-  if (a === 'sgGroup') { keepNote(); const i = id.indexOf('|'), g = id.slice(0, i), pid = id.slice(i + 1); if (g) sg.groups[pid] = g; else delete sg.groups[pid]; sgRedraw(); return true; }
+  const keepNote = () => { const n = $('#sg_note'); if (n) sg.note = n.value; for (const g of SG_GROUPS) { const i = $('#sg_gn_' + g); if (i) sg.gnames[g] = i.value; }
+    const c = $('#sg_cap'), w = $('#sg_wl'); if (c) sg.cap = c.value; if (w) sg.wishLabel = w.value; const nm = $('#sg_name'); if (nm) sg.name = nm.value;
+    for (const i of document.querySelectorAll('[data-sgl]')) { if (i.value) sg.limits[i.dataset.sgl] = i.value; else delete sg.limits[i.dataset.sgl]; } };
+  if (a === 'sgKeep') { keepNote(); sgRedraw(); return true; }
+  if (a === 'sgWish') { keepNote(); sg.wish = !sg.wish; if (sg.wish && !sg.cap) sg.cap = '150'; sgRedraw(); return true; }
+  if (a === 'sgSplit' || a === 'sgNoLimit') { keepNote(); const opts = sg.picked.filter(i => sg.groups[i] === id);
+    for (const i of opts) if (a === 'sgSplit') sg.limits[i] = String(Math.ceil(sg.reps.length / opts.length)); else delete sg.limits[i]; sgRedraw(); return true; }
+  if (a === 'sgGroup') { keepNote(); const i = id.indexOf('|'), g = id.slice(0, i), pid = id.slice(i + 1); if (g) sg.groups[pid] = g; else { delete sg.groups[pid]; delete sg.limits[pid]; } sgRedraw(); return true; }
   if (a === 'sgRep') { keepNote(); sg.reps = sg.reps.includes(id) ? sg.reps.filter(x => x !== id) : [...sg.reps, id]; sgRedraw(); return true; }
   if (a === 'sgAll') { keepNote(); const all = S.members.filter(m => m.program_id === sg.pid && m.status === 'active').map(m => m.rep_id); sg.reps = sg.reps.length === all.length ? [] : all; sgRedraw(); return true; }
-  if (a === 'sgProd') { keepNote(); sg.pickedItems = sg.pickedItems || {}; const it = (sg.products || []).find(x => x.id === id); if (it) sg.pickedItems[id] = it;
-    sg.picked = sg.picked.includes(id) ? sg.picked.filter(x => x !== id) : [...sg.picked, id].slice(0, 12); if (!sg.picked.includes(id)) delete sg.groups[id]; sgRedraw(); return true; }
+  if (a === 'sgProd' || a === 'sgTake') { keepNote(); sg.pickedItems = sg.pickedItems || {}; const it = (sg.products || []).find(x => x.id === id); if (it) sg.pickedItems[id] = it;
+    sg.picked = sg.picked.includes(id) ? sg.picked.filter(x => x !== id) : [...sg.picked, id].slice(0, SG_MAX); if (!sg.picked.includes(id)) { delete sg.groups[id]; delete sg.limits[id]; } sgRedraw(); return true; }
   if (a === 'sgSearch') { keepNote(); sg.q = ($('#sg_q')?.value || '').trim(); sg.products = null; sgRedraw();
     const r = await giftsFn({ action: 'products', program_id: sg.pid, q: sg.q }); sg.products = r.products || []; sg.err = r.error || null; sgRedraw(); return true; }
-  if (a === 'sgSend') { keepNote(); const items = sg.picked.map(i => (sg.products || []).find(x => x.id === i) || sg.pickedItems?.[i]).filter(Boolean)
-      .map(x => ({ id: x.id, title: x.title, image: x.image, variants: (x.variants || []).filter(v => v.in_stock !== false), ...(sg.groups[x.id] ? { group: (sg.gnames[sg.groups[x.id]] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(sg.groups[x.id]) + 1) } : {}) }));
+  if (a === 'sgPer') { keepNote(); const i = id.lastIndexOf('|'); sg.per[id.slice(0, i)] = !!id.slice(i + 1); sgRedraw(); return true; }
+  if (a === 'sgAsk') { keepNote(); const i = id.lastIndexOf('|'), gid = id.slice(0, i), n = +id.slice(i + 1), no = sg.no[gid] || []; sg.no[gid] = no.includes(n) ? no.filter(x => x !== n) : [...no, n]; sgRedraw(); return true; }
+  if (a === 'sgDecide') { keepNote(); const g = sg.gifts.find(x => x.id === id); if (!g || sg.busy) return true; const approve = g.extras.map((_, i) => i).filter(i => !(sg.no[id] || []).includes(i));
+    if (!confirm(`Place ${g.rep_name || 'this rep'}'s order ${approve.length ? `with ${approve.length} extra${approve.length === 1 ? '' : 's'}` : 'without extras'}? They'll be told right away.`)) return true;
+    sg.busy = true; sgRedraw(); const r = await giftsFn({ action: 'decide_extras', program_id: sg.pid, gift_id: id, approve }); sg.busy = false;
+    toast(r.error || `Order ${r.order || ''} is in Shopify to pack.`); if (r.error) sgRedraw(); else await sgLoad(true); return true; }
+  if (a === 'sgDrop') { const b = sg.boxes.find(x => x.id === id); if (!b || !confirm(`Delete the saved gift "${b.name}"? Gifts you've already sent stay as they are.`)) return true;
+    const r = await giftsFn({ action: 'delete_box', program_id: sg.pid, box_id: id }); toast(r.error || 'Deleted.'); if (sg.boxId === id) sg.boxId = null; await sgLoad(true); return true; }
+  if (a === 'sgUse') { const b = sg.boxes.find(x => x.id === id); if (!b) return true; keepNote();
+    const names = [...new Set(b.items.map(x => x.group).filter(Boolean))].slice(0, SG_GROUPS.length);
+    Object.assign(sg, { boxId: b.id, name: b.name, note: b.note || '', picked: b.items.map(x => x.id), pickedItems: { ...sg.pickedItems, ...Object.fromEntries(b.items.map(x => [x.id, x])) }, groups: Object.fromEntries(b.items.filter(x => x.group).map(x => [x.id, SG_GROUPS[names.indexOf(x.group)]])), gnames: Object.fromEntries(names.map((n, i) => [SG_GROUPS[i], n])),
+      limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', per: {} });
+    for (const x of b.items) { const k = x.group ? sg.groups[x.id] : x.id; sg.per[k] = (b.rules?.per_pet || []).includes(x.group || x.id); }
+    sgRedraw(); $('#sgBuild')?.scrollIntoView({ behavior: 'smooth' }); return true; }
+  if (a === 'sgSend' || a === 'sgSave') { keepNote(); const keepAll = a === 'sgSave', nameOf = x => sg.groups[x.id] ? (sg.gnames[sg.groups[x.id]] || '').trim() || 'Choice ' + (SG_GROUPS.indexOf(sg.groups[x.id]) + 1) : '';
+    // What was opened from a saved gift keeps its own size chart and "not ready" note.
+    const from = sg.picked.map(i => { const p = sg.pickedItems?.[i], q = (sg.products || []).find(x => x.id === i); return p && q ? { ...p, ...q, ...(p.hold ? { hold: undefined } : {}) } : q || p; }).filter(Boolean);
+    const items = from.map(x => ({ id: x.id, title: x.title, image: x.image, variants: (x.variants || []).filter(v => v.in_stock !== false), ...(x.chart ? { chart: x.chart } : {}), ...(x.hold ? { hold: x.hold } : {}), ...(nameOf(x) ? { group: nameOf(x) } : {}) }));
     const sizes = {}; for (const it of items) if (it.group) sizes[it.group] = (sizes[it.group] || 0) + 1;
     if (new Set(Object.values(sg.groups)).size !== Object.keys(sizes).length) { toast('Give each choice its own name.'); return true; }
     if (Object.values(sizes).some(n => n < 2)) { toast('A choice needs at least two products.'); return true; }
-    if (items.some(it => !it.variants.length)) { toast('One of these is sold out. Take it off the list first.'); return true; }
+    if (!keepAll) { const held = items.find(it => it.hold) || items.find(it => !it.variants.length); if (held) { toast(`${held.title} isn't ready${held.hold ? `: ${held.hold.toLowerCase()}` : ': sold out'}. Take it off the list first.`); return true; } }
+    const limits = Object.fromEntries(items.filter(it => it.group && +sg.limits[it.id] > 0).map(it => [it.id, +sg.limits[it.id]]));
+    const per = [...new Set(from.filter(x => { const k = sg.groups[x.id]; return sgPerOn(sg, k || x.id, k ? from.filter(y => sg.groups[y.id] === k) : [x]); }).map(x => nameOf(x) || x.id))];
+    const rules = { ...(+sg.cap > 0 ? { cap: +sg.cap } : {}), ...(sg.wish ? { wish: { label: sg.wishLabel.trim() } } : {}), ...(Object.keys(limits).length ? { limits } : {}), ...(per.length ? { per_pet: per } : {}) };
+    if (keepAll) { if (!sg.name.trim()) { toast('Give this gift a name first.'); $('#sg_name')?.focus(); return true; }
+      sg.busy = true; sgRedraw(); const r = await giftsFn({ action: 'save_box', program_id: sg.pid, ...(sg.boxId ? { box_id: sg.boxId } : {}), name: sg.name.trim(), items, rules, note: sg.note.trim() || null }); sg.busy = false;
+      toast(r.error || 'Saved. Nothing was sent.'); if (r.error) { sgRedraw(); return true; } const n = sg.name.trim(); await sgLoad(true); if (!S.sg.boxId) S.sg.boxId = S.sg.boxes.find(b => b.name === n)?.id || null; sgRedraw(); return true; }
+    if (!confirm(`Send this gift to ${sg.reps.length} rep${sg.reps.length === 1 ? '' : 's'}? They'll be told right away.`)) return true;
     sg.busy = true; sgRedraw();
-    const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: sg.reps, items, note: sg.note.trim() || null });
+    const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: sg.reps, items, rules, note: sg.note.trim() || null });
     sg.busy = false; if (r.error) { toast(r.error); return sgRedraw(), true; }
-    toast(`Offered to ${r.sent || sg.reps.length}. They'll pick a size in the app.`); sg.reps = []; sg.picked = []; sg.note = ''; sg.groups = {}; sg.gnames = {}; await sgLoad(true); return true; }
+    toast(`Offered to ${r.sent || sg.reps.length}. They'll choose at thecollabist.app/gift.html.`); sg.per = {}; sg.boxId = null; sg.name = ''; sg.reps = []; sg.picked = []; sg.note = ''; sg.groups = {}; sg.gnames = {}; sg.limits = {}; sg.cap = ''; sg.wish = false; sg.wishLabel = ''; await sgLoad(true); return true; }
   if (a === 'sgRefresh') { const r = await giftsFn({ action: 'refresh', program_id: sg.pid }); toast(r.error || (r.shipped ? `${r.shipped} marked shipped. Those reps were notified.` : r.cancelled ? `${r.cancelled} cancelled in Shopify.` : 'Nothing new has shipped yet.')); await sgLoad(true); return true; }
   return false;
 }

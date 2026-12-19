@@ -67,16 +67,25 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 <div><h1>The <em>Collabist</em></h1><p class="sub" id="sub">Your gift</p></div></div></div><div style="height:14px"></div></div></header>
 <main class="band"><div class="wrap narrow" id="view"><p class="lead">Loading…</p></div></main>
 <div id="toast" hidden></div>
-<style>.item{display:flex;gap:12px;align-items:center}.item img,.item .ph,.pick img,.pick .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--card2);flex:none}.pick{all:unset;cursor:pointer;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.pick[aria-pressed=true]{border-color:var(--ink);background:var(--blush)}.pick:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}.sec{margin-top:22px}.hint{background:var(--card2);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--text)}</style>
+<style>.item{display:flex;gap:12px;align-items:center}.item img,.item .ph,.pick img,.pick .ph{width:64px;height:64px;border-radius:14px;object-fit:cover;background:var(--card2);flex:none}.pick{all:unset;cursor:pointer;box-sizing:border-box;display:flex;gap:12px;align-items:center;width:100%;padding:10px;border:1px solid var(--line);border-radius:16px;background:var(--card)}.pick[aria-pressed=true]{border-color:var(--ink);background:var(--blush)}.pick:focus-visible,.opt:focus-visible{outline:2px solid var(--ink);outline-offset:2px}.picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:8px}.sec{margin-top:22px}.pick:disabled{opacity:.5;cursor:default}.pick .end{margin-left:auto;flex:none}.sizes{display:grid;grid-template-columns:repeat(auto-fit,minmax(52px,1fr));gap:6px;margin-top:10px;max-width:460px}.sizes .opt{box-sizing:border-box;text-align:center;border-radius:12px}.find{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,200px),1fr));gap:8px;margin:10px 0}.find input,.find select{margin:0}.wlist{display:grid;gap:8px;max-height:440px;overflow:auto;padding:2px}.pet{border:1px solid var(--line);border-radius:16px;padding:14px 14px 2px;margin-bottom:10px;background:var(--card)}.pet .f2{grid-template-columns:1fr 1fr}.sizes .opt{padding-inline:4px}.f3{display:grid;grid-template-columns:repeat(3,1fr);gap:0 10px}.ask{display:flex;gap:10px;align-items:center;margin:0 0 8px;color:var(--text);font-size:14px}.ask input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}.link{all:unset;cursor:pointer;color:var(--ink);font-size:14px;font-weight:600;text-decoration:underline;text-underline-offset:3px;padding:10px 0;display:inline-block}.link:focus-visible{outline:2px solid var(--ink);outline-offset:2px;border-radius:4px}.chart{border:1px solid var(--line);border-radius:14px;padding:12px 14px;margin:4px 0 8px}.chart th,.chart td{font-size:13px;padding:8px 10px 8px 0}.chart td:not(:last-child){white-space:nowrap}.chart td:first-child{font-weight:600;color:var(--ink)}.side{max-width:460px;margin-top:10px}.side label{margin-bottom:10px}.extra{border-left:2px solid var(--line);padding-left:12px;margin-top:8px}.hint{background:var(--card2);border-radius:14px;padding:10px 14px;font-size:13px;color:var(--text)}</style>
 <script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script>
 (() => {
 const sb = supabase.createClient('https://bkrhwgffmqufqlpgsssj.supabase.co', 'sb_publishable_-LWGYK6tH8J8PkJgu-_YEw_-Fl0L4aG', { auth: { flowType: 'implicit', detectSessionInUrl: true, persistSession: true } });
 const $ = s => document.querySelector(s);
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
-const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + ' ' + s.slice(i + 1) : s; };
+const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + (s[i - 1] === '-' ? '\u2060' : '') + ' ' + s.slice(i + 1) : s; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3600); };
-let user = null, gifts = [], gift = null, dog = null, busy = false;
+let user = null, gifts = [], gift = null, busy = false;
+// ?preview=<saved gift id> lets a brand see this page for a gift it hasn't sent. Nothing can be sent or saved there.
+const preview = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('preview') || '') ? new URLSearchParams(location.search).get('preview') : null;
+let pets = [], colors = '', email = '';
+const petFor = {};    // choice name or item id -> which pet it's for (index)
+const part = {};      // item id -> { Color: 'Pink' } while a rep is still picking
+const extra = {};     // choice name or item id -> { pet index: { item, variant } }, one more for another pet
+const charts = {};    // product id -> { open, busy, err, list }
+const KINDS = [['dog', 'Dog'], ['cat', 'Cat'], ['other', 'Other pet']], PET_SIZES = ['XS', 'S', 'M', 'L', 'XL'];
+let wish = null;      // { max, q, collection, collections, products, after, busy, err, item, variant, skip }
 const pick = {};      // item id -> variant id (the size picked for that product)
 const chose = {};     // choice name -> item id (the product picked from that choice)
 const addr = { first_name: '', last_name: '', address1: '', address2: '', city: '', province: '', zip: '', country: 'US', phone: '' };
@@ -101,70 +110,274 @@ const oneSize = it => (it.variants || []).length === 1;
 const label = v => v.title === 'Default Title' ? 'One size' : v.title;
 const fixed = () => (gift.items || []).filter(it => !it.group);
 const groups = () => { const m = new Map(); for (const it of gift.items || []) if (it.group) m.set(it.group, [...(m.get(it.group) || []), it]); return [...m]; };
+const open = () => gifts.filter(g => g.status === 'offered');
+const money = v => '$' + (Math.round(v * 100) / 100).toFixed(v % 1 ? 2 : 0);
+const limitLeft = it => { const n = gift.options_left?.[it.id]; return n == null ? null : +n; };
+const top_ = it => Math.max(0, ...(it.variants || []).map(v => +v.price || 0));
+const priceNow = it => { const v = (it.variants || []).find(x => x.id === pick[it.id]); return v ? +v.price || 0 : top_(it); };
+// What's left of the gift's total once the other picks are in. The server checks the same thing.
+const left = () => Math.max(0, Math.round((+gift.rules.cap - wanted().reduce((s, it) => s + priceNow(it), 0)) * 100) / 100);
+const picksDone = () => groups().every(([g]) => chose[g]) && wanted().every(it => pick[it.id]);
+const wishDone = () => !gift.rules?.wish || wish?.skip || !!wish?.variant;
 const wanted = () => [...fixed(), ...groups().map(([g, list]) => list.find(it => it.id === chose[g])).filter(Boolean)];
-const ready = () => groups().every(([g]) => chose[g]) && wanted().every(it => pick[it.id]) && ['first_name', 'address1', 'city', 'zip'].every(k => addr[k].trim());
+const slot = it => it.group || it.id;
+const named = () => pets.map((p, i) => ({ ...p, i })).filter(p => p.name.trim());
+const perPet = k => (gift.rules?.per_pet || []).includes(k);
+const asksPet = it => !oneSize(it) || perPet(slot(it));
+/** The pet a pick is for. With one pet there's nothing to ask. */
+const petOf = k => { const n = named(); return n.length === 1 ? n[0].i : n.some(p => p.i === petFor[k]) ? petFor[k] : null; };
+const others = it => { const k = slot(it), me = petOf(k); return perPet(k) && me != null && pick[it.id] ? named().filter(p => p.i !== me) : []; };
+const extras = () => wanted().flatMap(it => others(it).filter(p => extra[slot(it)]?.[p.i]).map(p => ({ ...extra[slot(it)][p.i], pet: p.i })));
+const goodEmail = () => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email.trim());
+/** What's still needed, in plain words, so the button is never a mystery. */
+function missing() {
+  if (!picksDone()) return 'Make every pick to finish.';
+  const it = [...wanted().filter(asksPet)].find(it => named().length > 1 && petOf(slot(it)) == null);
+  if (it) return `Choose which pet the ${it.title} is for.`;
+  if (extras().some(x => !x.variant)) return 'Pick a size for each extra.';
+  if (!wishDone()) return 'Choose your wish pick, or skip it.';
+  if (!['first_name', 'address1', 'city', 'zip'].every(k => addr[k].trim())) return 'Add your name and shipping address.';
+  return goodEmail() ? '' : 'Add your email.';
+}
+const ready = () => !missing() && !preview;
 
-function sizes(it) {
+const opts = v => v.options?.length ? v.options : [{ name: 'Size', value: label(v) }];
+const isSize = n => /size/i.test(n);
+const LONG = { XS: ['xs', 'x-small', 'extra small', 'xsmall'], S: ['s', 'small'], M: ['m', 'medium'], L: ['l', 'large'], XL: ['xl', 'x-large', 'extra large', 'xlarge'] };
+const sizeIs = (v, size) => opts(v).some(o => isSize(o.name) && (LONG[size] || []).includes(o.value.trim().toLowerCase()));
+/** One picker for each thing that varies: sizes as a row of buttons, colors as a list. `w` is for the wish pick. */
+function sizes(it, w) {
   if (oneSize(it)) return '';
-  return `<div class="chips" style="margin-top:10px">${it.variants.map(v => `<button type="button" class="opt" data-size="${h(it.id)}" data-v="${h(v.id)}" aria-pressed="${pick[it.id] === v.id}">${h(label(v))}</button>`).join('')}</div>`;
+  const names = [...new Set(it.variants.flatMap(v => opts(v).map(o => o.name)))], at = w ? wish.variant : pick[it.id], cur = it.variants.find(v => v.id === at);
+  const got = cur ? Object.fromEntries(opts(cur).map(o => [o.name, o.value])) : part[it.id] || {};
+  const rows = names.map(n => {
+    const have = it.variants.filter(v => names.every(m => m === n || isSize(m) || got[m] == null || opts(v).some(o => o.name === m && o.value === got[m])));
+    const vals = [...new Set((isSize(n) ? have : it.variants).map(v => opts(v).find(o => o.name === n)?.value).filter(Boolean))];
+    if (vals.length < 2 && names.length > 1) return '';
+    return isSize(n) || names.length === 1 && vals.length < 7 && vals.every(x => x.length < 12)
+      ? `<div class="sizes" role="group" aria-label="${h(n)}">${vals.map(x => `<button type="button" class="opt" data-opt="${h(it.id)}" data-n="${h(n)}" data-val="${h(x)}" ${w ? 'data-w="1"' : ''} aria-pressed="${got[n] === x}">${h(x)}</button>`).join('')}</div>`
+      : `<label class="side">${h(n)}<select data-optsel="${h(it.id)}" data-n="${h(n)}" ${w ? 'data-w="1"' : ''} id="o_${h(it.id + n)}"><option value="">Choose</option>${vals.map(x => `<option ${got[n] === x ? 'selected' : ''}>${h(x)}</option>`).join('')}</select></label>`; });
+  return rows.filter((_, i) => !isSize(names[i])).join('') + rows.filter((_, i) => isSize(names[i])).join('') + (names.some(isSize) ? chartView(it) : '');
+}
+function setOpt(it, n, val, w) {
+  const cur = it.variants.find(v => v.id === (w ? wish.variant : pick[it.id]));
+  const got = { ...(cur ? Object.fromEntries(opts(cur).map(o => [o.name, o.value])) : part[it.id]), [n]: val }; if (!val) delete got[n];
+  const names = [...new Set(it.variants.flatMap(v => opts(v).map(o => o.name)))], fits = m => it.variants.filter(v => Object.entries(m).every(([k, x]) => opts(v).some(o => o.name === k && o.value === x)));
+  let left = fits(got); if (!left.length) { for (const k of names) if (k !== n) delete got[k]; left = fits(got); }
+  const v = names.every(k => got[k] != null || new Set(left.map(x => opts(x).find(o => o.name === k)?.value)).size === 1) ? left[0]?.id : undefined;
+  part[it.id] = got; if (w) wish.variant = v || null; else if (v) pick[it.id] = v; else delete pick[it.id];
+}
+// ---- Size charts open right under the sizes.
+function chartView(it) {
+  const c = charts[it.id] || {};
+  return `<button type="button" class="link" data-chart="${h(it.id)}" aria-expanded="${!!c.open}">${c.open ? 'Hide size chart' : 'Size chart'}</button>${!c.open ? '' : `<div class="chart">${c.busy ? '<p class="meta" style="margin:0">Getting the size chart…</p>' : c.err ? `<p class="meta" style="margin:0">${h(kept(c.err))}</p>` : !c.list.length ? `<p class="meta" style="margin:0">${h(kept(`This one doesn't have a size chart yet. Message ${gift.brand} if you're not sure.`))}</p>`
+    : c.list.map(t => `<h3 style="margin:0 0 4px">${h(t.title)}</h3><div class="scroll"><table>${t.rows.map((r, i) => `<tr>${r.map(x => i ? `<td>${h(x).replace(' / ', '<br>')}</td>` : `<th>${h(x)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('<div style="height:14px"></div>')}${c.list?.some(t => t.rows[0].some(x => /fits|breed/i.test(x))) ? `<p class="meta" style="margin:8px 0 0">${h(kept('Breeds are a starting point. Go by your dog’s measurements.'))}</p>` : ''}</div>`}`;
+}
+const ref = () => preview ? { box_id: gift.id } : { gift_id: gift.id };
+async function toggleChart(id) {
+  const c = charts[id] = charts[id] || {}; c.open = !c.open;
+  if (c.open && !c.list && !c.busy) { c.busy = true; c.err = ''; redraw();
+    const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'size_chart', ...ref(), product_id: id } });
+    c.busy = false; if (r.error || !r.data?.charts) c.err = "We couldn't open the size chart. Close it and try again."; else c.list = r.data.charts; }
+  redraw();
+}
+// ---- Which pet, and one more for the others.
+function petPick(it, key) {
+  const k = key || slot(it), n = named(); if (n.length < 2) return '';
+  return `<label class="side">Which pet is it for?<select data-petfor="${h(k)}" id="pf_${h(k)}"><option value="">Choose a pet</option>${n.map(p => `<option value="${p.i}" ${petOf(k) === p.i ? 'selected' : ''}>${h(p.name)}${p.size ? ` (${h(p.size)})` : ''}</option>`).join('')}</select></label>`;
+}
+function sizeNote(it) {
+  const p = pets[petOf(slot(it))], v = it.variants.find(x => x.id === pick[it.id]); if (!p?.size || oneSize(it)) return '';
+  return v && sizeIs(v, p.size) ? `<p class="meta" style="margin:8px 0 0">${h(kept(`${p.size} is ${p.name}'s usual size. Every item fits a little differently, so check the chart.`))}</p>` : '';
+}
+function extrasView(it) {
+  const o = others(it), k = slot(it); if (!o.length) return '';
+  const list = it.group ? (gift.items || []).filter(x => x.group === it.group && (x.variants || []).length) : [it];
+  return `<div class="side"><p class="meta" style="margin:14px 0 8px">${h(kept(`Want one for your other pets too? ${gift.brand} says yes or no before your gift ships.`))}</p>${o.map(p => { const x = extra[k]?.[p.i], on = x && list.find(i => i.id === x.item);
+    return `<label class="ask"><input type="checkbox" data-ex="${h(k)}" data-p="${p.i}" id="ex_${h(k + p.i)}" ${x ? 'checked' : ''}>Ask for one for ${h(p.name)}</label>${!x ? '' : `<div class="extra">${list.length > 1 ? `<label>Which one<select data-exitem="${h(k)}" data-p="${p.i}" id="ei_${h(k + p.i)}">${list.map(i => `<option value="${h(i.id)}" ${i.id === x.item ? 'selected' : ''} ${limitLeft(i) === 0 ? 'disabled' : ''}>${h(i.title)}${limitLeft(i) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : ''}${on && !oneSize(on) ? `<label>${on.variants.some(v => opts(v).length > 1) ? 'Style' : 'Size'} for ${h(p.name)}<select data-exsize="${h(k)}" data-p="${p.i}" id="es_${h(k + p.i)}"><option value="">Choose</option>${on.variants.map(v => `<option value="${h(v.id)}" ${v.id === x.variant ? 'selected' : ''}>${h(label(v))}</option>`).join('')}</select></label>${on.id !== it.id ? chartView(on) : ''}` : ''}</div>`}`; }).join('')}</div>`;
+}
+/** Starts with the pet's own size when the item comes in it. The rep can always change it. */
+function fit(it) { if (!it || oneSize(it) || pick[it.id]) return; const p = pets[petOf(slot(it))], v = p?.size && it.variants.filter(x => sizeIs(x, p.size)); if (v?.length === 1) pick[it.id] = v[0].id; }
+function fitExtra(k, i) { const x = extra[k][i], it = gift.items.find(y => y.id === x.item); const v = oneSize(it) ? it.variants : pets[i]?.size ? it.variants.filter(y => sizeIs(y, pets[i].size)) : []; x.variant = v.length === 1 ? v[0].id : ''; }
+
+function petsView() {
+  const n = gift?.rules?.per_pet?.length;
+  return `<div class="sec"><h3>Your pets</h3>${pets.map((p, i) => `<div class="pet"><label>Name<input data-pet="${i}" data-k="name" id="pn${i}" maxlength="40" value="${h(p.name)}"></label>
+      <div class="f2"><label>Dog or cat<select data-pet="${i}" data-k="kind" id="pk${i}">${KINDS.map(([v, l]) => `<option value="${v}" ${p.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
+      <label>Usual size<select data-pet="${i}" data-k="size" id="ps${i}"><option value="">Not sure yet</option>${[...new Set([...PET_SIZES, ...(p.size ? [p.size] : [])])].map(v => `<option ${p.size === v ? 'selected' : ''}>${h(v)}</option>`).join('')}</select></label></div>
+      <details ${p.open ? 'open' : ''} data-det="${i}"><summary class="link">Measurements (optional)</summary><div class="f3">${[['neck_in', 'Neck'], ['chest_in', 'Chest'], ['back_in', 'Back']].map(([k, l]) => `<label>${l} (in)<input data-pet="${i}" data-k="${k}" id="p${k}${i}" type="number" inputmode="decimal" min="1" max="99" step="0.1" value="${h(p[k] ?? '')}"></label>`).join('')}</div></details>
+      ${!p.id && pets.length > 1 ? `<button type="button" class="link" data-unpet="${i}">Remove</button>` : ''}</div>`).join('')}
+    ${pets.length < 12 ? '<button type="button" class="b sm ghost" id="addpet">Add a pet</button>' : ''}
+    <p class="hint" style="margin:14px 0 0">${h(kept(!gift ? "More than one pet at home? Add each one here, and we'll have their sizes ready for your next gift." : n ? `More than one pet at home? Add each one here. ${petItems()} ${sharedItems()}` : 'More than one pet at home? Add each one here, then choose which pet each sized item is for.'))}</p>
+    <label class="mt">Colors you love (optional)<input id="colors" maxlength="120" placeholder="Blush, latte, brown" value="${h(colors)}"></label></div>`;
+}
+/** Says it with the things in this gift, so it's true for every brand. */
+function petItems() {
+  const on = (gift.items || []).filter(it => perPet(slot(it))), sized = on.some(it => !oneSize(it)), toys = on.some(it => oneSize(it) && /toy|plush/i.test(it.title));
+  return `You can request ${sized && toys ? 'sized items and toys' : toys ? 'toys' : sized ? 'sized items' : 'some items'} for each pet.`;
+}
+function sharedItems() {
+  const t = (gift.items || []).filter(it => !perPet(slot(it))).map(it => it.title).slice(0, 2);
+  return `Items your pets can share${t.length ? `, like ${t.join(' and ')},` : ''} are one per box.`;
+}
+function shipView() {
+  return `<div class="sec"><h3>Ship to</h3><div class="f2">
+      <label>First name<input data-a="first_name" id="a_f" autocomplete="given-name" value="${h(addr.first_name)}"></label><label>Last name<input data-a="last_name" id="a_l" autocomplete="family-name" value="${h(addr.last_name)}"></label></div>
+      <label>Email<input id="email" type="email" autocomplete="email" maxlength="120" value="${h(email)}"></label>
+      <label>Street address<input data-a="address1" id="a_1" autocomplete="address-line1" value="${h(addr.address1)}"></label>
+      <label>Apt, suite (optional)<input data-a="address2" id="a_2" autocomplete="address-line2" value="${h(addr.address2)}"></label>
+      <div class="f2"><label>City<input data-a="city" id="a_c" autocomplete="address-level2" value="${h(addr.city)}"></label><label>State<input data-a="province" id="a_s" autocomplete="address-level1" maxlength="2" value="${h(addr.province)}"></label></div>
+      <div class="f2"><label>ZIP<input data-a="zip" id="a_z" autocomplete="postal-code" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" id="a_p" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
+      <p class="meta">${h(kept(gift ? `Shared with ${gift.brand} only for this gift, and saved for next time.` : 'A brand sees your address only after you confirm a gift from them.'))}</p></div>`;
+}
+/** The same shirt in three colors is listed as three products, so it shows as one pick with a color list. */
+function tiles(list) {
+  const m = new Map(); for (const it of list) { const i = it.title.lastIndexOf(' - '), b = i > 0 ? it.title.slice(0, i) : it.title; m.set(b, [...(m.get(b) || []), it]); }
+  return [...m].flatMap(([b, l]) => l.length > 1 && l.every(it => !oneSize(it)) ? [{ title: b, list: l }] : l.map(it => ({ title: it.title, list: [it] })));
+}
+const colorOf = it => it.title.slice(it.title.lastIndexOf(' - ') + 3);
+
+// ---- The wish pick: any one product the store sells, within what's left of the total.
+async function findWish(more) {
+  const w = wish, at = gift.id; w.busy = true; w.err = ''; if (!more) { w.products = []; w.after = null; } redraw();
+  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'wish_products', ...ref(), max: w.max, q: w.q, collection: w.collection, after: more ? w.after : null, collections: !w.collections } });
+  if (wish !== w || gift?.id !== at) return;   // another search or gift has taken over
+  w.busy = false;
+  if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} w.err = m; return redraw(); }
+  w.products = [...w.products, ...(r.data?.products || [])]; w.after = r.data?.after || null; if (r.data?.collections) w.collections = r.data.collections;
+  redraw();
+}
+/** Keeps the wish pick in step with the other picks: looks again when the amount changes, and drops a pick that no longer fits. */
+function syncWish() {
+  if (!gift?.rules?.wish || !picksDone()) return;
+  const max = left(); if (wish && wish.max === max) return;
+  const was = wish; wish = { max, q: was?.q || '', collection: was?.collection || '', collections: was?.collections || null, products: [], after: null, busy: false, err: '', item: null, variant: null, skip: !!was?.skip };
+  if (was?.variant) { const v = was.item.variants.find(x => x.id === was.variant);
+    if (v && +v.price <= max) { wish.item = was.item; wish.variant = was.variant; } else toast(`You have ${money(max)} left now, so choose another wish pick.`); }
+  if (max >= 1) findWish();
+}
+function wishView() {
+  const W = gift.rules?.wish; if (!W) return '';
+  const head = `<div class="sec"><h3>${h(W.label || "Something you've been wanting")}</h3>`;
+  if (!picksDone() || !wish) return head + `<p class="meta">${h(kept(`Make your other picks first. Then choose anything from ${gift.brand} with what's left of your ${money(+gift.rules.cap)} gift.`))}</p></div>`;
+  if (wish.max < 1) return head + `<p class="meta">${h(kept("Your other picks use the whole gift, so there's nothing left for this one."))}</p><label style="display:flex;gap:8px;align-items:center;margin-top:10px"><input type="checkbox" id="wskip" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${wish.skip ? 'checked' : ''}> That's okay, send my other picks</label></div>`;
+  const skip = `<label style="display:flex;gap:8px;align-items:center;margin-top:12px"><input type="checkbox" id="wskip" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${wish.skip ? 'checked' : ''}> Skip this one</label>`;
+  if (wish.skip) return head + skip + '</div>';
+  if (wish.item) { const v = wish.item.variants.find(x => x.id === wish.variant) || wish.item.variants[0];
+    return head + `<div class="pick" aria-pressed="true" style="cursor:default">${img(wish.item.image)}<span><span class="who">${h(kept(wish.item.title))}</span><br><span class="meta">${money(+v.price)}${!wish.variant || v.title === 'Default Title' ? '' : ' · ' + h(v.title)}</span></span><button type="button" class="b sm ghost end" id="wchange">Change</button></div>${oneSize(wish.item) ? '' : petPick(wish.item, 'wish') + sizes(wish.item, true)}</div>`; }
+  return head + `<p class="meta"><b style="color:var(--ink)">Up to ${money(wish.max)} left</b> for your wish pick.</p>
+    <form class="find" id="wfind"><input id="wq" type="search" placeholder="Search ${h(gift.brand)}" aria-label="Search" value="${h(wish.q)}">${wish.collections?.length ? `<select id="wcol" aria-label="Collection"><option value="">Everything</option>${wish.collections.map(c => `<option value="${h(c.id)}" ${c.id === wish.collection ? 'selected' : ''}>${h(c.title)}</option>`).join('')}</select>` : ''}</form>
+    <div class="wlist" id="wlist">${wish.products.map(p => { const ps = p.variants.map(v => +v.price), lo = Math.min(...ps), hi = Math.max(...ps);
+      return `<button type="button" class="pick" data-wish="${h(p.id)}">${img(p.image)}<span><span class="who">${h(kept(p.title))}</span><br><span class="meta">${money(lo)}${hi > lo ? ' to ' + money(hi) : ''}</span></span></button>`; }).join('')}
+      ${wish.busy ? '<p class="meta">Looking…</p>' : wish.err ? `<p class="meta" style="color:var(--warn)">${h(kept(wish.err))}</p>` : !wish.products.length ? `<p class="meta">${h(kept('Nothing matched in that price range. Try another search.'))}</p>` : wish.after ? '<button type="button" class="b sm ghost" id="wmore">Show more</button>' : ''}</div>${skip}</div>`;
 }
 function status(g) {
-  const what = (g.chosen?.length ? g.chosen.map(c => [c.title, c.variant && c.variant !== 'Default Title' ? c.variant : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
-  const s = g.status === 'shipped' ? ['Shipped', 'ok'] : ['Packing now', 'warn'];
+  const what = (g.chosen?.length ? g.chosen.map(c => [c.title, c.variant && c.variant !== 'Default Title' ? c.variant : '', c.pet ? 'for ' + c.pet : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
+  const s = g.status === 'shipped' ? ['Shipped', 'ok'] : g.status === 'chosen' ? ['Waiting on ' + g.brand, ''] : ['Packing now', 'warn'];
+  const asked = g.status === 'chosen' && g.details?.extras?.length ? `<br>You asked for: ${h(g.details.extras.map(x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : '', 'for ' + x.pet].filter(Boolean).join(' · ')).join(', '))}` : '';
   const track = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? ` <a href="${h(g.tracking_url)}" target="_blank" rel="noopener">Track it</a>` : '';
-  return `<li><div><div class="who">From ${h(g.brand)}</div><div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}</div></div><span class="pill ${s[1]}">${s[0]}</span></li>`;
+  return `<li><div><div class="who">From ${h(g.brand)}</div><div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}${asked}</div></div><span class="pill ${s[1]}">${s[0]}</span></li>`;
 }
 function render() {
-  const others = gifts.filter(g => g.status === 'ordered' || g.status === 'shipped');
-  const done = others.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${others.map(status).join('')}</ul></section>` : '';
-  if (!gift) { if (!others.length) return empty('No gift <em>waiting</em>', 'When a brand sends you a gift, it shows up here and in The Collabist app.'); $('#view').innerHTML = done; return; }
-  const hint = dog ? [dog.size ? 'size ' + dog.size : '', dog.neck_in ? 'neck ' + dog.neck_in + ' in' : '', dog.chest_in ? 'chest ' + dog.chest_in + ' in' : '', dog.back_in ? 'back ' + dog.back_in + ' in' : ''].filter(Boolean).join(' · ') : '';
-  $('#view').innerHTML = `<section class="panel"><h2>A gift from <em>${h(gift.brand)}</em></h2>
-    ${gift.note ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}
-    ${hint ? `<p class="hint">${h((dog.name || 'Your pup') + ': ' + hint)}</p>` : ''}
-    ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div class="who">${h(it.title)}</div></div>${sizes(it)}</div>`).join('')}
+  const sent = preview ? [] : gifts.filter(g => ['chosen', 'ordered', 'shipped'].includes(g.status));
+  const done = sent.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${sent.map(status).join('')}</ul></section>` : '';
+  if (!gift) {
+    $('#view').innerHTML = `${done}<section class="panel${done ? ' mt' : ''}"><h2>Be gift <em>ready</em></h2><p class="lead">${h(kept('No gift is waiting right now. Add your pets and where to ship, and your next one takes a minute.'))}</p>${petsView()}${shipView()}<button class="b" id="save" style="width:100%" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button></section>`; return; }
+  const many = open().length > 1 ? `<section class="panel" style="margin-bottom:18px"><label style="margin:0">You have ${open().length} gifts to choose<select id="which">${open().map((g, i) => `<option value="${h(g.id)}" ${g.id === gift.id ? 'selected' : ''}>${h(g.brand)}${open().filter(x => x.brand === g.brand).length > 1 ? ` (gift ${i + 1})` : ''}</option>`).join('')}</select></label></section>` : '';
+  const cap = gift.rules?.cap && gift.rules?.wish ? `<p class="meta">${h(kept(`This gift goes up to ${money(+gift.rules.cap)} in all.`))}</p>` : '';
+  const below = it => petPick(it) + sizes(it) + sizeNote(it) + extrasView(it);
+  const need = missing(), ask = extras().length;
+  $('#view').innerHTML = (preview ? `<section class="hint" style="margin-bottom:18px"><b>This is a preview.</b> ${h(kept("It's what a rep sees. Try every pick. Nothing here is sent, ordered, or saved."))}</section>` : many) + `<section class="panel"><h2>A gift from <em>${h(gift.brand)}</em></h2>
+    ${gift.note ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}${cap}
+    ${petsView()}
+    ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div class="who">${h(kept(it.title))}</div></div>${asksPet(it) ? below(it) : ''}</div>`).join('')}
     ${groups().map(([g, list]) => { const on = list.find(it => it.id === chose[g]); return `<div class="sec"><h3>${h(g)}: <span style="font-weight:400">choose one</span></h3>
-      <div class="picks">${list.map(it => `<button type="button" class="pick" data-choose="${h(it.id)}" data-g="${h(g)}" aria-pressed="${chose[g] === it.id}">${img(it.image)}<span class="who">${h(it.title)}</span></button>`).join('')}</div>${on ? sizes(on) : ''}</div>`; }).join('')}
-    <div class="sec"><h3>Ship to</h3><div class="f2">
-      <label>First name<input data-a="first_name" autocomplete="given-name" value="${h(addr.first_name)}"></label><label>Last name<input data-a="last_name" autocomplete="family-name" value="${h(addr.last_name)}"></label></div>
-      <label>Street address<input data-a="address1" autocomplete="address-line1" value="${h(addr.address1)}"></label>
-      <label>Apt, suite (optional)<input data-a="address2" autocomplete="address-line2" value="${h(addr.address2)}"></label>
-      <div class="f2"><label>City<input data-a="city" autocomplete="address-level2" value="${h(addr.city)}"></label><label>State<input data-a="province" autocomplete="address-level1" maxlength="2" value="${h(addr.province)}"></label></div>
-      <div class="f2"><label>ZIP<input data-a="zip" autocomplete="postal-code" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
-      <p class="meta">${h(kept(`Shared with ${gift.brand} only to ship this gift, and saved for next time.`))}</p></div>
-    <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : 'Send it to me'}</button>
-    <p class="meta mt">${h(kept(`It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`;
+      <div class="picks">${tiles(list).map(t => { const ns = t.list.map(limitLeft), n = ns.some(x => x == null) ? null : ns.reduce((a, b) => a + b, 0), here = t.list.includes(on), it = here ? on : t.list.find(x => limitLeft(x) !== 0) || t.list[0], off = n === 0 || !t.list.some(x => (x.variants || []).length), soon = t.list[0].hold;
+        return `<button type="button" class="pick" data-choose="${h(it.id)}" data-g="${h(g)}" aria-pressed="${here}" ${off ? 'disabled' : ''}>${img(it.image)}<span><span class="who">${h(kept(t.title))}</span>${t.list.length > 1 ? `<br><span class="meta">${t.list.length} colors</span>` : soon ? `<br><span class="meta">${h(soon)}</span>` : ''}</span>${n == null ? '' : `<span class="pill end ${n === 0 ? 'warn' : ''}">${n === 0 ? 'All taken' : n + ' left'}</span>`}</button>`; }).join('')}</div>
+      ${!on ? '' : (t => t?.list.length > 1 ? `<label class="side">Color<select data-color="${h(g)}" id="c_${h(g)}">${t.list.map(x => `<option value="${h(x.id)}" ${x.id === on.id ? 'selected' : ''} ${limitLeft(x) === 0 ? 'disabled' : ''}>${h(colorOf(x))}${limitLeft(x) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : '')(tiles(list).find(t => t.list.includes(on))) + (asksPet(on) ? below(on) : '')}</div>`; }).join('')}
+    ${wishView()}
+    ${shipView()}
+    <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : ask ? 'Send my picks' : 'Send it to me'}</button>
+    <p class="meta" id="need" style="text-align:center;margin:8px 0 0">${h(kept(preview ? 'Reps finish here.' : need))}</p>
+    <p class="meta mt">${h(kept(ask ? `It's free, shipping included. You asked for ${ask === 1 ? 'an extra' : ask + ' extras'}, so ${gift.brand} answers first, then your whole gift ships together.` : `It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`;
 }
-const redraw = () => { const y = scrollY; render(); scrollTo(0, y); };
+const redraw = () => { const y = scrollY, w = $('#wlist')?.scrollTop || 0, a = document.activeElement, f = a?.id, at = (() => { try { return a?.selectionStart; } catch { return null; } })(); render(); if ($('#wlist')) $('#wlist').scrollTop = w;
+  const i = f && document.getElementById(f); if (i) { i.focus({ preventScroll: true }); if (at != null) try { i.setSelectionRange(at, at); } catch {} } scrollTo(0, y); };
+const changed = () => { redraw(); syncWish(); };
+function use(g) { gift = g; wish = null; for (const o of [pick, chose, petFor, part, extra, charts]) for (const k of Object.keys(o)) delete o[k]; if (gift) for (const it of gift.items || []) if (oneSize(it)) pick[it.id] = it.variants[0].id; if (gift) for (const it of fixed()) fit(it); }
 
 document.addEventListener('click', async e => {
-  const c = e.target.closest('[data-choose]'); if (c) { chose[c.dataset.g] = c.dataset.choose; return redraw(); }
-  const z = e.target.closest('[data-size]'); if (z) { pick[z.dataset.size] = z.dataset.v; return redraw(); }
+  const c = e.target.closest('[data-choose]'); if (c) { if (c.disabled) return; const was = chose[c.dataset.g]; chose[c.dataset.g] = c.dataset.choose; if (was !== c.dataset.choose) delete extra[c.dataset.g]; fit(gift.items.find(i => i.id === c.dataset.choose)); return changed(); }
+  const z = e.target.closest('[data-opt]'); if (z) { const w = !!z.dataset.w; setOpt(w ? wish.item : gift.items.find(i => i.id === z.dataset.opt), z.dataset.n, z.dataset.val, w); return w ? redraw() : changed(); }
+  const ch = e.target.closest('[data-chart]'); if (ch) return toggleChart(ch.dataset.chart);
+  const un = e.target.closest('[data-unpet]'); if (un) { pets.splice(+un.dataset.unpet, 1); for (const o of [petFor, extra]) for (const k of Object.keys(o)) delete o[k]; return gift ? changed() : redraw(); }
+  if (e.target.id === 'addpet') { pets.push(newPet()); redraw(); return $('#pn' + (pets.length - 1))?.focus(); }
+  if (e.target.id === 'save') return saveDetails();
+  const wp = e.target.closest('[data-wish]'); if (wp) { wish.item = wish.products.find(p => p.id === wp.dataset.wish); wish.variant = oneSize(wish.item) ? wish.item.variants[0].id : null; delete part[wish.item.id]; return redraw(); }
+  if (e.target.id === 'wchange') { wish.item = wish.variant = null; return redraw(); }
+  if (e.target.id === 'wmore') return findWish(true);
   if (e.target.id !== 'go' || busy || !ready()) return;
   busy = true; redraw();
-  const picks = wanted().map(it => ({ variant_id: pick[it.id] }));
-  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'choose', gift_id: gift.id, picks, address: addr } });
+  const petBit = k => petOf(k) == null ? {} : { pet: petOf(k) };
+  const picks = wanted().map(it => ({ variant_id: pick[it.id], item_id: it.id, ...(asksPet(it) ? petBit(slot(it)) : {}) }));
+  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'choose', gift_id: gift.id, picks, pets: pets.map(({ open, ...p }) => p), colors, email: email.trim(), extras: extras().map(x => ({ item_id: x.item, variant_id: x.variant, pet: x.pet })), address: addr, ...(gift.rules?.wish ? { wish: wish.skip ? { skip: true } : { variant_id: wish.variant, ...(oneSize(wish.item) ? {} : petBit('wish')) } } : {}) } });
   busy = false;
-  if (r.error) { let m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} redraw(); return toast(m); }
-  const order = r.data?.order, brand = gift.brand;
+  if (r.error) { let m = r.error.message; try { const b = await r.error.context.json(); m = b.error || m; if (b.full) { for (const [g, list] of groups()) if (chose[g] === b.full) delete chose[g]; gift.options_left = { ...gift.options_left, [b.full]: 0 }; wish = null; } } catch {} redraw(); return toast(m); }
+  const order = r.data?.order, brand = gift.brand, waits = !!r.data?.waiting;
   await load();
-  $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>It's <em>yours</em></h2><p>${h(kept(`${brand} has your order${order ? ' (' + order + ')' : ''}. You'll get tracking here and in the app when it ships.`))}</p></section>`);
+  $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>${waits ? 'Your picks are <em>in</em>' : "It's <em>yours</em>"}</h2><p>${h(kept(waits ? `${brand} will answer about your extras, then send your whole gift together. We'll let you know.` : `${brand} has your order${order ? ' (' + order + ')' : ''}. You'll get tracking here and in the app when it ships.`))}</p></section>`);
   scrollTo(0, 0);
 });
-document.addEventListener('input', e => { const k = e.target.dataset.a; if (!k) return; addr[k] = e.target.value; const b = $('#go'); if (b) b.disabled = !ready() || busy; });
+document.addEventListener('submit', e => { if (e.target.id !== 'wfind') return; e.preventDefault(); wish.q = $('#wq').value.trim(); findWish(); });
+document.addEventListener('change', e => { const t = e.target, d = t.dataset;
+  if (t.id === 'which') { use(open().find(g => g.id === t.value)); render(); return syncWish(); }
+  if (t.id === 'wcol') { wish.q = $('#wq').value.trim(); wish.collection = t.value; return findWish(); }
+  if (t.id === 'wskip') { wish.skip = t.checked; return redraw(); }
+  if (d.optsel) { const w = !!d.w; setOpt(w ? wish.item : gift.items.find(i => i.id === d.optsel), d.n, t.value, w); return w ? redraw() : changed(); }
+  if (d.color) { const was = gift.items.find(i => i.id === chose[d.color]), now = gift.items.find(i => i.id === t.value), v = was?.variants.find(x => x.id === pick[was.id]);
+    chose[d.color] = now.id; const same = v && now.variants.find(x => x.title === v.title); if (same) pick[now.id] = same.id; else fit(now); return changed(); }
+  if (d.petfor) { const k = d.petfor, was = petOf(k); petFor[k] = t.value === '' ? null : +t.value; if (extra[k]) delete extra[k][petFor[k]];
+    const it = wanted().find(x => slot(x) === k), p = pets[was], v = it?.variants.find(x => x.id === pick[it.id]);
+    // A size we filled in from the last pet gives way to the new pet's size. A size the rep picked stays.
+    if (it && !oneSize(it) && v && p?.size && sizeIs(v, p.size) && pets[petFor[k]]?.size) delete pick[it.id]; if (it) fit(it); return changed(); }
+  if (d.ex) { const it = wanted().find(x => slot(x) === d.ex), i = +d.p; extra[d.ex] = extra[d.ex] || {}; if (t.checked) { extra[d.ex][i] = { item: it.id }; fitExtra(d.ex, i); } else delete extra[d.ex][i]; return redraw(); }
+  if (d.exitem) { extra[d.exitem][d.p].item = t.value; fitExtra(d.exitem, +d.p); return redraw(); }
+  if (d.exsize) { extra[d.exsize][d.p].variant = t.value; return redraw(); }
+  if (d.pet && d.k !== 'name') { pets[d.pet][d.k] = t.value; if (gift && d.k === 'size') for (const it of wanted()) fit(it); return gift && d.k === 'size' ? changed() : undefined; }
+});
+let later;   // pet names show up in other places, so those catch up a moment after typing stops
+document.addEventListener('input', e => { const t = e.target, d = t.dataset;
+  if (d.pet && t.tagName === 'INPUT') { pets[d.pet][d.k] = t.value; if (d.k === 'name' && gift) { clearTimeout(later); later = setTimeout(changed, 250); } return; }
+  if (t.id === 'colors') { colors = t.value; return; }
+  if (t.id === 'email') email = t.value; else if (d.a) addr[d.a] = t.value; else return;
+  const b = $('#go'); if (b) { b.disabled = !ready() || busy; if (!preview) $('#need').textContent = kept(missing()); } });
+document.addEventListener('toggle', e => { if (e.target.dataset?.det && pets[e.target.dataset.det]) pets[e.target.dataset.det].open = e.target.open; }, true);
 
+const newPet = () => ({ name: '', kind: 'dog', size: '', neck_in: '', chest_in: '', back_in: '' });
+async function saveDetails() {
+  if (busy) return; if (email.trim() && !goodEmail()) return toast('Check your email address.');
+  busy = true; redraw();
+  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'save_details', pets: pets.map(({ open, ...p }) => p), colors, email: email.trim(), address: addr } });
+  busy = false; let m = ''; if (r.error) { m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} }
+  if (!m) await load(); else redraw(); toast(m || "Saved. You're ready for your next gift.");
+}
 async function load() {
   const [g, d, p] = await Promise.all([
-    sb.rpc('collabist_my_gifts'),
-    sb.from('dogs').select('name,size,neck_in,chest_in,back_in').eq('rep_id', user.id).limit(1),
-    sb.from('rep_private').select('address').eq('rep_id', user.id).maybeSingle()
+    preview ? sb.functions.invoke('collabist-gifts', { body: { action: 'boxes', box_id: preview } }) : sb.rpc('collabist_my_gifts'),
+    sb.from('dogs').select('id,name,kind,size,neck_in,chest_in,back_in').eq('rep_id', user.id).order('name'),
+    sb.from('rep_private').select('address,email,gift_colors').eq('rep_id', user.id).maybeSingle()
   ]);
-  if (g.error) return empty('Something went <em>wrong</em>', 'We couldn\'t load your gifts. Refresh the page to try again.');
-  gifts = g.data || []; dog = (d.data || [])[0] || null;
-  try { const a = JSON.parse(p.data?.address || '{}'); for (const k of Object.keys(addr)) if (a[k] && !addr[k]) addr[k] = String(a[k]); } catch {}
-  gift = gifts.find(x => x.status === 'offered') || null;
-  if (gift) for (const it of gift.items || []) if (oneSize(it)) pick[it.id] = it.variants[0].id;
-  render();
+  if (g.error) return empty('Something went <em>wrong</em>', preview ? "We couldn't open this preview. Sign in with the email you use for your brand, then try again." : "We couldn't load your gifts. Refresh the page to try again.");
+  gifts = preview ? (g.data?.boxes || []).map(b => ({ ...b, status: 'offered', options_left: {} })) : g.data || [];
+  pets = (d.data || []).map(x => ({ ...newPet(), ...Object.fromEntries(Object.entries(x).filter(([, v]) => v != null)) })); if (!pets.length) pets = [newPet()];
+  colors = colors || p.data?.gift_colors || '';
+  let a = {}; try { a = JSON.parse(p.data?.address || '{}') || {}; } catch {}
+  // The app's example profile uses this address. It never belongs on a real gift.
+  if (/^\s*123\s+sample\s+st/i.test(a.address1 || '')) a = {};
+  for (const k of Object.keys(addr)) if (a[k] && !addr[k]) addr[k] = String(a[k]);
+  email = email || a.email || p.data?.email || user.email || '';
+  use(open()[0] || null);
+  render(); syncWish();
 }
 async function start(session) { if (!session) return signIn(); user = session.user; await load(); }
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !user) start(session); });
