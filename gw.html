@@ -168,6 +168,27 @@ async function partner(k) {
 }
 
 /* ---------- winner claim form ---------- */
+// The winner types their own details, so nobody copies an address out of a DM. The address is checked here and
+// again in gw_save_claim (same rules as gift.html), and the winner reads it all back once before it's saved.
+const placeNames = new Intl.DisplayNames(['en'], { type: 'region' }), placeName = c => { try { return placeNames.of(c) || c; } catch { return c; } };
+const PLACES = 'AD AE AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PT PY QA RE RO RS RW SA SB SC SE SG SI SK SL SM SN SR ST SV SX SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VG VI VN VU WF WS YT ZA ZM ZW'.split(' ').sort((a, b) => (b === 'US') - (a === 'US') || placeName(a).localeCompare(placeName(b)));
+const STATES = 'AL Alabama|AK Alaska|AZ Arizona|AR Arkansas|CA California|CO Colorado|CT Connecticut|DE Delaware|DC District of Columbia|FL Florida|GA Georgia|HI Hawaii|ID Idaho|IL Illinois|IN Indiana|IA Iowa|KS Kansas|KY Kentucky|LA Louisiana|ME Maine|MD Maryland|MA Massachusetts|MI Michigan|MN Minnesota|MS Mississippi|MO Missouri|MT Montana|NE Nebraska|NV Nevada|NH New Hampshire|NJ New Jersey|NM New Mexico|NY New York|NC North Carolina|ND North Dakota|OH Ohio|OK Oklahoma|OR Oregon|PA Pennsylvania|PR Puerto Rico|RI Rhode Island|SC South Carolina|SD South Dakota|TN Tennessee|TX Texas|UT Utah|VT Vermont|VA Virginia|WA Washington|WV West Virginia|WI Wisconsin|WY Wyoming|AA Armed Forces Americas|AE Armed Forces Europe|AP Armed Forces Pacific'.split('|').map(x => [x.slice(0, 2), x.slice(3)]);
+const stateOf = v => { const t = String(v || '').trim().toLowerCase(); return STATES.find(([c, n]) => c.toLowerCase() === t || n.toLowerCase() === t)?.[0] || ''; };
+const digits = v => String(v || '').replace(/\D/g, '');
+/** What's wrong with the details, in words. gw_save_claim checks the same things. */
+function claimNeeds(c, data) {
+  const a = c.addr, z = a.zip;
+  if (!c.name || c.name.split(/\s+/).length < 2) return 'Add your first and last name, so the carrier can find you.';
+  if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(c.email)) return 'Check your email address.';
+  if (digits(c.phone).length < 7) return 'Add a phone number for the carrier.';
+  if (!a.country) return 'Choose your country.';
+  if (data.eligibility === 'us' && a.country !== 'US') return 'This giveaway is open to U.S. residents only.';
+  if (!a.address1 || !a.city) return 'Add your street address and city.';
+  if (a.country === 'US') { if (!stateOf(a.province)) return 'Choose your state.'; if (!/^\d{5}(-?\d{4})?$/.test(z)) return 'Check your ZIP code. It should be five numbers.'; }
+  if (a.country === 'GB' && !/^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i.test(z)) return 'Check your postcode. It should look like SW1A 1AA.';
+  if (a.country === 'CA' && !/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i.test(z)) return 'Check your postal code. It should look like M5V 2T6.';
+  return '';
+}
 async function claim(k) {
   const { data, error } = await sb.rpc('gw_claim_page', { k });
   if (error || !data) return fail('Link <em>closed</em>', 'This claim link is closed. Message the host on Instagram.');
@@ -175,36 +196,75 @@ async function claim(k) {
   $('#title').innerHTML = 'You <em>won!</em>';
   $('#lede').textContent = `Congratulations ${at(data.username)}! You won ${data.giveaway}${data.day !== data.giveaway ? ': ' + data.day : ''}, hosted by ${data.host}. Send your details below so your prize can ship.`;
   if (data.claimed) { $('#view').innerHTML = `<div class="card"><h2>Thank <em>you!</em></h2><p>Your details are in. You'll get tracking by email when your prize ships. Need to change something? Message ${h(data.host_instagram ? at(data.host_instagram) : data.host)} on Instagram.</p></div>`; return; }
-  $('#view').innerHTML = `<form class="card" id="cf"><h2>Your <em>prize</em></h2>
-    ${data.prizes.map(p => `<h3>${h(p.brand)}</h3><p class="meta">${h(p.prize || '')}</p>
-      ${(p.items || []).map(i => i.variants?.length > 1 ? `<label>${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Pick one</option>${i.variants.map(v => `<option value="${h(v.id)}">${h(v.title)}</option>`).join('')}</select></label>` : `<p class="meta">${h(i.title)}</p>`).join('')}
-      ${p.options || !(p.items || []).length ? `<label>${h(p.options || 'Size, color, or other choices (if any)')}<input name="t_${p.id}" maxlength="300"></label>` : ''}`).join('')}
-    <label>Anything to swap, or a note for the brands<input name="note" maxlength="500"></label>
-    <h2 style="margin-top:20px">Where to <em>send it</em></h2>
-    <div class="f2"><label>Full name<input name="name" required maxlength="120" autocomplete="name"></label><label>Email (for tracking)<input name="email" type="email" required maxlength="200" autocomplete="email"></label>
-    <label>Address<input name="a1" required maxlength="200" autocomplete="address-line1"></label><label>Apt, suite<input name="a2" maxlength="100" autocomplete="address-line2"></label>
-    <label>City<input name="city" required maxlength="100" autocomplete="address-level2"></label><label>State<input name="st" maxlength="40" autocomplete="address-level1"></label>
-    <label>ZIP<input name="zip" required maxlength="20" autocomplete="postal-code"></label><label>Country<input name="ctry" maxlength="2" value="US" autocomplete="country"></label>
-    <label>Phone (for the carrier, optional)<input name="phone" maxlength="40" autocomplete="tel"></label></div>
-    ${data.eligibility === 'us' ? `<label class="chk"><input type="checkbox" name="us" required> I live in the United States.</label>` : ''}
-    <label class="chk"><input type="checkbox" name="age" required> I'm ${data.min_age} or older.</label>
-    <p class="meta">Your address goes only to the brand that ships each prize, and is used only to send it.</p>
-    <button class="b" style="margin-top:8px">Send my details</button></form>`;
-  $('#cf').onsubmit = async e => { e.preventDefault(); const f = e.target, v = n => (f[n]?.value || '').trim();
-    const addr = { address1: v('a1'), address2: v('a2') || null, city: v('city'), province: v('st').toUpperCase() || null, zip: v('zip'), country: (v('ctry') || 'US').toUpperCase() };
-    const choices = {};
-    for (const p of data.prizes) {
-      const variants = (p.items || []).flatMap(i => { if (i.variants?.length === 1) return [{ product_id: i.product_id, variant_id: i.variants[0].id, label: i.title }];
-        const id = f['v_' + p.id + '_' + i.product_id]?.value, vv = i.variants?.find(y => y.id === id); return vv ? [{ product_id: i.product_id, variant_id: vv.id, label: i.title + ' · ' + vv.title }] : []; });
-      choices[p.id] = { variants, text: v('t_' + p.id) || null };
-    }
-    const c = { name: v('name'), email: v('email'), phone: v('phone') || null, addr, address: [addr.address1, addr.address2, addr.city + (addr.province ? ', ' + addr.province : '') + ' ' + addr.zip, addr.country].filter(Boolean).join(', '),
-      us_resident: data.eligibility === 'us' ? !!f.us?.checked : null, age_ok: !!f.age.checked, choices, note: v('note') || null };
-    const btn = f.querySelector('button.b'); btn.disabled = true;
-    const r = await sb.rpc('gw_claim_submit', { k, c }); btn.disabled = false;
-    if (r.error) return toast(r.error.message);
-    claim(k);
+  const usOnly = data.eligibility === 'us';
+  let c = null;   // what the winner typed, kept while they read it back
+  const form = () => {
+    const a = c?.addr || { country: usOnly ? 'US' : '' }, us = !a.country || a.country === 'US', val = x => h(x || '');
+    const item = (p, i) => {
+      const pickedV = c?.choices?.[p.id]?.variants?.find(v => v.product_id === String(i.product_id))?.variant_id;
+      const pic = i.image ? `<img src="${hu(i.image)}" alt="">` : '';
+      return i.variants?.length > 1
+        ? `<div class="item">${pic}<label style="flex:1;margin:0">${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Choose your size or color</option>${i.variants.map(v => `<option value="${h(v.id)}" ${pickedV === String(v.id) ? 'selected' : ''}>${h(v.title)}</option>`).join('')}</select></label></div>`
+        : `<div class="item">${pic}<span>${h(i.title)}<br><span class="meta">Included</span></span></div>`;
+    };
+    $('#view').innerHTML = `<form class="card" id="cf" novalidate><h2>Your <em>prize</em></h2>
+      ${data.prizes.map(p => `<h3>${h(p.brand)}</h3>${p.prize ? `<p class="meta">${h(p.prize)}</p>` : ''}
+        ${(p.items || []).length ? `<div class="items">${p.items.map(i => item(p, i)).join('')}</div>` : ''}
+        ${p.options || !(p.items || []).length ? `<label style="margin-top:10px">${h(p.options || 'Size, color, or other choices (if any)')}<input name="t_${p.id}" maxlength="300" value="${val(c?.choices?.[p.id]?.text)}"></label>` : ''}`).join('')}
+      <label style="margin-top:12px">A note for the brands (optional)<input name="note" maxlength="500" value="${val(c?.note)}"></label>
+      <h2 style="margin-top:20px">Where to <em>send it</em></h2>
+      <div class="f2"><label>Full name<input name="name" required maxlength="120" autocomplete="name" value="${val(c?.name)}"></label>
+      <label>Email (for tracking)<input name="email" type="email" required maxlength="200" autocomplete="email" value="${val(c?.email)}"></label>
+      <label>Phone (for the carrier)<input name="phone" type="tel" required maxlength="40" autocomplete="tel" value="${val(c?.phone)}"></label>
+      ${usOnly ? `<label>Country<input value="United States" disabled></label>` : `<label>Country<select name="ctry" required autocomplete="country"><option value="">Choose your country</option>${PLACES.map(x => `<option value="${x}" ${a.country === x ? 'selected' : ''}>${h(placeName(x))}</option>`).join('')}</select></label>`}</div>
+      <label>Street address<input name="a1" required maxlength="200" autocomplete="address-line1" value="${val(a.address1)}"></label>
+      <label>Apt, suite (optional)<input name="a2" maxlength="100" autocomplete="address-line2" value="${val(a.address2)}"></label>
+      <div class="f2"><label>City<input name="city" required maxlength="100" autocomplete="address-level2" value="${val(a.city)}"></label>
+      ${us ? `<label>State<select name="st" required autocomplete="address-level1"><option value="">Choose</option>${STATES.map(([s, n]) => `<option value="${s}" ${stateOf(a.province) === s ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+           : `<label>Region (optional)<input name="st" maxlength="60" autocomplete="address-level1" value="${val(a.province)}"></label>`}
+      <label>${us ? 'ZIP' : a.country === 'GB' ? 'Postcode' : 'Postal code'}<input name="zip" required maxlength="12" autocomplete="postal-code" ${us ? 'inputmode="numeric"' : ''} value="${val(a.zip)}"></label></div>
+      ${usOnly ? `<label class="chk"><input type="checkbox" name="us" ${c?.us_resident ? 'checked' : ''}> I live in the United States.</label>` : ''}
+      <label class="chk"><input type="checkbox" name="age" ${c?.age_ok ? 'checked' : ''}> I'm ${data.min_age} or older.</label>
+      <p class="meta">Your address goes only to the brand that ships each prize, and is used only to send it.</p>
+      <button class="b" style="margin-top:8px">Review my details</button></form>`;
+    const f = $('#cf'), v = n => (f[n]?.value || '').trim();
+    // A new country changes the state and ZIP fields, so the form redraws with what's typed so far.
+    if (f.ctry) f.ctry.onchange = () => { c = read(); c.addr.province = ''; form(); };
+    const read = () => {
+      const country = usOnly ? 'US' : v('ctry').toUpperCase();
+      const addr = { address1: v('a1'), address2: v('a2') || null, city: v('city'), province: country === 'US' ? stateOf(v('st')) || null : (v('st') || null), zip: v('zip').toUpperCase(), country };
+      const choices = {};
+      for (const p of data.prizes) {
+        const variants = (p.items || []).flatMap(i => { if (i.variants?.length === 1) return [{ product_id: String(i.product_id), variant_id: String(i.variants[0].id), label: i.title }];
+          const id = f['v_' + p.id + '_' + i.product_id]?.value, vv = i.variants?.find(y => String(y.id) === id); return vv ? [{ product_id: String(i.product_id), variant_id: String(vv.id), label: i.title + ' · ' + vv.title }] : []; });
+        choices[p.id] = { variants, text: v('t_' + p.id) || null };
+      }
+      return { name: v('name').replace(/\s+/g, ' '), email: v('email'), phone: v('phone'), addr,
+        address: [addr.address1, addr.address2, addr.city + (addr.province ? ', ' + addr.province : '') + ' ' + addr.zip, placeName(addr.country)].filter(Boolean).join(', '),
+        us_resident: usOnly ? !!f.us?.checked : null, age_ok: !!f.age.checked, choices, note: v('note') || null };
+    };
+    f.onsubmit = e => { e.preventDefault(); c = read();
+      const missing = data.prizes.flatMap(p => (p.items || []).filter(i => i.variants?.length > 1 && !c.choices[p.id].variants.some(x => x.product_id === String(i.product_id))).map(i => i.title));
+      if (missing.length) return toast('Choose a size or color for ' + missing[0]);
+      const why = claimNeeds(c, data); if (why) return toast(why);
+      if (usOnly && !c.us_resident) return toast('This giveaway is open to U.S. residents only.');
+      if (!c.age_ok) return toast(`Winners need to be ${data.min_age} or older.`);
+      check(); };
   };
+  // One read-back before saving: a wrong ZIP or a missing apartment number is easy to spot here.
+  const check = () => {
+    const a = c.addr, picks = data.prizes.flatMap(p => [...c.choices[p.id].variants.map(x => x.label), ...(c.choices[p.id].text ? [p.brand + ': ' + c.choices[p.id].text] : [])]);
+    $('#view').innerHTML = `<div class="card"><h2>Is this <em>right?</em></h2><p class="meta">Your prize ships to exactly what's below.</p>
+      <div class="cap">${h(c.name)}\n${h(a.address1)}${a.address2 ? '\n' + h(a.address2) : ''}\n${h(a.city)}${a.province ? ', ' + h(a.province) : ''} ${h(a.zip)}\n${h(placeName(a.country))}\n\n${h(c.phone)}\n${h(c.email)}</div>
+      ${picks.length ? `<h3>Your picks</h3><ul>${picks.map(x => `<li>${h(x).replace(/ ([\/·]) /g, '\u00a0$1\u00a0')}</li>`).join('')}</ul>` : ''}${c.note ? `<p class="meta">Note: ${h(c.note)}</p>` : ''}
+      <div class="row" style="margin-top:14px"><button class="b" id="cfSend">Yes, send my details</button><button class="b ghost" id="cfFix">Fix something</button></div></div>`;
+    $('#cfFix').onclick = form;
+    $('#cfSend').onclick = async e => { e.target.disabled = true;
+      const r = await sb.rpc('gw_claim_submit', { k, c }); e.target.disabled = false;
+      if (r.error) return toast(r.error.message);
+      claim(k); };
+  };
+  form();
 }
 
 /* ---------- email entry ---------- */

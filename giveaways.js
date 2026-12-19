@@ -10,6 +10,13 @@ const G = S.gw = { list: [], days: [], partners: [], winners: [], entries: {}, o
 const OCC = { brand: 'Brand giveaway', birthday: 'Birthday', gotcha_day: 'Gotcha day', theme: 'Themed', holiday: 'Holiday', milestone: 'Follower milestone', exposure: 'Grow my reach' };
 const KINDS = [['single', 'One post'], ['multi_day', 'Multi-day (like 12 Days)'], ['loop', 'Loop giveaway']];
 const PSTAT = { invited: ['Invited', ''], joined: ['Joined', ''], approved: ['Approved', 'ok'], changes: ['Asked for changes', 'warn'], declined: ['Declined', 'warn'] };
+// What the claim link did: sent by the draw (or "Send link again"), saved on the winner as checks.link_sent.
+const LINKWAY = { app: 'in the app', email: 'by email', instagram: 'by Instagram message' };
+const linkLine = ls => { if (!ls) return '';
+  const when = new Date(ls.at).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' });
+  return ls.sent?.length ? `Claim link sent ${new Intl.ListFormat('en').format(ls.sent.map(k => LINKWAY[k] || k))} · ${when}`
+    : `Claim link not sent automatically (${(ls.missed || []).filter(m => m.channel !== 'instagram').map(m => m.why).join(', ') || 'no way to reach them'}). Use Message winner.`; };
+const linkToast = (ls, who) => !ls ? '' : ls.sent?.length ? ` Claim link sent to @${who} ${new Intl.ListFormat('en').format(ls.sent.map(k => LINKWAY[k] || k))}.` : ` We couldn't reach @${who} automatically, so tap Message winner.`;
 const WSTAT = { drawn: 'Drawn', contacted: 'Messaged us', claimed: 'Details in', verified: 'Verified', skipped: 'Skipped', shipped: 'Shipped' };
 const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const dt = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }) : '';
@@ -213,12 +220,13 @@ function drawView(x, d, ws, dayPs) {
   const wRow = w => { const c = w.claim, cur = w.rank === ws.find(y => y.status !== 'skipped')?.rank;
     return `<li style="${w.status === 'skipped' ? 'opacity:.55' : ''}"><div><div class="who">${w.rank === 0 ? 'Winner' : 'Backup ' + w.rank}: <a href="${h(igUrl(w.username))}" target="_blank" rel="noopener">@${h(w.username)}</a> <span class="meta">· ${w.entries} entries</span></div>
       <div class="meta">${h(WSTAT[w.status] || w.status)}${w.follows_host === true ? ' · follows the host ✓' : w.follows_host === false ? ' · <b style="color:var(--warn)">doesn\'t follow the host</b>' : ''}${w.skip_reason ? ' · ' + h(w.skip_reason) : ''}</div>
+      ${cur && !c && w.checks?.link_sent ? `<div class="meta">${h(linkLine(w.checks.link_sent))}</div>` : ''}
       ${c ? `<div class="meta">${h(c.name)} · ${h(c.email)} · ${h(c.address)}${c.us_resident ? ' · U.S. resident' : ''} · ${x.min_age}+ confirmed</div>${Object.entries(c.choices || {}).map(([pid, ch]) => { const p = dayPs.find(q => q.id === pid); return ch && (ch.text || (ch.variants || []).length) ? `<div class="meta">${h(p?.name || '')}: ${h([...(ch.variants || []).map(v => v.label), ch.text].filter(Boolean).join(' · '))}</div>` : ''; }).join('')}${c.note ? `<div class="meta">Swaps or notes: ${h(c.note)}</div>` : ''}` : ''}
       ${cur ? `<div class="chips mt">${[['liked', 'Liked the post'], ['follows_partners', 'Follows every partner'], ['story_ok', 'Entries look real']].map(([k, l]) => `<button class="chip" data-gw="check" data-id="${w.id}" data-k="${k}" aria-pressed="${!!w.checks?.[k]}">${l}</button>`).join('')}</div>` : ''}
       ${cur && shopPs.length && c ? `<div class="mt">${shopPs.map(p => { const s = w.shipping?.[p.id], sp = S.programs.find(q => q.id === p.shop_program_id);
         return `<div class="row meta">${h(p.name)}: ${s?.order_name ? `order ${h(s.order_name)}${s.tracking ? ' · shipped, tracking ' + (s.tracking_url ? `<a href="${h(s.tracking_url)}" target="_blank" rel="noopener">${h(s.tracking)}</a>` : h(s.tracking)) : s.cancelled ? ' · cancelled in Shopify' : ' · to pack'}` : sp ? `<button class="b sm" data-gw="order" data-id="${w.id}" data-p="${p.id}">Approve order in ${h(sp.name)}'s Shopify</button>` : `waiting on ${h(p.name)} to approve on their partner page`}</div>`; }).join('')}</div>` : ''}
       ${G.claimFor === w.id ? claimForm(x, d, w, dayPs) : ''}</div>
-      <div class="row">${cur ? `<button class="b sm" data-gw="dmOpen" data-id="${w.id}">Message winner</button><button class="b sm ghost" data-gw="dmCopy" data-id="${w.id}">Copy DM</button><button class="b sm ghost" data-gw="claimLink" data-id="${w.id}">Copy claim link</button><button class="b sm ghost" data-gw="claimFor" data-id="${w.id}">${c ? 'Edit details' : 'Enter details'}</button><button class="b sm ghost" data-gw="skip" data-id="${w.id}">Skip</button>` : ''}</div></li>`; };
+      <div class="row">${cur ? `<button class="b sm" data-gw="dmOpen" data-id="${w.id}">Message winner</button><button class="b sm ghost" data-gw="dmCopy" data-id="${w.id}">Copy DM</button><button class="b sm ghost" data-gw="claimLink" data-id="${w.id}">Copy claim link</button>${!c && ['drawn', 'contacted'].includes(w.status) ? `<button class="b sm ghost" data-gw="sendLink" data-id="${w.id}">${w.checks?.link_sent ? 'Send link again' : 'Send claim link'}</button>` : ''}<button class="b sm ghost" data-gw="claimFor" data-id="${w.id}">${c ? 'Edit details' : 'Enter details'}</button><button class="b sm ghost" data-gw="skip" data-id="${w.id}">Skip</button>` : ''}</div></li>`; };
   G._msg = msg;
   return `<div class="mt"><div class="row sp"><p class="meta"><b>Drawn ${h(dt(d.draw.drawn_at))}</b> · ${d.draw.entrants} entrants, ${d.draw.entries} entries · seed ${h(d.draw.seed)}${(d.draw.history || []).length ? ` · redrawn ${d.draw.history.length}×` : ''}</p>
     <div class="row"><button class="b sm ghost" data-gw="dmCheck" data-id="${d.id}" ${G.busy === 'dm' + d.id ? 'disabled' : ''}>${G.busy === 'dm' + d.id ? 'Checking…' : 'Check DMs and follows'}</button>${shopPs.length ? `<button class="b sm ghost" data-gw="tracking" data-id="${x.id}">Check Shopify for tracking</button>` : ''}<button class="b sm ghost" data-gw="redraw" data-id="${d.id}">Redraw</button></div></div>
@@ -284,7 +292,7 @@ Total approximate retail value of all prizes: ${money(total) || '[value]'}. ${ps
 
 6. Winner selection. Within 3 days after entries close, the winner${ds.length > 1 ? ' for each day' : ''} is drawn at random from all eligible entries, weighted by the number of entries, by a computer draw with a recorded seed. ${r.backups ? `${r.backups} backup winners are drawn in order at the same time.` : ''} Odds of winning depend on the number of eligible entries received.
 
-7. Winner notification. The winner is announced on Instagram and contacted by direct message from the host's official account only. We will never ask for payment or passwords. The winner must reply and send their details within 48 hours${r.require_follow_host ? `, and must follow ${x.host_rep_id ? 'the host' : host?.name || 'the host'} on Instagram` : ''}${r.require_like ? ' and have liked the post' : ''}; otherwise the prize goes to the next backup. Prizes ship to ${x.eligibility === 'us' ? 'U.S. addresses only' : 'the winner\'s address; the winner pays any customs duties'}.
+7. Winner notification. The winner is announced on Instagram and contacted by direct message from the host's official account, or with a private claim link from The Collabist by email or in the app. We will never ask for payment or passwords. The winner must reply and send their details within 48 hours${r.require_follow_host ? `, and must follow ${x.host_rep_id ? 'the host' : host?.name || 'the host'} on Instagram` : ''}${r.require_like ? ' and have liked the post' : ''}; otherwise the prize goes to the next backup. Prizes ship to ${x.eligibility === 'us' ? 'U.S. addresses only' : 'the winner\'s address; the winner pays any customs duties'}.
 
 8. Taxes. The winner is responsible for any taxes on the prize. A winner of prizes worth $600 or more in a year from one Sponsor may be asked for tax information.
 
@@ -339,7 +347,7 @@ document.addEventListener('click', e => {
   if (a === 'draw' || a === 'redraw') { const reason = a === 'redraw' ? prompt('Why redraw? This goes in the shared log, and the first draw stays visible.', 'winner didn\'t respond in 48 hours') : null;
     if (a === 'redraw' && reason == null) return;
     G.busy = 'draw' + id; redraw();
-    return fn({ action: 'draw', day_id: id, redo: a === 'redraw', reason }).then(async r => { G.busy = null; toast(r.error || `Winner: @${r.picks?.[0]}. Backups are lined up.`); await refresh(); }); }
+    return fn({ action: 'draw', day_id: id, redo: a === 'redraw', reason }).then(async r => { G.busy = null; toast(r.error || `Winner: @${r.picks?.[0]}. Backups are lined up.` + linkToast(r.link_sent, r.picks?.[0])); await refresh(); }); }
   if (a === 'dmCheck') { G.busy = 'dm' + id; redraw();
     return fn({ action: 'dm_check', day_id: id }).then(async r => { G.busy = null; const w = r.winners || [];
       toast(r.error || (w.some(x => x.messaged) ? w.filter(x => x.messaged).map(x => '@' + x.username + (x.follows_host === true ? ' follows you' : x.follows_host === false ? ' doesn\'t follow you' : ' messaged')).join(' · ') : 'No messages from the winners yet.')); await refresh(); }); }
@@ -353,11 +361,21 @@ document.addEventListener('click', e => {
   if (a === 'dmOpen') { const w = G.winners.find(x => x.id === id); copy(G._msg(w), 'Message copied. Paste it into the chat that opens.'); window.open('https://ig.me/m/' + encodeURIComponent(handle(w.username)), '_blank', 'noopener'); return; }
   if (a === 'dmCopy') { const w = G.winners.find(x => x.id === id); return copy(G._msg(w), 'Message copied. Send it from the host account.'); }
   if (a === 'claimLink') { const w = G.winners.find(x => x.id === id); return copy(SITE + 'gw.html?c=' + w.claim_key, 'Claim link copied'); }
+  if (a === 'sendLink') { const w = G.winners.find(x => x.id === id); t.disabled = true; t.textContent = 'Sending…';
+    return fn({ action: 'send_link', winner_id: id }).then(async r => { toast(r.error || linkToast(r, w.username).trim()); await refresh(); }); }
   if (a === 'claimFor') { G.claimFor = G.claimFor === id ? null : id; return redraw(); }
   if (a === 'check') { const w = G.winners.find(x => x.id === id), k = t.dataset.k; return run(() => sb.from('giveaway_winners').update({ checks: { ...(w.checks || {}), [k]: !w.checks?.[k] } }).eq('id', id)); }
   if (a === 'skip') { const w = G.winners.find(x => x.id === id), why = prompt('Why skip @' + w.username + '? The next backup becomes the winner.', 'no reply in 48 hours'); if (why == null) return;
     const d = G.days.find(x => x.id === w.day_id); log(d.giveaway_id, 'skip', { username: w.username, reason: why }, d.id);
-    return run(() => sb.from('giveaway_winners').update({ status: 'skipped', skip_reason: why.slice(0, 120) }).eq('id', id), 'Skipped. The next backup is up.'); }
+    return (async () => {
+    const ok = await run(() => sb.from('giveaway_winners').update({ status: 'skipped', skip_reason: why.slice(0, 120) }).eq('id', id));
+    if (!ok) return;
+    // The next backup hears right away, the same way the winner did.
+    const next = G.winners.filter(x => x.day_id === w.day_id && x.rank > w.rank && x.status !== 'skipped').sort((p, q) => p.rank - q.rank)[0];
+    const x = gwOf(d.giveaway_id);
+    if (!next || x?.entry_rules?.auto_link === false) return toast('Skipped. The next backup is up.');
+    const r = await fn({ action: 'send_link', winner_id: next.id });
+    toast('Skipped. @' + next.username + ' is up.' + (r.error ? ' ' + r.error : linkToast(r, next.username))); await refresh(); })(); }
   if (a === 'order') { if (!confirm('Create the $0 prize order in Shopify now? It ships like any other order.')) return; t.disabled = true; t.textContent = 'Creating…';
     return fn({ action: 'order', winner_id: id, partner_id: t.dataset.p }).then(async r => { toast(r.error || `Order ${r.order_name} is in Shopify, tagged Collabist giveaway.`); await refresh(); }); }
   if (a === 'tracking') return fn({ action: 'tracking', giveaway_id: id }).then(async r => { toast(r.error || (r.shipped ? `${r.shipped} prize${r.shipped === 1 ? '' : 's'} shipped.` : 'Nothing new has shipped yet.')); await refresh(); });
