@@ -155,7 +155,9 @@ const label = v => v.title === 'Default Title' ? 'One size' : v.title;
 const fixed = () => (gift.items || []).filter(it => !it.group);
 const groups = () => { const m = new Map(); for (const it of gift.items || []) if (it.group) m.set(it.group, [...(m.get(it.group) || []), it]); return [...m]; };
 const open = () => gifts.filter(g => g.status === 'offered');
-const money = v => '$' + (Math.round(v * 100) / 100).toFixed(v % 1 ? 2 : 0);
+// Prices show in the store's own currency.
+const inCur = (v, cur) => { const n = Math.round(v * 100) / 100, c = /^[A-Z]{3}$/.test(cur || '') ? cur : 'USD'; return c === 'USD' ? '$' + n.toFixed(n % 1 ? 2 : 0) : new Intl.NumberFormat('en-US', { style: 'currency', currency: c, ...(n % 1 ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(n); };
+const money = v => inCur(v, gift?.rules?.currency);
 // ---- What's really on the shelf. `stock` holds a live count for each size in this gift. Without one, nothing is blocked here and the gift service still checks.
 let stock = {};
 const vLeft = v => { const n = v.left !== undefined ? v.left : stock[v.id]; return n == null ? null : +n; };

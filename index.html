@@ -833,8 +833,8 @@ async function sgLoad(force) {
   const at = S.sg;
   const [g, ppl, bx] = await Promise.all([sb.rpc('collabist_brand_gifts', { p: p.id }), sb.rpc('collabist_gift_people', { p: p.id }), giftsFn({ action: 'boxes', program_id: p.id })]);
   if (S.sg !== at) return;   // another brand was picked while this loaded
-  S.sg.gifts = g.data || []; if (S.sgWait) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null;
-  if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.err = r.error || null; }
+  S.sg.gifts = g.data || []; if (S.sgWait) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null; S.sg.cur = bx.currency || keep?.cur;
+  if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.cur = r.currency || S.sg.cur; S.sg.err = r.error || null; }
   if (S.sg.petShop == null && S.sg.products?.length) S.sg.petShop = S.sg.products.some(sgPetItem);
   // With one saved gift there's nothing to choose between, so it's ready to send. Clear takes it off.
   const one = S.sg.boxes.length === 1 ? S.sg.boxes[0] : null;
@@ -882,13 +882,15 @@ function sgInsert(g) {
   return `We hope ${names} loves ${sex === 'girl' ? 'her' : sex === 'boy' ? 'his' : gift === 'gift' ? 'this' : 'these'} ${gift}.`;
 }
 const sgCard = g => `<div class="cardline"><div><b>Card insert</b><br><span>${h(kept(sgInsert(g)))}</span></div><button type="button" class="b sm ghost" data-act="cardCopy" data-id="${h(g.id)}" aria-label="Copy the card insert for ${h(g.rep_name || 'this rep')}">Copy</button></div>`;
+// Gift prices show in the store's own currency.
+const inCur = (v, cur) => { const n = Math.round(v * 100) / 100, c = /^[A-Z]{3}$/.test(cur || '') ? cur : 'USD'; return c === 'USD' ? '$' + n.toFixed(n % 1 ? 2 : 0) : new Intl.NumberFormat('en-US', { style: 'currency', currency: c, ...(n % 1 ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(n); };
 function vStoreGifts() {
   const ps = sgProgs(), p = sgProg();
   if (!p) return `<section class="panel"><h3>Gift from your store</h3><p class="meta">${kept('Connect Shopify in Settings to send reps products straight from your store.')}</p><button class="b sm" data-tab="settings">Go to Settings</button></section>`;
   if (!S.sg || S.sg.pid !== p.id) { setTimeout(() => sgLoad(), 0); }
   const sg = S.sg && S.sg.pid === p.id ? S.sg : null, shop = shopOf(p);
   const members = S.members.filter(m => m.program_id === p.id && m.status === 'active');
-  const money = v => '$' + (Math.round(v * 100) / 100).toFixed(v % 1 ? 2 : 0);
+  const cur = sg?.cur || (sg?.gifts || []).find(g => g.rules?.currency)?.rules.currency, money = v => inCur(v, cur);
   const priceOf = it => Math.max(0, ...(it.variants || []).map(v => +v.price || 0));
   const sizes = it => { const v = (it.variants || []).filter(x => x.in_stock !== false); return !v.length ? 'Sold out' : v.length === 1 && v[0].title === 'Default Title' ? 'One size' : v.map(x => x.title).join(', '); };
   const img = u => u && /^https:\/\//.test(u) ? `<img src="${h(u + (u.includes('?') ? '&' : '?') + 'width=120')}" alt="" style="width:44px;height:44px;object-fit:cover;border-radius:10px;flex:none">` : '<span style="width:44px;height:44px;border-radius:10px;background:var(--card2,#f8f0eb);flex:none"></span>';
@@ -956,8 +958,8 @@ function vStoreGifts() {
         ${picked.length || sg.wish ? `<label class="mt" style="display:flex;gap:10px;align-items:center;color:var(--text)"><input type="checkbox" id="sg_wish" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${sg.wish ? 'checked' : ''}> Let each rep also pick something they've been wanting from your store</label>
         ${sg.wish ? `<label>What to call it<input id="sg_wl" maxlength="60" value="${h(sg.wishLabel)}" placeholder="Something you've been wanting"></label>
         <label>How many things each rep can pick (1 to 10)<input id="sg_wm" type="number" inputmode="numeric" min="1" max="10" step="1" value="${h(sg.wishMax)}"></label>` : ''}
-        <label>Total each gift can add up to${sg.wish ? '' : ' (optional)'}<input id="sg_cap" type="number" inputmode="decimal" min="1" value="${h(sg.cap)}" placeholder="150"></label>
-        ${asksPets && (cap || cap2) ? `<label>Total with two or more pets (optional)<input id="sg_cap2" type="number" inputmode="decimal" min="1" value="${h(sg.cap2)}" placeholder="200"></label>` : ''}
+        <label>Total each gift can add up to${cur && cur !== 'USD' ? `, in ${cur}` : ''}${sg.wish ? '' : ' (optional)'}<input id="sg_cap" type="number" inputmode="decimal" min="1" value="${h(sg.cap)}" placeholder="150"></label>
+        ${asksPets && (cap || cap2) ? `<label>Total with two or more pets${cur && cur !== 'USD' ? `, in ${cur}` : ''} (optional)<input id="sg_cap2" type="number" inputmode="decimal" min="1" value="${h(sg.cap2)}" placeholder="200"></label>` : ''}
         ${capNote ? `<p class="meta" ${capBad ? 'style="color:var(--warn)"' : ''}>${kept(capNote)}</p>` : ''}
         ${sg.wish && cap && !capBad ? `<p class="meta">${kept(costNote)}</p>` : ''}` : ''}${using ? '</details>' : ''}
 ${editing ? `<div class="row mt"><button class="b" data-act="sgSave" ${!has || sg.busy ? 'disabled' : ''}>${sg.busy ? 'Saving…' : sg.mode === 'copy' ? 'Save new gift' : 'Save changes'}</button><button class="b ghost" data-act="sgCancel" ${sg.busy ? 'disabled' : ''}>Cancel</button></div>` : `
