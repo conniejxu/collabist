@@ -130,7 +130,9 @@ const wishSpent = () => wish && !wish.skip ? Math.round(wish.picks.reduce((s, e)
 const toSpend = () => Math.round((limit() - spent() - wishSpent()) * 100) / 100;
 const wanted = () => [...fixed(), ...groups().map(([g, list]) => list.find(it => it.id === chose[g])).filter(Boolean)];
 const slot = it => it.group || it.id;
-const named = () => pets.map((p, i) => ({ ...p, i })).filter(p => p.name.trim());
+/** What the brand chose to ask. Gifts made before that setting existed ask about both. */
+const asks = k => gift?.rules?.ask?.[k] !== false;
+const named = () => !asks('pets') ? [] : pets.map((p, i) => ({ ...p, i })).filter(p => p.name.trim());
 const perPet = k => (gift.rules?.per_pet || []).includes(k);
 const asksPet = it => !oneSize(it) || perPet(slot(it));
 /** The pet a pick is for. With one pet there's nothing to ask. */
@@ -174,7 +176,7 @@ function sizes(it, w) {
     return isSize(n) || names.length === 1 && vals.length < 7 && vals.every(x => x.length < 12)
       ? `<div class="sizes" role="group" aria-label="${h(n)}">${vals.map(x => `<button type="button" class="opt" data-opt="${h(it.id)}" data-n="${h(n)}" data-val="${h(x)}" ${w ? `data-w="${h(w.k)}"` : ''} aria-pressed="${got[n] === x}">${h(x)}</button>`).join('')}</div>`
       : `<label class="side">${h(n)}<select data-optsel="${h(it.id)}" data-n="${h(n)}" ${w ? `data-w="${h(w.k)}"` : ''} id="o_${h(key + n)}"><option value="">Choose</option>${vals.map(x => `<option ${got[n] === x ? 'selected' : ''}>${h(x)}</option>`).join('')}</select></label>`; });
-  return rows.filter((_, i) => !isSize(names[i])).join('') + rows.filter((_, i) => isSize(names[i])).join('') + (names.some(isSize) ? chartView(it) : '');
+  return rows.filter((_, i) => !isSize(names[i])).join('') + rows.filter((_, i) => isSize(names[i])).join('') + (names.some(isSize) && it.has_chart !== false ? chartView(it) : '');
 }
 function setOpt(it, n, val, w) {
   const key = w ? w.k : it.id, cur = it.variants.find(v => v.id === (w ? w.variant : pick[it.id]));
@@ -188,7 +190,7 @@ function setOpt(it, n, val, w) {
 function chartView(it) {
   const c = charts[it.id] || {};
   return `<button type="button" class="link" data-chart="${h(it.id)}" aria-expanded="${!!c.open}">${c.open ? 'Hide size chart' : 'Size chart'}</button>${!c.open ? '' : `<div class="chart">${c.busy ? '<p class="meta" style="margin:0">Getting the size chart…</p>' : c.err ? `<p class="meta" style="margin:0">${h(kept(c.err))}</p>` : !c.list.length ? `<p class="meta" style="margin:0">${h(kept(`This one doesn't have a size chart yet. Message ${gift.brand} if you're not sure.`))}</p>`
-    : c.list.map(t => `<h3 style="margin:0 0 4px">${h(t.title)}</h3><div class="scroll"><table>${t.rows.map((r, i) => `<tr>${r.map(x => i ? `<td>${h(x).replace(' / ', '<br>')}</td>` : `<th>${h(x)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('<div style="height:14px"></div>')}${c.list?.some(t => t.rows[0].some(x => /fits|breed/i.test(x))) ? `<p class="meta" style="margin:8px 0 0">${h(kept('Breeds are a starting point. Go by your dog’s measurements.'))}</p>` : ''}</div>`}`;
+    : c.list.map(t => `<h3 style="margin:0 0 4px">${h(t.title)}</h3><div class="scroll"><table>${t.rows.map((r, i) => `<tr>${r.map(x => i ? `<td>${h(x).replace(' / ', '<br>')}</td>` : `<th>${h(x)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('<div style="height:14px"></div>')}${asks('pets') && c.list?.some(t => t.rows[0].some(x => /fits|breed/i.test(x))) ? `<p class="meta" style="margin:8px 0 0">${h(kept('Breeds are a starting point. Go by your dog’s measurements.'))}</p>` : ''}</div>`}`;
 }
 const ref = () => preview ? { box_id: gift.id } : { gift_id: gift.id };
 async function toggleChart(id) {
@@ -211,14 +213,15 @@ function extrasView(it) {
   const o = others(it), k = slot(it); if (!o.length) return '';
   const list = it.group ? (gift.items || []).filter(x => x.group === it.group && (x.variants || []).length) : [it];
   return `<div class="side"><p class="meta" style="margin:14px 0 8px">${h(kept(`Want one for your other pets too? ${gift.brand} says yes or no before your gift ships.${limit() ? ` Extras count toward your ${money(limit())}.` : ''}`))}</p>${o.map(p => { const x = extra[k]?.[p.i], on = x && list.find(i => i.id === x.item);
-    return `<label class="ask"><input type="checkbox" data-ex="${h(k)}" data-p="${p.i}" id="ex_${h(k + p.i)}" ${x ? 'checked' : ''}>Ask for one for ${h(p.name)}</label>${!x ? '' : `<div class="extra">${list.length > 1 ? `<label>Which one<select data-exitem="${h(k)}" data-p="${p.i}" id="ei_${h(k + p.i)}">${list.map(i => `<option value="${h(i.id)}" ${i.id === x.item ? 'selected' : ''} ${limitLeft(i) === 0 ? 'disabled' : ''}>${h(i.title)}${limitLeft(i) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : ''}${on && !oneSize(on) ? `<label>${on.variants.some(v => opts(v).length > 1) ? 'Style' : 'Size'} for ${h(p.name)}<select data-exsize="${h(k)}" data-p="${p.i}" id="es_${h(k + p.i)}"><option value="">Choose</option>${on.variants.map(v => `<option value="${h(v.id)}" ${v.id === x.variant ? 'selected' : ''}>${h(label(v))}</option>`).join('')}</select></label>${on.id !== it.id ? chartView(on) : ''}` : ''}</div>`}`; }).join('')}</div>`;
+    return `<label class="ask"><input type="checkbox" data-ex="${h(k)}" data-p="${p.i}" id="ex_${h(k + p.i)}" ${x ? 'checked' : ''}>Ask for one for ${h(p.name)}</label>${!x ? '' : `<div class="extra">${list.length > 1 ? `<label>Which one<select data-exitem="${h(k)}" data-p="${p.i}" id="ei_${h(k + p.i)}">${list.map(i => `<option value="${h(i.id)}" ${i.id === x.item ? 'selected' : ''} ${limitLeft(i) === 0 ? 'disabled' : ''}>${h(i.title)}${limitLeft(i) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : ''}${on && !oneSize(on) ? `<label>${on.variants.some(v => opts(v).length > 1) ? 'Style' : 'Size'} for ${h(p.name)}<select data-exsize="${h(k)}" data-p="${p.i}" id="es_${h(k + p.i)}"><option value="">Choose</option>${on.variants.map(v => `<option value="${h(v.id)}" ${v.id === x.variant ? 'selected' : ''}>${h(label(v))}</option>`).join('')}</select></label>${on.id !== it.id && on.has_chart !== false ? chartView(on) : ''}` : ''}</div>`}`; }).join('')}</div>`;
 }
 /** Starts with the pet's own size when the item comes in it. The rep can always change it. */
 function fit(it) { if (!it || oneSize(it) || pick[it.id]) return; const p = pets[petOf(slot(it))], v = p?.size && it.variants.filter(x => sizeIs(x, p.size)); if (v?.length === 1) pick[it.id] = v[0].id; }
 function fitExtra(k, i) { const x = extra[k][i], it = gift.items.find(y => y.id === x.item); const v = oneSize(it) ? it.variants : pets[i]?.size ? it.variants.filter(y => sizeIs(y, pets[i].size)) : []; x.variant = v.length === 1 ? v[0].id : ''; }
 
 function petsView() {
-  const n = gift?.rules?.per_pet?.length;
+  const n = gift?.rules?.per_pet?.length, shade = last => `<label class="${last}">Colors you love (optional)<input id="colors" maxlength="120" placeholder="Blush, latte, brown" value="${h(colors)}"></label>`;
+  if (!asks('pets')) return asks('colors') ? `<div class="sec">${shade('')}</div>` : '';
   return `<div class="sec"><h3>Your pets</h3>${pets.map((p, i) => `<div class="pet"><label>Name<input data-pet="${i}" data-k="name" id="pn${i}" maxlength="40" value="${h(p.name)}"></label>
       <div class="f2"><label>Dog or cat<select data-pet="${i}" data-k="kind" id="pk${i}">${KINDS.map(([v, l]) => `<option value="${v}" ${p.kind === v ? 'selected' : ''}>${l}</option>`).join('')}</select></label>
       <label>Usual size<select data-pet="${i}" data-k="size" id="ps${i}"><option value="">Not sure yet</option>${[...new Set([...PET_SIZES, ...(p.size ? [p.size] : [])])].map(v => `<option ${p.size === v ? 'selected' : ''}>${h(v)}</option>`).join('')}</select></label></div>
@@ -226,7 +229,7 @@ function petsView() {
       ${!p.id && pets.length > 1 ? `<button type="button" class="link" data-unpet="${i}">Remove</button>` : ''}</div>`).join('')}
     ${pets.length < 12 ? '<button type="button" class="b sm ghost" id="addpet">Add a pet</button>' : ''}
     <p class="hint" style="margin:14px 0 0">${h(kept(!gift ? "More than one pet at home? Add each one here, and we'll have their sizes ready for your next gift." : n ? `More than one pet at home? Add each one here. ${petItems()} ${sharedItems()}` : 'More than one pet at home? Add each one here, then choose which pet each sized item is for.'))}</p>
-    <label class="mt">Colors you love (optional)<input id="colors" maxlength="120" placeholder="Blush, latte, brown" value="${h(colors)}"></label></div>`;
+    ${asks('colors') ? shade('mt') : ''}</div>`;
 }
 /** Says it with the things in this gift, so it's true for every brand. */
 function petItems() {
@@ -322,8 +325,8 @@ function render() {
     ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div class="who">${h(kept(it.title))}</div></div>${asksPet(it) ? below(it) : ''}</div>`).join('')}
     ${groups().map(([g, list]) => { const on = list.find(it => it.id === chose[g]); return `<div class="sec"><h3>${h(g)}: <span style="font-weight:400">choose one</span></h3>
       <div class="picks">${tiles(list).map(t => { const ns = t.list.map(limitLeft), n = ns.some(x => x == null) ? null : ns.reduce((a, b) => a + b, 0), here = t.list.includes(on), it = here ? on : t.list.find(x => limitLeft(x) !== 0) || t.list[0], off = n === 0 || !t.list.some(x => (x.variants || []).length), soon = t.list[0].hold;
-        return `<button type="button" class="pick" data-choose="${h(it.id)}" data-g="${h(g)}" aria-pressed="${here}" ${off ? 'disabled' : ''}>${img(it.image)}<span><span class="who">${h(kept(t.title))}</span>${t.list.length > 1 ? `<br><span class="meta">${t.list.length} colors</span>` : soon ? `<br><span class="meta">${h(soon)}</span>` : ''}</span>${n == null ? '' : `<span class="pill end ${n === 0 ? 'warn' : ''}">${n === 0 ? 'All taken' : n + ' left'}</span>`}</button>`; }).join('')}</div>
-      ${!on ? '' : (t => t?.list.length > 1 ? `<label class="side">Color<select data-color="${h(g)}" id="c_${h(g)}">${t.list.map(x => `<option value="${h(x.id)}" ${x.id === on.id ? 'selected' : ''} ${limitLeft(x) === 0 ? 'disabled' : ''}>${h(colorOf(x))}${limitLeft(x) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : '')(tiles(list).find(t => t.list.includes(on))) + (asksPet(on) ? below(on) : '')}</div>`; }).join('')}
+        return `<button type="button" class="pick" data-choose="${h(it.id)}" data-g="${h(g)}" aria-pressed="${here}" ${off ? 'disabled' : ''}>${img(it.image)}<span><span class="who">${h(kept(t.title))}</span>${t.list.length > 1 ? `<br><span class="meta">${t.list.length} styles</span>` : soon ? `<br><span class="meta">${h(soon)}</span>` : ''}</span>${n == null ? '' : `<span class="pill end ${n === 0 ? 'warn' : ''}">${n === 0 ? 'All taken' : n + ' left'}</span>`}</button>`; }).join('')}</div>
+      ${!on ? '' : (t => t?.list.length > 1 ? `<label class="side">Style<select data-color="${h(g)}" id="c_${h(g)}">${t.list.map(x => `<option value="${h(x.id)}" ${x.id === on.id ? 'selected' : ''} ${limitLeft(x) === 0 ? 'disabled' : ''}>${h(colorOf(x))}${limitLeft(x) === 0 ? ' (all taken)' : ''}</option>`).join('')}</select></label>` : '')(tiles(list).find(t => t.list.includes(on))) + (asksPet(on) ? below(on) : '')}</div>`; }).join('')}
     ${wishView()}
     ${shipView()}
     <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : ask ? 'Send my picks' : 'Send it to me'}</button>
@@ -355,7 +358,7 @@ document.addEventListener('click', async e => {
   busy = true; redraw();
   const petBit = k => petOf(k) == null ? {} : { pet: petOf(k) };
   const picks = wanted().map(it => ({ variant_id: pick[it.id], item_id: it.id, ...(asksPet(it) ? petBit(slot(it)) : {}) }));
-  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'choose', gift_id: gift.id, picks, pets: pets.map(({ open, ...p }) => p), colors, email: email.trim(), extras: extras().map(x => ({ item_id: x.item, variant_id: x.variant, pet: x.pet })), address: addr, ...(gift.rules?.wish ? { wish: wish.skip ? { skip: true } : { picks: wish.picks.map(e => ({ variant_id: e.variant, ...(oneSize(e.item) ? {} : petBit(e.k)) })) } } : {}) } });
+  const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'choose', gift_id: gift.id, picks, pets: asks('pets') ? pets.map(({ open, ...p }) => p) : [], ...(asks('colors') ? { colors } : {}), email: email.trim(), extras: extras().map(x => ({ item_id: x.item, variant_id: x.variant, pet: x.pet })), address: addr, ...(gift.rules?.wish ? { wish: wish.skip ? { skip: true } : { picks: wish.picks.map(e => ({ variant_id: e.variant, ...(oneSize(e.item) ? {} : petBit(e.k)) })) } } : {}) } });
   busy = false;
   if (r.error) { let m = r.error.message; try { const b = await r.error.context.json(); m = b.error || m; if (b.full) { for (const [g, list] of groups()) if (chose[g] === b.full) delete chose[g]; gift.options_left = { ...gift.options_left, [b.full]: 0 }; }
     // Sold out while they were choosing, so it leaves the list and their picks.
