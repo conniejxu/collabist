@@ -9,6 +9,9 @@ const $ = s => document.querySelector(s);
 const on = () => S.tab === 'messages';
 const pidNow = () => (S.brand !== 'all' ? S.brand : (M.pid && S.programs.some(p => p.id === M.pid) ? M.pid : S.programs[0]?.id)) || null;
 const prog = () => S.programs.find(p => p.id === pidNow());
+const teamOn = () => prog()?.settings?.team_chat !== false; // the owner's switch in Brand settings
+// With team chat off nothing is open until the owner picks a rep, so no one's message is marked read by accident.
+const settle = () => { if (M.open === 'team' && !teamOn()) M.open = null; else if (!M.open && teamOn()) M.open = 'team'; };
 const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : null; };
 const when = v => { if (!v) return ''; const d = new Date(v), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -35,12 +38,13 @@ async function loadRows(markRead = true) {
 
 async function refresh(full) {
   if (!S.user || !S.programs.length) return;
+  settle();
   const key = pidNow() + '|' + M.open;
   if (key !== M.key) { M.key = key; M.rows = []; M.loaded = false; }
   await loadRows(on());
   await loadThreads();
   if (!on()) return;
-  if (full || !$(M.open === BIZ ? '#msgFrame' : '#msgLog')) return CB.render();
+  if (full || !$(M.open === BIZ ? '#msgFrame' : M.open ? '#msgLog' : '#msgOff')) return CB.render();
   paint();
 }
 
@@ -48,7 +52,7 @@ async function refresh(full) {
 function paint() {
   const side = $('#msgSide'); if (!side) return;
   const tabs = () => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); });
-  if (M.open === BIZ) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
+  if (M.open === BIZ || !M.open) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
   const log = $('#msgLog'); if (!log) return;
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60, was = log.dataset.n;
   side.innerHTML = sideHtml();
@@ -71,7 +75,7 @@ function sideHtml() {
   const known = new Set(reps.map(t => t.thread));
   const others = S.members.filter(m => m.program_id === pidNow() && ['active', 'paused'].includes(m.status) && !known.has(m.rep_id) && repName(m.rep_id));
   return `<div class="mbiz">${bizRow()}</div>
-  ${row('team', 'Team chat', team?.last || `Everyone on ${prog()?.name || 'the'} team`, team?.unread || 0, '◦◦')}
+  ${teamOn() ? row('team', 'Team chat', team?.last || `Everyone on ${prog()?.name || 'the'} team`, team?.unread || 0, '◦◦') : ''}
   ${reps.map(t => row(t.thread, t.name, t.last, t.unread, h(String(t.name || 'R').slice(0, 1)))).join('')}
   ${!reps.length && M.threads.length <= 1 ? `<p class="meta" style="margin:12px 4px 0">${kept('When a rep writes to you, the conversation shows up here.')}</p>` : ''}
   ${others.length ? `<label class="meta" style="display:block;margin:14px 4px 0">Message a rep<select data-msg="pickRep" style="margin-top:6px"><option value="">Choose a rep</option>${others.map(m => `<option value="${h(m.rep_id)}">${h(repName(m.rep_id))}</option>`).join('')}</select></label>` : ''}`;
@@ -125,9 +129,10 @@ function view() {
   .mframe{display:block;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--bg)}
   .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
-  <h2>Your <em>messages</em></h2><p class="lead">${kept('The same conversations as the app. Chat with the whole team, or write to one rep.')}</p>${pick}
+  <h2>Your <em>messages</em></h2><p class="lead">${kept(teamOn() ? 'The same conversations as the app. Chat with the whole team, or write to one rep.' : 'The same conversations as the app. Write to any rep privately.')}</p>${pick}
   <div class="mwrap${M.open === 'team' ? ' team' : ''}"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
-  ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : `
+  ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : !M.open ? `
+  <section class="panel" id="msgOff"><div style="text-align:center;margin:48px auto;max-width:38ch"><div class="who">Team chat is off</div><p class="meta">${kept(`Pick a rep to message them privately. To bring ${prog()?.name || 'your brand'}'s team chat back, turn it on in Brand settings.`)}</p><button type="button" class="b sm ghost" data-msg="settings">Open settings</button></div></section></div>` : `
   <section class="panel"><div class="row sp" style="align-items:center;margin:0 0 10px"><h3 id="msgHead" style="margin:0">${h(titleOf(M.open))}</h3>${M.open === 'team' ? `<button type="button" class="b sm ghost mpbtn" data-msg="people" aria-expanded="${!!M.showPeople}">${peopleOf().length + 1} people</button>` : ''}</div>
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
@@ -138,6 +143,7 @@ document.addEventListener('click', e => {
   const t = e.target.closest('[data-msg]'); if (!t || t.tagName === 'SELECT') return;
   if (t.dataset.msg === 'open') { M.open = t.dataset.id; M.showPeople = false; refresh(true); }
   if (t.dataset.msg === 'people') { M.showPeople = !M.showPeople; CB.render(); }
+  if (t.dataset.msg === 'settings') { S.tab = 'settings'; try { localStorage.setItem('collabist-web-tab', 'settings'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'seeReps') { S.tab = 'reps'; try { localStorage.setItem('collabist-web-tab', 'reps'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'brand') { M.pid = t.dataset.id; M.open = 'team'; M.threads = []; refresh(true); }
 });
@@ -157,7 +163,7 @@ document.addEventListener('submit', async e => {
 setInterval(() => { if (document.hidden || !S.user || !S.programs.length) return; if (on()) refresh(false); }, 5000);
 setInterval(() => { if (document.hidden || !S.user || !S.programs.length || on()) return; loadThreads().then(() => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); })); }, 60000);
 
-CB.views.messages = () => { const key = pidNow() + '|' + M.open; if (key !== M.key) setTimeout(() => refresh(true), 0); return view(); };
+CB.views.messages = () => { settle(); const key = pidNow() + '|' + M.open; if (key !== M.key) setTimeout(() => refresh(true), 0); return view(); };
 CB.loaders.push(async () => { await loadThreads(); if (on()) await refresh(false); });
 CB.ready();
 })();

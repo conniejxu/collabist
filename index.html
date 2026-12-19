@@ -951,7 +951,9 @@ function vSettings() {
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
     <label>Name reps see on messages<input name="cn" maxlength="60" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
     ${S.ownerName ? `<div class="chips" role="group" aria-label="Quick fill" style="margin:-4px 0 6px">${[p.name, S.ownerName, S.ownerName + ' at ' + p.name].map(v => `<button type="button" class="chip" data-act="cnFill" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>` : ''}
-    <p class="meta" style="margin:0 0 12px">${kept(`Shows as the sender in the team chat, private chats, and notes to reps. Leave it blank to use ${p.name}.`)}</p>
+    <p class="meta" style="margin:0 0 12px">${kept(`Shows as the sender in ${st.team_chat === false ? 'private chats' : 'the team chat, private chats,'} and notes to reps. Leave it blank to use ${p.name}.`)}</p>
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-bottom:4px"><input name="tchat" type="checkbox" style="width:auto" ${st.team_chat === false ? '' : 'checked'} aria-describedby="tc_${p.id}"> Team chat</label>
+    <p class="meta" id="tc_${p.id}" style="margin:0 0 12px">${kept(st.team_chat === false ? 'Team chat is off. Reps can still message you privately. Turn it on to bring the chat and its messages back.' : 'One group chat for you and all your reps. Turn it off to hide it and stop new posts. Private messages keep working.')}${st.team_chat === false && /team chat/i.test(JSON.stringify(st.optin || {})) ? ' ' + kept('Your rep program below still mentions the team chat, so you may want to edit it.') : ''}</p>
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
     <label>Points per invite who joins<input name="ip" type="number" min="0" value="${h(rw.invite_points ?? 50)}"></label>
     <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
@@ -1814,7 +1816,8 @@ document.addEventListener('submit', e => {
         values: f.cp_values.value.split(',').map(x => x.trim().slice(0, 30)).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 5) };
       if (next.profile_card.show.paid && next.profile_card.paid_open == null) return toast('Choose Yes or Not right now for paid partnerships');
       if (next.profile_card.show.gifted && !next.profile_card.gifted) return toast('Choose an answer for one-off gifted collabs'); }
-    return act(() => sb.from('programs').update({ settings: next }).eq('id', p.id), 'Saved'); }
+    const chat = f.tchat.checked, flip = chat !== (st.team_chat !== false);
+    return act(async () => { const r = await sb.from('programs').update({ settings: next }).eq('id', p.id); return r.error || !flip ? r : sb.rpc('collabist_set_team_chat', { p: p.id, turn_on: chat }); }, flip ? `Saved. Team chat is ${chat ? 'on' : 'off'}` : 'Saved'); }
 
   if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();
     if (!v('c_title')) return toast('Add a title first');
@@ -1876,7 +1879,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="giftsets.js?v=1"></script>
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
-<script src="messages.js?v=2"></script>
+<script src="messages.js?v=3"></script>
 <script src="notify.js?v=1"></script>
 <script src="email-kit.js?v=9"></script>
 <script src="email.js?v=5"></script>
