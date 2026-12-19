@@ -18,7 +18,7 @@ const textOf = (t, id) => CK ? CK.textHtml(t, tagsOf(id)) : h(t);
 const fresh15 = m => Date.now() - new Date(m.created_at) < 15 * 60000;
 const $ = s => document.querySelector(s);
 const on = () => S.tab === 'messages';
-const pidNow = () => (S.brand !== 'all' ? S.brand : (M.pid && S.programs.some(p => p.id === M.pid) ? M.pid : S.programs[0]?.id)) || null;
+const pidNow = () => (S.brand !== 'all' ? S.brand : (M.pid && S.programs.some(p => p.id === M.pid) ? M.pid : (REP ? S.programs : withTeam())[0]?.id)) || null;
 const prog = () => S.programs.find(p => p.id === pidNow());
 const teamOn = () => prog()?.settings?.team_chat !== false; // the owner's switch in Brand settings
 // With team chat off nothing is open until the owner picks a rep, so no one's message is marked read by accident.
@@ -104,6 +104,51 @@ function tagUp() { const box = $('#msgText'); if (!CK || !box || box.dataset.ck 
   tagger = CK.tagger(box, () => (M.people || []).map(p => ({ id: p.id, name: p.name, brand: p.brand, detail: p.handle ? '@' + String(p.handle).replace(/^@/, '') : '' }))); }
 const tagsNow = () => (M.open === 'team' && tagger ? tagger.tags() : []);
 
+/* New message: search your reps and tap one to open the chat, or write to several at once, each in their own private chat. */
+const withTeam = () => { const l = S.programs.filter(p => S.members.some(m => m.program_id === p.id && ['active', 'paused'].includes(m.status))); return l.length ? l : S.programs.slice(0, 1); };
+const teamOf = pid => S.members.filter(m => m.program_id === pid && ['active', 'paused'].includes(m.status) && S.reps[m.rep_id]).map(m => ({ id: m.rep_id, name: repName(m.rep_id), handle: String(S.reps[m.rep_id].handle || '').replace(/^@+/, ''), paused: m.status === 'paused' })).sort((a, b) => a.name.localeCompare(b.name));
+function openChat(pid, id) {
+  if (S.brand !== 'all' && S.brand !== pid) S.brand = pid;
+  M.pid = pid; M.open = id; M.showPeople = false; S.tab = 'messages'; try { localStorage.setItem('collabist-web-tab', 'messages'); } catch {}
+  document.querySelectorAll('dialog[open]').forEach(d => { d.close(); if (d.matches('.mnew')) d.remove(); }); CB.render(); scrollTo(0, 0); refresh(true).then(toChat);
+}
+// On a phone the conversation sits under the list, so bring it into view.
+const toChat = () => { if (innerWidth <= 900) $('#msgHead')?.closest('.panel')?.scrollIntoView({ block: 'start' }); };
+function newMessage(pid, ids) {
+  const brands = withTeam(), P = { pid: brands.some(p => p.id === pid) ? pid : brands[0]?.id, q: '', many: !!ids.length, on: new Set(ids), text: '', busy: false, err: '', keys: {} }; if (!P.pid) return;
+  P.on = new Set(ids.filter(id => teamOf(P.pid).some(r => r.id === id)));
+  const d = document.createElement('dialog'); d.className = 'mask mnew'; d.setAttribute('aria-labelledby', 'mnewT');
+  const brand = () => S.programs.find(p => p.id === P.pid), nm = () => [...P.on].map(repName);
+  d.innerHTML = `<style>.mnew{width:min(460px,calc(100% - 24px))}.mnew[open]{display:flex;flex-direction:column;max-height:calc(100dvh - 24px);box-sizing:border-box;overflow:hidden}.mnew label{margin:0 0 10px}.mnew .ml{overflow-y:auto;min-height:130px;border-top:1px solid var(--line);margin:4px 0 0;padding:6px 0}.mnew .mrow{min-height:52px;margin:0}.mnew .mrow input{width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)}.mnew .mrow:focus-within{outline:2px solid var(--ink);outline-offset:-2px}.mnew .many2{display:flex;align-items:center;gap:10px;font-size:14px;color:var(--text);min-height:44px;margin:0}.mnew .many2 input{width:20px;height:20px;margin:0;flex:none;accent-color:var(--ink)}.mnew .mf{border-top:1px solid var(--line);padding-top:12px}.mnew .mf:empty{display:none}.mnew textarea{min-height:76px;resize:vertical}</style>
+  <div class="row sp" style="flex-wrap:nowrap;margin-bottom:10px"><h3 id="mnewT" style="margin:0">Message your <em>team</em></h3><button type="button" class="b sm ghost" data-n="close">Close</button></div>
+  ${brands.length > 1 ? `<label>Brand<select data-n="brand">${brands.map(p => `<option value="${h(p.id)}"${p.id === P.pid ? ' selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>` : ''}
+  <label>Find a rep<input type="search" data-n="q" autocomplete="off" placeholder="Name or Instagram handle"></label>
+  <label class="many2"><input type="checkbox" data-n="many"${P.many ? ' checked' : ''}>Write to several reps at once</label>
+  <div class="ml"></div><div class="mf"></div>`;
+  const list = () => { const q = P.q.trim().toLowerCase().replace(/^@/, ''), all = teamOf(P.pid), l = all.filter(r => !q || r.name.toLowerCase().includes(q) || r.handle.toLowerCase().includes(q));
+    const who = r => `<span class="mwho"><span class="who">${h(r.name)}</span><span class="meta">${h(r.handle ? '@' + r.handle : 'Rep')}</span></span>${r.paused ? '<span class="pill warn">Paused</span>' : ''}`, dot = t => `<span class="mdot" aria-hidden="true">${t}</span>`;
+    d.querySelector('.ml').innerHTML = (!P.many && !q && brand()?.settings?.team_chat !== false ? `<button type="button" class="mrow" data-n="open" data-id="team">${dot('◦◦')}<span class="mwho"><span class="who">Team chat</span><span class="meta">${h(`Everyone on ${brand().name}'s team sees it`)}</span></span></button>` : '')
+      + l.map(r => P.many ? `<label class="mrow"><input type="checkbox" data-n="rep" value="${h(r.id)}"${P.on.has(r.id) ? ' checked' : ''}${P.busy ? ' disabled' : ''}>${who(r)}</label>` : `<button type="button" class="mrow" data-n="open" data-id="${h(r.id)}">${dot(h(r.name.slice(0, 1)))}${who(r)}</button>`).join('')
+      + (l.length ? '' : `<p class="meta" style="margin:12px 8px">${h(kept(all.length ? 'No rep matches that. Try another name or handle.' : 'Reps show up here once they join your team.'))}</p>`); };
+  const foot = () => { const n = P.on.size, f = d.querySelector('.mf'); if (!P.many) { f.innerHTML = ''; return; }
+    if (!f.querySelector('textarea')) f.innerHTML = `<label>Your message<textarea data-n="text" maxlength="2000" rows="3"></textarea></label><p class="meta" style="margin:0 0 10px">${h(kept("Each rep gets this in their own private chat with you. They won't see who else got it."))}</p><p class="meta" data-n="err" role="alert" style="color:var(--warn);margin:0 0 10px"></p><button type="button" class="b" data-n="send" style="width:100%"></button>`;
+    const b = f.querySelector('[data-n=send]'), e = f.querySelector('[data-n=err]'); f.querySelector('textarea').value = P.text; f.querySelector('textarea').disabled = P.busy; e.textContent = P.err; e.hidden = !P.err;
+    b.disabled = P.busy || !n || !P.text.trim(); b.textContent = P.busy ? 'Sending…' : n ? `Send to ${n} rep${n === 1 ? '' : 's'}` : 'Pick who gets it'; };
+  async function send() {
+    const text = P.text.trim().slice(0, 2000), pid = P.pid, to = [...P.on]; if (!text || !to.length || P.busy) return; P.busy = true; P.err = ''; list(); foot();
+    let sent = 0; for (const id of to) { // one at a time, and the same message id on a retry, so nobody gets it twice
+      const k = P.keys[pid + id + text] ||= crypto.randomUUID(), r = await Promise.resolve(sb.from('messages').insert({ id: k, program_id: pid, thread: id, sender: S.user.id, body: text })).then(x => x, error => ({ error }));
+      if (!r.error || r.error.code === '23505') { sent++; P.on.delete(id); } }
+    P.busy = false;
+    if (!P.on.size) { d.close(); d.remove(); toast(`Sent to ${sent} rep${sent === 1 ? '' : 's'}.`); M.key = ''; return void refresh(true); }
+    P.err = kept(`${sent ? `Sent to ${sent}. ` : ''}It didn't reach ${new Intl.ListFormat('en', { type: 'conjunction' }).format(nm())}. Try again.`); list(); foot(); }
+  d.addEventListener('click', e => { const t = e.target.closest('[data-n]'); if (e.target === d || t?.dataset.n === 'close') { if (!P.busy) { d.close(); d.remove(); } return; } if (t?.dataset.n === 'open') return openChat(P.pid, t.dataset.id); if (t?.dataset.n === 'send') send(); });
+  d.addEventListener('input', e => { const k = e.target.dataset.n; if (k === 'q') { P.q = e.target.value; list(); } if (k === 'text') { P.text = e.target.value; P.err = ''; foot(); } });
+  d.addEventListener('change', e => { const t = e.target, k = t.dataset.n; if (k === 'brand') { P.pid = t.value; P.on.clear(); P.err = ''; list(); foot(); } if (k === 'many') { P.many = t.checked; list(); foot(); } if (k === 'rep') { t.checked ? P.on.add(t.value) : P.on.delete(t.value); foot(); } });
+  d.addEventListener('cancel', e => { if (P.busy) e.preventDefault(); }); d.addEventListener('close', () => d.remove());
+  document.body.appendChild(d); list(); foot(); d.showModal();
+}
+
 function bizRow() {
   const b = M.biz, n = b?.unread || 0, st = b?.me?.status;
   const line = st === 'active' ? 'Owners helping owners' : st === 'pending' ? 'Your request is with a host' : 'A private group chat for small business owners';
@@ -117,13 +162,11 @@ function sideHtml() {
     return (teamOn() ? one('team', 'Team chat', l('team') || `Everyone on the ${prog()?.name || ''} team`, '◦◦') : '') + one(me, brandName(), l(me) || 'Just you and the brand', h(brandName().slice(0, 1))); }
   const team = M.threads.find(t => t.thread === 'team'), reps = M.threads.filter(t => t.thread !== 'team');
   const row = (t, name, last, unread, mark) => `<button type="button" class="mrow" data-msg="open" data-id="${h(t)}" aria-current="${M.open === t}"><span class="mdot">${mark}</span><span class="mwho"><span class="who">${h(name)}</span><span class="meta">${h(last || '')}</span></span>${unread ? `<span class="pill">${unread}</span>` : ''}</button>`;
-  const known = new Set(reps.map(t => t.thread));
-  const others = S.members.filter(m => m.program_id === pidNow() && ['active', 'paused'].includes(m.status) && !known.has(m.rep_id) && repName(m.rep_id));
-  return `<div class="mbiz">${bizRow()}</div>
+  return `<button type="button" class="b" data-msg="new" style="width:100%;margin:0 0 10px">New message</button>
   ${teamOn() ? row('team', 'Team chat', team?.last || `Everyone on ${prog()?.name || 'the'} team`, team?.unread || 0, '◦◦') : ''}
+  <div class="mbiz">${bizRow()}</div>
   ${reps.map(t => row(t.thread, t.name, t.last, t.unread, h(String(t.name || 'R').slice(0, 1)))).join('')}
-  ${!reps.length && M.threads.length <= 1 ? `<p class="meta" style="margin:12px 4px 0">${kept('When a rep writes to you, the conversation shows up here.')}</p>` : ''}
-  ${others.length ? `<label class="meta" style="display:block;margin:14px 4px 0">Message a rep<select data-msg="pickRep" style="margin-top:6px"><option value="">Choose a rep</option>${others.map(m => `<option value="${h(m.rep_id)}">${h(repName(m.rep_id))}</option>`).join('')}</select></label>` : ''}`;
+  ${!reps.length && M.threads.length <= 1 ? `<p class="meta" style="margin:12px 4px 0">${kept('When a rep writes to you, the conversation shows up here.')}</p>` : ''}`;
 }
 
 // Who's in the team chat: the brand first, then every active or paused rep. Tapping a rep opens a private chat.
@@ -196,7 +239,7 @@ function extraHtml() {
 function view() {
   if (!S.programs.length) return `<p class="lead">Loading…</p>`;
   const pid = pidNow();
-  const pick = S.brand === 'all' && S.programs.length > 1 ? `<div class="chips" role="group" aria-label="Brand" style="margin-bottom:14px">${S.programs.map(x => `<button class="chip" data-msg="brand" data-id="${x.id}" aria-pressed="${x.id === pid}">${h(x.name)}</button>`).join('')}</div>` : '';
+  const pl = REP ? S.programs : withTeam(), pick = S.brand === 'all' && pl.length > 1 ? `<label style="display:block;max-width:320px;margin:0 0 14px">Brand<select data-msg="brand">${pl.map(x => `<option value="${h(x.id)}"${x.id === pid ? ' selected' : ''}>${h(x.name)}</option>`).join('')}</select></label>` : '';
   setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; tagUp(); }, 0);
   return `<style>
   .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:900px){.mwrap{grid-template-columns:1fr}}
@@ -229,6 +272,7 @@ function view() {
   <section class="panel"><div class="row sp" style="align-items:center;margin:0 0 10px"><h3 id="msgHead" style="margin:0">${h(titleOf(M.open))}</h3>${M.open === 'team' ? `<button type="button" class="b sm ghost mpbtn" data-msg="people" aria-expanded="${!!M.showPeople}">${peopleOf().length + 1} people</button>` : ''}</div>
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
+  <p class="meta" id="msgTo" style="margin:10px 4px 6px">${h(kept(M.open === 'team' ? `Posting to ${prog()?.name || 'your'} team chat` : `Only you and ${titleOf(M.open)} see this`))}</p>
   <div id="msgExtra">${extraHtml()}</div>
   <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><button type="button" class="ckbtn" id="msgGif" data-msg="gif" aria-label="Add a GIF"${gifHidden() ? ' hidden' : ''}>GIF</button><textarea id="msgText" rows="1" maxlength="2000" placeholder="${REP ? 'Message' : M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
 }
@@ -288,13 +332,14 @@ const ACTS = ['menu', 'react', 'edit', 'del', 'move', 'report', 'block', 'retry'
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-msg]'); if (!t || t.tagName === 'SELECT') return;
   if (ACTS.includes(t.dataset.msg)) return void act(t);
-  if (t.dataset.msg === 'open') { M.open = t.dataset.id; M.showPeople = false; refresh(true); }
+  if (t.dataset.msg === 'open') { M.open = t.dataset.id; M.showPeople = false; refresh(true).then(toChat); }
   if (t.dataset.msg === 'people') { M.showPeople = !M.showPeople; CB.render(); }
   if (t.dataset.msg === 'settings') { S.tab = 'settings'; try { localStorage.setItem('collabist-web-tab', 'settings'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'seeReps') { S.tab = 'reps'; try { localStorage.setItem('collabist-web-tab', 'reps'); } catch {} CB.render(); scrollTo(0, 0); }
-  if (t.dataset.msg === 'brand') { M.pid = t.dataset.id; M.open = 'team'; M.threads = []; refresh(true); }
+  if (t.dataset.msg === 'new') return newMessage($('#msgSide') ? pidNow() : S.brand !== 'all' ? S.brand : M.pid, (t.dataset.ids || '').split(',').filter(Boolean));
+  if (t.dataset.msg === 'to') return openChat(t.dataset.p, t.dataset.id);
 });
-document.addEventListener('change', e => { const t = e.target.closest('select[data-msg="pickRep"]'); if (t && t.value) { M.open = t.value; refresh(true); } });
+document.addEventListener('change', e => { const t = e.target.closest('select[data-msg="brand"]'); if (t && t.value) { M.pid = t.value; M.open = 'team'; M.threads = []; refresh(true); } });
 document.addEventListener('change', e => { if (e.target.id === 'msgFile' && e.target.files[0]) { pickPhoto(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('input', e => { const id = e.target.dataset?.emoji; if (!id) return; const m = e.target.value.match(EMOJI); if (m) react(id, m[0]); else if (e.target.value) e.target.value = ''; });
 document.addEventListener('keydown', e => { if (e.target.id === 'msgText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#msgForm')?.requestSubmit(); } });

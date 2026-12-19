@@ -425,7 +425,7 @@ function subRow(s) {
   const text = `<span class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(postKind(s))}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></span><span class="meta">${h(fmt(s.posted_on))} · ${s.points} pts</span>`;
   const note = s.status === 'rejected' && s.review_note ? `<div class="meta">Your note: ${h(s.review_note)}</div>` : '';
   return `<li class="post"><div>${isBonusRow(s) ? `<div class="seepost off">${text}</div>` : `<button type="button" class="seepost" data-act="seePost" data-id="${s.id}">${text}<span class="go">See post <span aria-hidden="true">›</span></span></button>`}${note}</div>
-  <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Not this one</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span>`}</div></li>`;
+  <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Not this one</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span>`}${msgBtn(s.rep_id, s.program_id)}</div></li>`;
 }
 /** What the rep posted, with Approve and Not this one right under it. Same as the iPhone app's post screen. */
 function postDlg() {
@@ -472,10 +472,10 @@ function vToday() {
   const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id));
   const codeAsks = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id)).length;
   const invWait = S.invites.filter(i => inBrand(i.program_id) && !i.claimed_at && !i.response).length;
-  return `${setupPanel()}<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row"><button class="b" data-act="newChallenge">New challenge</button></div></div>
+  return `${setupPanel()}<div class="row sp"><div><h2>Today, <em>at a glance</em></h2><p class="lead">${kept('What needs a decision, who needs a nudge, and what\'s running.')}</p></div><div class="row">${teamMsg()}<button class="b" data-act="newChallenge">New challenge</button></div></div>
   <div class="kpis"><div class="kpi"><b>${new Set(act.map(m => m.rep_id)).size}</b><span>active reps</span></div><div class="kpi"><b>${pend.length}</b><span>waiting for approval</span></div><div class="kpi"><b>${posts.length}</b><span>posts this month</span></div><div class="kpi"><b>${open.length}</b><span>open challenges</span></div></div>
   <div class="grid2"><section class="panel"><h3>Waiting for your approval</h3>${pend.length ? `<ul class="list">${pend.slice(0, 30).map(subRow).join('')}</ul>` : `<p class="meta">${kept('Nothing to approve. Posts reps submit in the app land here.')}</p>`}</section>
-  <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
+  <section class="panel"><h3>Needs a nudge</h3>${quiet.length ? `<p class="meta">${kept('No approved post yet this month:')}</p><p>${quiet.map(r => h(repName(r))).join(', ')}</p>${S.brand !== 'all' || S.programs.length === 1 ? teamMsg(quiet) : ''}` : `<p class="meta">${kept('Every active rep has posted this month.')}</p>`}
   ${newApps.length ? `<h3 class="mt">New applications</h3><p class="meta">${newApps.length} waiting. <button class="b sm ghost" data-tab="applications">Review</button></p>` : ''}
   ${codeAsks ? `<h3 class="mt">Code requests</h3><p class="meta">${codeAsks} waiting. <button class="b sm ghost" data-tab="reps">Review</button></p>` : ''}
   ${invWait ? `<h3 class="mt">Invited, not signed in</h3><p class="meta">${invWait} waiting. <button class="b sm ghost" data-tab="reps">See who</button></p>` : ''}</section></div>
@@ -557,7 +557,7 @@ function vReps() {
   if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${invitedPanel()}${offPanel()}${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id));
-  return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<h2>The <em>roster</em></h2><p class="lead">${ids.length} ${ids.length === 1 ? 'rep' : 'reps'}${S.brand === 'all' ? ' across your brands' : ''}.</p>
+  return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<div class="row sp"><h2>The <em>roster</em></h2>${teamMsg()}</div><p class="lead">${ids.length} ${ids.length === 1 ? 'rep' : 'reps'}${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
     return `<tr id="rep-${h(id)}"><td><div class="who">${rpName(id, pid, repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}<div style="margin-top:6px">${trBtn(id, pid)}</div></td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${offPanel()}${codeAsks ? '' : codesPanel()}${importPanel()}`;
 }
@@ -587,9 +587,9 @@ function bars(n) {
   const rows = ids.map(id => ({ id, p: ptsOf(id, pid) })).sort((a, b) => b.p - a.p).slice(0, n || 999);
   if (!rows.length) return '<p class="meta">No active reps yet.</p>';
   const tiers = tiersFor(pid || S.programs[0]?.id); const top = Math.max(tiers[tiers.length - 1].min * 1.15, ...rows.map(r => r.p), 1);
-  return `<div class="board">${rows.map(({ id, p }, i) => `<div class="bar"><span class="who">${i + 1}. ${h(repName(id))}</span><div class="track"><div class="fill" style="width:${Math.max(p / top * 100, p ? 1.5 : 0)}%"></div>${tiers.filter(t => t.min).map(t => `<div class="tick" style="left:${t.min / top * 100}%" title="${h(t.name)}"></div>`).join('')}</div><div class="n"><b>${p}</b> <span class="meta">${h(tierOf(pid || S.programs[0]?.id, p).name)}</span></div></div>`).join('')}</div>`;
+  return `<div class="board">${rows.map(({ id, p }, i) => `<div class="bar"><span class="who">${i + 1}. ${n ? h(repName(id)) : `<button type="button" class="seepost" style="display:inline;width:auto;text-decoration:underline;text-underline-offset:3px" data-msg="to" data-id="${h(id)}" data-p="${h(pid || activeMembers().find(m => m.rep_id === id)?.program_id || '')}" aria-label="Message ${h(repName(id))}">${h(repName(id))}</button>`}</span><div class="track"><div class="fill" style="width:${Math.max(p / top * 100, p ? 1.5 : 0)}%"></div>${tiers.filter(t => t.min).map(t => `<div class="tick" style="left:${t.min / top * 100}%" title="${h(t.name)}"></div>`).join('')}</div><div class="n"><b>${p}</b> <span class="meta">${h(tierOf(pid || S.programs[0]?.id, p).name)}</span></div></div>`).join('')}</div>`;
 }
-function vBoard() { return `<h2>Season <em>standings</em></h2><p class="lead">${kept(S.brand === 'all' ? 'Points across all your brands. Pick one brand above to see its own tiers.' : 'Approved points this season. Ticks mark each tier.')}</p><section class="panel">${bars()}</section>`; }
+function vBoard() { return `<h2>Season <em>standings</em></h2><p class="lead">${kept(S.brand === 'all' ? 'Points across all your brands. Pick one brand above to see its own tiers.' : 'Approved points this season. Ticks mark each tier. Tap a name to message that rep.')}</p><section class="panel">${bars()}</section>`; }
 
 /* ---------- question bank, templates (same as the iPhone app) ---------- */
 const uid = () => (crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random())).toUpperCase();
@@ -927,7 +927,7 @@ function vStoreGifts() {
     return `<li style="align-items:flex-start"><div style="flex:1 1 300px"><div class="who">${rpName(g.rep_id, p.id, g.rep_name)}</div><div class="meta">${sgPicked(g, money)}</div>
       <p class="meta" style="margin:10px 0 6px"><b>Asked for extras</b></p>${g.extras.map((x, i) => `<label style="display:flex;gap:10px;align-items:center;color:var(--text);margin:0 0 8px"><input type="checkbox" data-sgx="${h(g.id)}|${i}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${no.includes(i) ? '' : 'checked'}>${h(sgLine(x))} · ${money(+x.price || 0)}</label>`).join('')}
       <div class="meta"><b>${money((+g.retail_value || 0) + add)} retail in all</b>${add ? `, with ${money(add)} in extras` : ''}</div></div>
-    <button class="b sm" data-act="sgDecide" data-id="${h(g.id)}" ${sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : yes.length ? `Send with ${yes.length} extra${yes.length === 1 ? '' : 's'}` : 'Send without extras'}</button>${swapLink(g)}${sgCard(g)}${sgDetails(g)}</li>`; }).join('');
+    <button class="b sm" data-act="sgDecide" data-id="${h(g.id)}" ${sg.busy ? 'disabled' : ''}>${sg.busy ? 'Sending…' : yes.length ? `Send with ${yes.length} extra${yes.length === 1 ? '' : 's'}` : 'Send without extras'}</button>${swapLink(g)}${msgBtn(g.rep_id, p.id)}${sgCard(g)}${sgDetails(g)}</li>`; }).join('');
   const group = (title, list) => list.length ? `<p class="meta mt"><b>${title}</b></p><ul class="list">${list.map(g => { const no = g.status === 'ordered' && g.details?.declined, [l, c] = g.replaced_order ? ['Replaced', ''] : no ? ['Needs a fix', 'warn'] : SG_STATUS[g.status] || [g.status, ''];
       const what = g.chosen?.length ? sgPicked(g, money) : h([...new Set((g.items || []).map(x => x.group || x.title)), ...(g.rules?.wish ? [+g.rules.wish.max > 1 ? `up to ${+g.rules.wish.max} picks of their own` : 'one pick of their own'] : [])].join(', ')) + (g.retail_value ? ` · up to ${money(+g.retail_value)} at full retail` : '');
       const num = (g.shopify_order_id || '').split('/').pop();
@@ -1197,7 +1197,10 @@ const termsLine = (pid, id) => { const t = S.terms?.[pid]; if (!t || !Object.key
   const prog = S.programs.find(x => x.id === pid), want = String(prog?.settings?.optin?.version ?? 'auto'), v = String(a.terms_version || ''), got = v.includes('.') ? v.slice(0, v.lastIndexOf('.')) : v;
   return `<div class="meta">${got === want ? 'Accepted the program' : 'Accepted an earlier version'}${a.committed_at ? ' · ' + h(fmt(a.committed_at)) : ''}</div>`; };
 /* ---------- rep track record: verified counts a brand sees before inviting or approving ---------- */
-const trBtn = (rid, pid) => rid ? `<button type="button" class="b sm ghost" data-act="trackRecord" data-id="${h(rid)}" data-p="${h(pid || '')}">Track record</button>` : '';
+// A Message button for anyone on one of my teams. It opens the private chat with that rep (messages.js).
+const msgBtn = (rid, pid) => S.members.some(m => m.rep_id === rid && m.program_id === pid && ['active', 'paused'].includes(m.status)) ? `<button type="button" class="b sm ghost" data-msg="to" data-id="${h(rid)}" data-p="${h(pid)}" aria-label="Message ${h(repName(rid))}">Message</button>` : '';
+const teamMsg = (ids = []) => activeMembers().length ? `<button type="button" class="b${ids.length ? ' sm' : ''} ghost" data-msg="new"${ids.length ? ` data-ids="${h(ids.join(','))}"` : ''}>${ids.length ? 'Message them' : 'Message your team'}</button>` : '';
+const trBtn = (rid, pid) => rid ? `${msgBtn(rid, pid)} <button type="button" class="b sm ghost" data-act="trackRecord" data-id="${h(rid)}" data-p="${h(pid || '')}">Track record</button>` : '';
 function trView(d) {
   const n = v => Number(v).toLocaleString('en-US'), has = v => v != null && v !== '', day = v => { try { return new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', year: 'numeric' }); } catch { return v; } };
   const plural = (v, w) => `${n(v)} ${w}${+v === 1 ? '' : 's'}`;
@@ -1313,7 +1316,7 @@ function invitedPanel() {
 function codesPanel() {
   const pend = S.members.filter(m => m.code_status === 'pending' && inBrand(m.program_id));
   return `<section class="panel mt"><h3>Custom code requests</h3>${pend.length ? `<ul class="list">${pend.map(m => `<li><div><div class="who">${h(repName(m.rep_id))} <span class="meta">· ${h(progName(m.program_id))}</span></div><div class="meta">Wants <b>${h(m.requested_code)}</b> · link /${h(m.link_slug)}${m.discount_code ? ' · now ' + h(m.discount_code) : ''}</div></div>
-    <div class="row"><button class="b sm" data-act="codeOk" data-id="${m.rep_id}" data-p="${m.program_id}">Approve</button><button class="b sm ghost" data-act="codeNo" data-id="${m.rep_id}" data-p="${m.program_id}">Ask for another</button></div></li>`).join('')}</ul>` : '<p class="meta">None waiting.</p>'}</section>`;
+    <div class="row"><button class="b sm" data-act="codeOk" data-id="${m.rep_id}" data-p="${m.program_id}">Approve</button><button class="b sm ghost" data-act="codeNo" data-id="${m.rep_id}" data-p="${m.program_id}">Ask for another</button>${msgBtn(m.rep_id, m.program_id)}</div></li>`).join('')}</ul>` : '<p class="meta">None waiting.</p>'}</section>`;
 }
 
 /* ---------- import reps from another program ---------- */
@@ -2069,7 +2072,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
 <script src="chatkit.js?v=3"></script>
-<script src="messages.js?v=6"></script>
+<script src="messages.js?v=7"></script>
 <script src="notify.js?v=1"></script>
 <script src="email-kit.js?v=9"></script>
 <script src="email.js?v=5"></script>
