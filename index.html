@@ -187,19 +187,19 @@ const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', dete
 
 const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
-const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'giftsets' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email' || S.tab === 'updates' || S.tab === 'partnerships') render(); }); } };
+const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'giftsets' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email' || S.tab === 'updates' || S.tab === 'partnerships' || S.tab === 'reviews') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + (s[i - 1] === '-' ? '\u2060' : '') + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
-const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus' };
+const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus', review:'Product review' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 // Same four owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages.
-const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network']], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
+const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network']], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -409,7 +409,7 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 /** The link a rep sent, as something we can open. Reps sometimes leave off "https://". */
@@ -419,7 +419,7 @@ function postUrl(raw) {
   else if (!/^https:\/\//i.test(u)) { if (/[:@]/.test(u) || !u.split('/')[0].includes('.')) return null; u = 'https://' + u; }
   try { const x = new URL(u); return x.hostname.includes('.') ? x : null; } catch { return null; }
 }
-const isBonusRow = s => s.type === 'bonus' || s.type === 'welcome';
+const isBonusRow = s => s.type === 'bonus' || s.type === 'review' || s.type === 'welcome';
 const postKind = s => s.type === 'share' ? 'Shared their code link' : (TYPE[s.type] || s.type);
 function subRow(s) {
   const text = `<span class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(postKind(s))}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></span><span class="meta">${h(fmt(s.posted_on))} · ${s.points} pts</span>`;
@@ -2073,6 +2073,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="giftsets.js?v=1"></script>
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
+<script src="reviews.js?v=1"></script>
 <script src="chatkit.js?v=3"></script>
 <script src="messages.js?v=7"></script>
 <script src="notify.js?v=1"></script>
