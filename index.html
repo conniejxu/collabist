@@ -218,19 +218,21 @@ function signInView(msg) {
   const fromShop = (() => { try { return localStorage.getItem('collabist-shopify-link') || ''; } catch { return ''; } })();
   $('#view').innerHTML = `<div class="signin panel"><span class="eyebrow">For brands</span>${fromShop
     ? `<h2>Set up <em id="shopNm">your store</em></h2><p class="lead">${kept('Sign in and your brand is ready in seconds, made from your Shopify store. New here? Use your work email and we\'ll create your account.')}</p>`
-    : `<h2>Welcome <em>back</em></h2><p class="lead">Sign in with Apple, or get a sign&#8209;in code by&nbsp;email.</p>`}
+    : `<h2>Welcome <em>back</em></h2><p class="lead">Sign in with Apple, a password, or a code by&nbsp;email.</p>`}
   <button type="button" class="b" id="appleIn" style="width:100%;background:#000;border-color:#000;color:#fff">Sign in with Apple</button>
   <p class="meta">Use the Apple ID with your brand owner email, and choose Share My Email the first&nbsp;time.</p>
-  <p class="meta mt" style="text-align:center">or use a code</p>
-  <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b">Email me a code</button></form>
+  <p class="meta mt" style="text-align:center">or use your email</p>
+  <form id="f1"><label>Email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><label>Password (if you set one)<input id="pass" type="password" autocomplete="current-password"></label><div class="row"><button class="b" id="codeBtn">Email me a code</button></div></form>
   <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8"></label><button class="b">Sign in</button></form>
   <p class="meta mt" id="msg">${h(msg || '')}</p>
-  <p class="meta mt">Are you a rep? Reps sign in on the Collabist iPhone app, with the email they applied&nbsp;with.</p></div>`;
+  <p class="meta mt">Are you a rep? <a href="rep.html">Sign in on the rep&nbsp;page</a></p></div>`;
   if (fromShop) sb.rpc('collabist_link_preview', { p_code: fromShop }).then(({ data }) => { if (data && $('#shopNm')) $('#shopNm').textContent = data; });
+  $('#pass').oninput = e => { $('#codeBtn').textContent = e.target.value ? 'Sign in' : 'Email me a code'; };
   $('#f1').onsubmit = async e => { e.preventDefault(); const em = $('#em').value.trim().toLowerCase(); try { localStorage.setItem('collabist-web-email', em); } catch {}
+    if ($('#pass').value) { const { error } = await sb.auth.signInWithPassword({ email: em, password: $('#pass').value }); if (error) $('#msg').textContent = kept("That email and password don't match. Clear the password to get a code instead."); return; }
     // Demo accounts for app reviewers sign in with a review code; no email is sent.
     const { error } = REVIEW_EMAILS.includes(em) ? { error: null } : await sb.auth.signInWithOtp({ email: em, options: { emailRedirectTo: location.origin + location.pathname, shouldCreateUser: true } });
-    $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#f1 button').textContent = 'Send a new code'; } };
+    $('#msg').textContent = error ? kept(error.message) : kept('Check your email. Type the code here, or open the link on this computer.'); if (!error) { $('#f2').hidden = false; $('#codeBtn').textContent = 'Send a new code'; } };
   $('#f2').onsubmit = async e => { e.preventDefault();
     const em2 = $('#em').value.trim().toLowerCase(); let error = null;
     if (REVIEW_EMAILS.includes(em2)) {
@@ -272,6 +274,11 @@ async function load() {
       return load();
     }
   }
+  // A rep's email with no brand of its own opens the rep page. "?brand=1" is the way to start a brand from there.
+  const asBrand = new URLSearchParams(location.search).has('brand');
+  const mine = S.programs.length || !asBrand ? await Promise.all([sb.from('memberships').select('program_id').eq('rep_id', uid).in('status', ['active', 'paused', 'away']).limit(1), S.programs.length ? { data: [] } : sb.from('reps').select('id').eq('id', uid).limit(1), S.programs.length ? { data: [] } : sb.from('applications').select('id').eq('user_id', uid).limit(1)]) : [];
+  S.alsoRep = !!mine[0]?.data?.length;
+  if (!S.programs.length && !asBrand && mine.some(x => x.data?.length)) { location.replace('rep.html'); return false; }
   if (!S.programs.length) {
     // No brand on this email yet: start one right here (collabist_start_brand).
     const b2 = t => { const i = t.lastIndexOf(' '); return i > 0 ? t.slice(0, i) + '\u00a0' + t.slice(i + 1) : t; };
@@ -285,6 +292,7 @@ async function load() {
       </form>
       <p class="meta">${h(b2('Your first two months are free. Your reps always join free.'))}</p>
       <p class="meta">${h(b2('Joining a team that is already here? Ask its owner to add this email.'))}</p>
+      <p class="meta">Are you a rep? <a href="rep.html">Open the rep&nbsp;page</a></p>
       <button class="b ghost" id="so">Sign out</button></div>`;
     $('#so').onclick = signOut;
     $('#startBrand').onsubmit = async e => {
@@ -377,7 +385,7 @@ function renderChrome() {
   $('#side').hidden = !multi; $('#shell').classList.toggle('hasSide', multi);
   $('#side').innerHTML = multi ? `<p class="sideh">${grp[0]}</p>` + grp[1].map(k => `<button data-tab="${k}" aria-current="${S.tab === k}">${TABS.find(t => t[0] === k)[1]}${cnt(tabC(k))}</button>`).join('') : '';
   const brandForm = `<form id="brandForm" class="row" style="gap:6px;flex-wrap:nowrap"><input name="name" required maxlength="60" placeholder="New brand's name" aria-label="New brand's name" style="margin:0;width:170px;font-size:16px;padding:7px 12px;border-radius:999px"><button class="b sm">Add</button><button type="button" class="b sm ghost" data-act="brandNew" data-id="">Cancel</button></form>`;
-  $('#topRight').innerHTML = `${S.brandNew ? brandForm : `<span id="brandBox">${brandSel('')}</span>`}<details class="more"><summary aria-label="More"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="menu">${S.canAddBrand ? '<button type="button" data-act="brandNew" data-id="1">Add a brand</button>' : ''}<button type="button" data-tour="start">Take the tour</button><hr><button type="button" id="so">Sign out</button></div></details>`;
+  $('#topRight').innerHTML = `${S.brandNew ? brandForm : `<span id="brandBox">${brandSel('')}</span>`}<details class="more"><summary aria-label="More"><svg viewBox="0 0 20 20" width="18" height="18" fill="currentColor" aria-hidden="true"><circle cx="4" cy="10" r="1.6"/><circle cx="10" cy="10" r="1.6"/><circle cx="16" cy="10" r="1.6"/></svg></summary><div class="menu">${S.canAddBrand ? '<button type="button" data-act="brandNew" data-id="1">Add a brand</button>' : ''}${S.alsoRep ? '<a href="rep.html">Your rep page</a>' : ''}<button type="button" data-tour="start">Take the tour</button><hr><button type="button" id="so">Sign out</button></div></details>`;
   const season = S.seasons.find(s => inBrand(s.program_id));
   $('#acct').textContent = season ? `${season.name} · ends ${fmt(season.ends_on)}` : 'Brand dashboard';
   $('#so').onclick = signOut;
@@ -1994,11 +2002,11 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
 <script src="chatkit.js?v=3"></script>
-<script src="messages.js?v=5"></script>
+<script src="messages.js?v=6"></script>
 <script src="notify.js?v=1"></script>
 <script src="email-kit.js?v=9"></script>
 <script src="email.js?v=5"></script>
-<script src="updates.js?v=2"></script>
+<script src="updates.js?v=3"></script>
 <script src="help.js?v=1"></script>
 </body>
 </html>

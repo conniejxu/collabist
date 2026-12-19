@@ -6,6 +6,7 @@
 (() => {
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
+const REP = !!CB.rep; // the rep's own page (rep.html) reads the same feed, with no posting
 const U = S.upd = { feed: 'rep', items: [], loaded: false, error: null, home: null, open: {}, comments: {}, reports: [], composing: false, editing: null, key: '', missing: false };
 const $ = s => document.querySelector(s);
 const on = () => S.tab === 'updates';
@@ -27,7 +28,7 @@ const isMissing = e => e && (e.code === 'PGRST202' || /Could not find the functi
 async function loadUnread() {
   const r = await sb.rpc('upd_unread', { p: pidNow() });
   if (r.error) { S.updUnread = 0; return; }
-  S.updUnread = (r.data?.brand || 0);
+  S.updUnread = (REP ? r.data?.rep : r.data?.brand) || 0;
 }
 
 const once = (a, k) => [...new Map(a.map(x => [k(x), x])).values()];
@@ -47,7 +48,7 @@ async function load() {
   const canMod = U.home && (U.home.staff || (U.home.brands || []).length);
   U.reports = canMod ? once((await Promise.all(ids.map(p => sb.rpc('upd_open_reports', { p })))).flatMap(x => x.data || []), x => x.kind + x.target_id) : [];
   await Promise.all(ids.map(p => sb.rpc('upd_mark_seen', { feed: U.feed, p })));
-  if (U.feed === 'brand') S.updUnread = 0;
+  if (U.feed === 'brand' || REP) S.updUnread = 0;
 }
 
 async function loadComments(id) {
@@ -138,8 +139,8 @@ function reportsHtml() {
 function view() {
   if (!S.programs.length) return `<p class="lead">Loading…</p>`;
   const key = feedKey(); if (key !== U.key) setTimeout(refresh, 0);
-  const canPost = U.home && (U.home.staff || (U.home.brands || []).length);
-  const lead = U.feed === 'brand' ? 'News from The Collabist for brand owners. React, comment, and tell us what you think.'
+  const canPost = !REP && U.home && (U.home.staff || (U.home.brands || []).length);
+  const lead = REP ? `News from ${prog()?.name || 'your brand'} and The Collabist. React, comment, and ask questions.` : U.feed === 'brand' ? 'News from The Collabist for brand owners. React, comment, and tell us what you think.'
     : S.brand === 'all' && S.programs.length > 1 ? `Your news for the ${listOf(S.programs.map(p => p.name))} teams, plus The Collabist's news for reps. Each rep sees only the brands they're on.`
     : `What your reps see: your news for the ${prog()?.name || 'team'} team, plus The Collabist's news for reps.`;
   return `<style>
@@ -157,15 +158,15 @@ function view() {
   .msend{display:flex;gap:8px;align-items:flex-end;margin-top:10px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
   <h2>Your <em>updates</em></h2><p class="lead">${kept(lead)}</p>
-  <div class="chips" role="group" aria-label="Which updates to show" style="margin-bottom:14px">
+  ${REP ? '' : `<div class="chips" role="group" aria-label="Which updates to show" style="margin-bottom:14px">
     <button class="chip" data-upd="feed" data-id="rep" aria-pressed="${U.feed === 'rep'}">Your team's feed</button>
-    <button class="chip" data-upd="feed" data-id="brand" aria-pressed="${U.feed === 'brand'}">News for brands${U.feed !== 'brand' && S.updUnread ? ` (${S.updUnread} new)` : ''}</button></div>
+    <button class="chip" data-upd="feed" data-id="brand" aria-pressed="${U.feed === 'brand'}">News for brands${U.feed !== 'brand' && S.updUnread ? ` (${S.updUnread} new)` : ''}</button></div>`}
   ${U.missing ? `<section class="panel"><h3>Updates are <em>almost here</em></h3><p class="meta">${kept('News from The Collabist and your own updates for your team will show up here, with reactions and comments.')}</p></section>` : `
   ${canPost && !U.composing && !U.editing ? `<button class="b" data-upd="compose" style="margin-bottom:14px">Post an update</button>` : ''}
   ${U.composing || U.editing ? composerHtml() : ''}
   ${reportsHtml()}
   ${U.error ? `<p class="meta" style="color:var(--warn)">${h(U.error)}</p>` : ''}
-  ${!U.loaded ? '<p class="meta">Loading…</p>' : U.items.length ? U.items.map(itemHtml).join('') : `<div class="empty"><h2>No updates <em>yet</em></h2><p>${kept(U.feed === 'brand' ? 'When The Collabist has news for brands, it shows up here, and you can react and comment.' : 'Post your first update and every rep on your team gets a notification.')}</p></div>`}`}`;
+  ${!U.loaded ? '<p class="meta">Loading…</p>' : U.items.length ? U.items.map(itemHtml).join('') : `<div class="empty"><h2>No updates <em>yet</em></h2><p>${kept(U.feed === 'brand' ? 'When The Collabist has news for brands, it shows up here, and you can react and comment.' : REP ? 'When your brand shares news, it shows up here, and you can react and comment.' : 'Post your first update and every rep on your team gets a notification.')}</p></div>`}`}`;
 }
 
 const rpc = async (fn, args) => { const r = await sb.rpc(fn, args); if (r.error) { toast(say(r.error)); return false; } return true; };

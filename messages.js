@@ -4,6 +4,7 @@
 (() => {
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
+const REP = !!CB.rep; // the rep's own page (rep.html): their team chat, and one private chat with each brand
 const M = S.msg = { pid: null, threads: [], open: 'team', rows: [], names: {}, loaded: false, biz: null, sending: false, key: '', x: null, menu: null, edit: null, photo: null, out: [], urls: {}, md: null, people: null, gif: null };
 const CK = window.ChatKit; // GIFs and @tags (chatkit.js). Missing script or old server: the chat works as before.
 const NOTE = 'Sent a photo. Update the app to see it.', QUICK = ['👍', '❤️', '😂', '🙌', '🎉', '🙏'];
@@ -21,15 +22,23 @@ const pidNow = () => (S.brand !== 'all' ? S.brand : (M.pid && S.programs.some(p 
 const prog = () => S.programs.find(p => p.id === pidNow());
 const teamOn = () => prog()?.settings?.team_chat !== false; // the owner's switch in Brand settings
 // With team chat off nothing is open until the owner picks a rep, so no one's message is marked read by accident.
-const settle = () => { if (M.open === 'team' && !teamOn()) M.open = null; else if (!M.open && teamOn()) M.open = 'team'; };
+const settle = () => { if (REP) { if (!M.open || (M.open === 'team' && !teamOn())) M.open = teamOn() ? 'team' : S.user.id; return; } if (M.open === 'team' && !teamOn()) M.open = null; else if (!M.open && teamOn()) M.open = 'team'; };
 const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : null; };
 const when = v => { if (!v) return ''; const d = new Date(v), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const BIZ = 'biz'; // the small business chat, shown in the panel from its own page
-const titleOf = t => t === BIZ ? 'Small business chat' : t === 'team' ? 'Team chat' : (M.threads.find(x => x.thread === t)?.name || repName(t) || 'Rep');
+const brandName = () => prog()?.settings?.contact_name || prog()?.name || 'Your brand';
+const titleOf = t => REP && t !== 'team' ? brandName() : t === BIZ ? 'Small business chat' : t === 'team' ? 'Team chat' : (M.threads.find(x => x.thread === t)?.name || repName(t) || 'Rep');
 
 async function loadThreads() {
   const pid = pidNow(); if (!pid) return;
+  if (REP) { // reps have two chats, so the last line of each comes straight from the messages they can read
+    const last = t => sb.from('messages').select('sender, body, created_at').eq('program_id', pid).eq('thread', t).order('created_at', { ascending: false }).limit(1);
+    const [n, a, b] = await Promise.all([sb.rpc('collabist_unread'), last('team'), last(S.user.id)]);
+    if (pid !== pidNow()) return;
+    M.threads = [['team', a], [S.user.id, b]].filter(([, x]) => x.data?.length).map(([t, x]) => ({ thread: t, last: CK?.clean(x.data[0].body) || 'A photo or GIF', last_at: x.data[0].created_at, unread: 0 }));
+    S.msgUnread = n.error ? 0 : n.data || 0; return;
+  }
   const [inbox, unread, biz] = await Promise.all([sb.rpc('collabist_inbox', { p: pid }), sb.rpc('collabist_unread'), sb.rpc('biz_home')]);
   if (pid !== pidNow()) return;
   if (!inbox.error) M.threads = inbox.data || [];
@@ -103,6 +112,9 @@ function bizRow() {
 }
 
 function sideHtml() {
+  if (REP) { const l = t => M.threads.find(x => x.thread === t)?.last, me = S.user.id;
+    const one = (t, name, sub, mark) => `<button type="button" class="mrow" data-msg="open" data-id="${h(t)}" aria-current="${M.open === t}"><span class="mdot">${mark}</span><span class="mwho"><span class="who">${h(name)}</span><span class="meta">${h(sub)}</span></span></button>`;
+    return (teamOn() ? one('team', 'Team chat', l('team') || `Everyone on the ${prog()?.name || ''} team`, '◦◦') : '') + one(me, brandName(), l(me) || 'Just you and the brand', h(brandName().slice(0, 1))); }
   const team = M.threads.find(t => t.thread === 'team'), reps = M.threads.filter(t => t.thread !== 'team');
   const row = (t, name, last, unread, mark) => `<button type="button" class="mrow" data-msg="open" data-id="${h(t)}" aria-current="${M.open === t}"><span class="mdot">${mark}</span><span class="mwho"><span class="who">${h(name)}</span><span class="meta">${h(last || '')}</span></span>${unread ? `<span class="pill">${unread}</span>` : ''}</button>`;
   const known = new Set(reps.map(t => t.thread));
@@ -117,6 +129,7 @@ function sideHtml() {
 // Who's in the team chat: the brand first, then every active or paused rep. Tapping a rep opens a private chat.
 function peopleOf() {
   const pid = pidNow();
+  if (REP) return (M.people || []).filter(p => !p.brand).map(p => ({ id: p.id, name: p.name, r: { handle: p.handle } })).concat(M.people?.some(p => p.id === S.user.id) ? [] : [{ id: S.user.id, name: 'You', r: {} }]);
   return S.members.filter(m => m.program_id === pid && ['active', 'paused'].includes(m.status) && S.reps[m.rep_id])
     .map(m => ({ id: m.rep_id, name: repName(m.rep_id), r: S.reps[m.rep_id], d: S.dogs.find(x => x.rep_id === m.rep_id), paused: m.status === 'paused' }))
     .sort((a, b) => a.name.localeCompare(b.name));
@@ -126,9 +139,9 @@ function peopleHtml() {
   const face = (img, letter) => img ? `<span class="mdot" style="background:center/cover no-repeat url('${h(img)}')" aria-hidden="true"></span>` : `<span class="mdot" aria-hidden="true">${h(letter)}</span>`;
   return `<div class="row sp" style="align-items:baseline;margin:0 4px 8px"><h3 style="margin:0">In this <em>chat</em></h3><span class="meta">${list.length + 1}</span></div>
   <div class="mrow" style="cursor:default">${face('', (p?.name || 'B').slice(0, 1))}<span class="mwho"><span class="who">${h(p?.name || 'Your brand')}</span><span class="meta">${h(p?.instagram_handle ? '@' + String(p.instagram_handle).replace(/^@/, '') : 'Your team')}</span></span><span class="pill">Brand</span></div>
-  ${list.map(x => `<button type="button" class="mrow" data-msg="open" data-id="${h(x.id)}" title="Message ${h(x.name)}">${face(pic(x.r), x.name.slice(0, 1))}<span class="mwho"><span class="who">${h(x.name)}</span><span class="meta">${h([x.d?.name, x.r.handle && '@' + String(x.r.handle).replace(/^@/, '')].filter(Boolean).join(' · ') || 'Rep')}</span></span>${x.paused ? '<span class="pill warn">Paused</span>' : ''}</button>`).join('')}
+  ${list.map(x => `<${REP ? 'div class="mrow" style="cursor:default"' : `button type="button" class="mrow" data-msg="open" data-id="${h(x.id)}" title="Message ${h(x.name)}"`}>${face(pic(x.r), x.name.slice(0, 1))}<span class="mwho"><span class="who">${h(x.name)}</span><span class="meta">${h([x.d?.name, x.r.handle && '@' + String(x.r.handle).replace(/^@/, '')].filter(Boolean).join(' · ') || 'Rep')}</span></span>${x.paused ? '<span class="pill warn">Paused</span>' : ''}</${REP ? 'div' : 'button'}>`).join('')}
   ${list.length ? '' : `<p class="meta" style="margin:8px 4px">${kept('Reps show up here once they join your team.')}</p>`}
-  <button type="button" class="b sm ghost" data-msg="seeReps" style="margin:12px 4px 2px">See all reps</button>`;
+  ${REP ? '' : '<button type="button" class="b sm ghost" data-msg="seeReps" style="margin:12px 4px 2px">See all reps</button>'}`;
 }
 
 function logHtml() {
@@ -137,7 +150,7 @@ function logHtml() {
   if (!M.rows.length && !M.out.length) return `<div style="text-align:center;margin:auto;max-width:38ch"><div class="who">No messages yet</div><p class="meta">${kept(M.open === 'team' ? 'Say hi to the team! Everyone on the team sees messages here.' : `Say hi! Only you and ${titleOf(M.open)} see this conversation.`)}</p></div>`;
   const brand = prog()?.settings?.contact_name || prog()?.name || 'Brand';
   const seen = receipt();
-  return M.rows.map(m => { const mine = m.sender === S.user.id, who = mine ? 'You' : (repName(m.sender) || (M.open !== 'team' && m.sender === M.open ? titleOf(M.open) : brand));
+  return M.rows.map(m => { const mine = m.sender === S.user.id, who = mine ? 'You' : (repName(m.sender) || (!REP && M.open !== 'team' && m.sender === M.open ? titleOf(M.open) : REP ? (M.people?.find(p => p.id === m.sender && !p.brand)?.name || brand) : brand));
     const path = photoOf(m.id), g = gifOf(m.id), text = path || g ? CK?.clean(m.body) ?? caption(m.body) : m.body, url = path && M.urls[path]?.url, marks = (M.x?.reactions || []).filter(r => r.id === m.id);
     const [, w, hh] = (path || '').match(/_(\d+)x(\d+)\.jpg$/) || [0, 1, 1], width = Math.round(Math.max(60, Math.min(260, 320 * w / hh)));
     return `<div class="mmsg${mine ? ' mine' : ''}"><div class="meta">${h(who)} · ${h(when(m.created_at))}${M.x?.edited?.includes(m.id) ? ' · Edited' : ''}</div><div class="mline"><div class="mbub${path || g ? ' pic' : ''}">${g ? CK.gifHtml(g, who) : ''}${path ? (url ? `<a href="${h(url)}" target="_blank" rel="noopener" aria-label="Open the photo full size"><img src="${h(url)}" alt="Photo from ${h(who)}" style="width:${width}px;aspect-ratio:${w}/${hh}"></a>` : '<span class="meta">The photo is loading…</span>') : ''}${text ? `<span class="mtxt">${textOf(text, m.id)}</span>` : ''}</div>
@@ -161,11 +174,11 @@ function menuHtml(m, mine, text) {
   const b = (act, label, cls = '') => `<button type="button" class="mact ${cls}" data-msg="${act}" data-id="${m.id}">${label}</button>`;
   return `<div class="mmenu" role="group" aria-label="Message options"><div class="mquick">${QUICK.map(e => `<button type="button" data-msg="react" data-id="${m.id}" data-e="${e}" aria-label="React with ${e}">${e}</button>`).join('')}</div>
   <label class="many">Any emoji <input data-emoji="${m.id}" data-k="em-${m.id}" maxlength="16" autocomplete="off" aria-label="Type or paste an emoji"></label>
-  ${mine ? (fresh15(m) ? b('edit', 'Edit') : '') + (canMove(m) ? b('move', 'Move to another chat') : '') + b('del', 'Delete', 'red') : b('report', 'Report message') + (M.open === 'team' ? b('del', 'Remove message', 'red') : '') + b('block', 'Block this person', 'red')}</div>`;
+  ${mine ? (fresh15(m) ? b('edit', 'Edit') : '') + (canMove(m) ? b('move', 'Move to another chat') : '') + b('del', 'Delete', 'red') : b('report', 'Report message') + (M.open === 'team' && !REP ? b('del', 'Remove message', 'red') : '') + b('block', 'Block this person', 'red')}</div>`;
 }
 // My own text posts can move to another of my team chats. Photos belong to one chat, so they stay.
 const movers = () => { const me = prog(); return S.programs.filter(p => p.id !== me?.id && p.account_id === me?.account_id && p.settings?.team_chat !== false); };
-const canMove = m => M.open === 'team' && !photoOf(m.id) && !gifOf(m.id) && movers().length > 0;
+const canMove = m => !REP && M.open === 'team' && !photoOf(m.id) && !gifOf(m.id) && movers().length > 0;
 // A small sheet in the page instead of the browser's own pop-up. Gives back the picked brand, true, or null.
 function ask(title, text, yes, picks) {
   const d = document.createElement('dialog'); d.className = 'mask'; d.setAttribute('aria-labelledby', 'maskT');
@@ -186,10 +199,10 @@ function view() {
   const pick = S.brand === 'all' && S.programs.length > 1 ? `<div class="chips" role="group" aria-label="Brand" style="margin-bottom:14px">${S.programs.map(x => `<button class="chip" data-msg="brand" data-id="${x.id}" aria-pressed="${x.id === pid}">${h(x.name)}</button>`).join('')}</div>` : '';
   setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; tagUp(); }, 0);
   return `<style>
-  .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:760px){.mwrap{grid-template-columns:1fr}}
+  .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:900px){.mwrap{grid-template-columns:1fr}}
   .mwrap.team{grid-template-columns:minmax(220px,280px) 1fr 250px}.mppl{padding:12px;max-height:min(72vh,680px);overflow-y:auto}.mpbtn{display:none}
   @media(max-width:1180px){.mwrap.team{grid-template-columns:minmax(240px,320px) 1fr}.mwrap.team>.mppl{display:none}.mpbtn{display:inline-flex}.mppl.drop{display:block;margin:0 0 12px;border:1px solid var(--line);border-radius:16px;max-height:340px}}
-  @media(max-width:760px){.mwrap.team{grid-template-columns:1fr}}
+  @media(max-width:900px){.mwrap.team{grid-template-columns:1fr}}
   .mrow{all:unset;box-sizing:border-box;display:flex;align-items:center;gap:10px;width:100%;padding:10px 8px;border-radius:14px;cursor:pointer}.mrow:hover,.mrow[aria-current="true"]{background:var(--card2)}.mrow:focus-visible{outline:2px solid var(--ink);outline-offset:2px}
   .mdot{flex:none;display:grid;place-items:center;width:38px;height:38px;border-radius:50%;background:var(--blush);color:var(--ink);font-family:"Instrument Serif",serif;font-size:19px}
   .mwho{flex:1;min-width:0;display:grid}.mwho .meta{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -207,9 +220,9 @@ function view() {
   .mact{all:unset;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px}.mact:hover,.mact:focus-visible{background:var(--card2)}.mact.red{color:#a3231f}.many{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px}.many input{width:64px;min-height:34px;text-align:center}
   .mnote{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 4px}.mnote img{width:48px;height:48px;object-fit:cover;border-radius:10px}.msend{position:relative}.madd{flex:none;margin:0!important;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line)}.madd[hidden]{display:none}.madd:focus-within{outline:2px solid var(--ink)}.madd input{position:absolute;opacity:0;width:1px;height:1px}
   .mframe{display:block;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--bg)}
-  .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
+  .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend .b{flex:none}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}.msend textarea::placeholder{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   </style>
-  <h2>Your <em>messages</em></h2><p class="lead">${kept(teamOn() ? 'The same conversations as the app. Chat with the whole team, or write to one rep.' : 'The same conversations as the app. Write to any rep privately.')}</p>${pick}
+  <h2>Your <em>messages</em></h2><p class="lead">${kept(REP ? (teamOn() ? `The same conversations as the app. Chat with the team, or write privately to ${brandName()}.` : `The same conversations as the app. Only you and ${brandName()} see this one.`) : teamOn() ? 'The same conversations as the app. Chat with the whole team, or write to one rep.' : 'The same conversations as the app. Write to any rep privately.')}</p>${pick}
   <div class="mwrap${M.open === 'team' ? ' team' : ''}"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
   ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : !M.open ? `
   <section class="panel" id="msgOff"><div style="text-align:center;margin:48px auto;max-width:38ch"><div class="who">Team chat is off</div><p class="meta">${kept(`Pick a rep to message them privately. To bring ${prog()?.name || 'your brand'}'s team chat back, turn it on in Brand settings.`)}</p><button type="button" class="b sm ghost" data-msg="settings">Open settings</button></div></section></div>` : `
@@ -217,7 +230,7 @@ function view() {
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
   <div id="msgExtra">${extraHtml()}</div>
-  <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><button type="button" class="ckbtn" id="msgGif" data-msg="gif" aria-label="Add a GIF"${gifHidden() ? ' hidden' : ''}>GIF</button><textarea id="msgText" rows="1" maxlength="2000" placeholder="${M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
+  <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><button type="button" class="ckbtn" id="msgGif" data-msg="gif" aria-label="Add a GIF"${gifHidden() ? ' hidden' : ''}>GIF</button><textarea id="msgText" rows="1" maxlength="2000" placeholder="${REP ? 'Message' : M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
 }
 
 // Shrinks to 2000 px and saves as a new JPEG, which also drops the location and camera details.
