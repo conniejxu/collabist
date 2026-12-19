@@ -6,7 +6,7 @@
 (() => {
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
-const U = S.upd = { feed: 'brand', items: [], loaded: false, error: null, home: null, open: {}, comments: {}, reports: [], composing: false, editing: null, key: '', missing: false };
+const U = S.upd = { feed: 'rep', items: [], loaded: false, error: null, home: null, open: {}, comments: {}, reports: [], composing: false, editing: null, key: '', missing: false };
 const $ = s => document.querySelector(s);
 const on = () => S.tab === 'updates';
 const EMOJI = ['❤️', '👏', '🎉', '😍', '🙌', '💡'];
@@ -14,6 +14,10 @@ const REASONS = ['Spam', 'Inappropriate', 'Harassment or bullying', 'Something e
 const pidNow = () => (S.brand !== 'all' ? S.brand : S.programs[0]?.id) || null;
 const prog = () => S.programs.find(p => p.id === pidNow());
 const program = () => U.feed === 'rep' ? pidNow() : null;
+// "All brands" shows every brand's posts together. One brand, or The Collabist's own news, is a single feed.
+const pids = () => U.feed !== 'rep' ? [null] : S.brand === 'all' ? S.programs.map(p => p.id) : [pidNow()];
+const feedKey = () => U.feed + '|' + pids().join();
+const listOf = a => a.length < 2 ? a.join('') : a.slice(0, -1).join(', ') + (a.length > 2 ? ',' : '') + ' and ' + a.at(-1);
 const when = v => { if (!v) return ''; const d = new Date(v), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
 const say = e => (e && e.message) || "That didn't go through. Check your connection and try again.";
@@ -26,18 +30,23 @@ async function loadUnread() {
   S.updUnread = (r.data?.brand || 0);
 }
 
+const once = (a, k) => [...new Map(a.map(x => [k(x), x])).values()];
+// The Collabist's news for reps comes back with every brand, so each post is kept once. Pinned first, then newest.
+const merge = fs => once(fs.flatMap(x => x.data || []), x => x.id).sort((a, b) => (b.pinned - a.pinned) || b.created_at.localeCompare(a.created_at));
+
 async function load() {
   if (!S.user || !S.programs.length) return;
-  const key = U.feed + '|' + program();
+  const key = feedKey(), ids = pids();
   if (key !== U.key) { U.key = key; U.items = []; U.loaded = false; U.open = {}; U.comments = {}; }
-  const [f, home] = await Promise.all([sb.rpc('upd_feed', { feed: U.feed, p: program() }), U.home ? { data: U.home } : sb.rpc('upd_home')]);
-  if (key !== U.feed + '|' + program()) return;
+  const [fs, home] = await Promise.all([Promise.all(ids.map(p => sb.rpc('upd_feed', { feed: U.feed, p }))), U.home ? { data: U.home } : sb.rpc('upd_home')]);
+  if (key !== feedKey()) return;
+  const f = { error: fs.find(x => x.error)?.error, data: merge(fs) };
   if (f.error) { U.missing = isMissing(f.error); U.error = U.missing ? null : say(f.error); U.loaded = true; return; }
   U.missing = false; U.error = null; U.items = f.data || []; U.loaded = true;
   if (!home.error) U.home = home.data;
   const canMod = U.home && (U.home.staff || (U.home.brands || []).length);
-  U.reports = canMod ? ((await sb.rpc('upd_open_reports', { p: program() })).data || []) : [];
-  await sb.rpc('upd_mark_seen', { feed: U.feed, p: program() });
+  U.reports = canMod ? once((await Promise.all(ids.map(p => sb.rpc('upd_open_reports', { p })))).flatMap(x => x.data || []), x => x.kind + x.target_id) : [];
+  await Promise.all(ids.map(p => sb.rpc('upd_mark_seen', { feed: U.feed, p })));
   if (U.feed === 'brand') S.updUnread = 0;
 }
 
@@ -128,9 +137,10 @@ function reportsHtml() {
 
 function view() {
   if (!S.programs.length) return `<p class="lead">Loading…</p>`;
-  const key = U.feed + '|' + program(); if (key !== U.key) setTimeout(refresh, 0);
+  const key = feedKey(); if (key !== U.key) setTimeout(refresh, 0);
   const canPost = U.home && (U.home.staff || (U.home.brands || []).length);
   const lead = U.feed === 'brand' ? 'News from The Collabist for brand owners. React, comment, and tell us what you think.'
+    : S.brand === 'all' && S.programs.length > 1 ? `Your news for the ${listOf(S.programs.map(p => p.name))} teams, plus The Collabist's news for reps. Each rep sees only the brands they're on.`
     : `What your reps see: your news for the ${prog()?.name || 'team'} team, plus The Collabist's news for reps.`;
   return `<style>
   .upi{margin-bottom:14px}.upbody{white-space:pre-wrap;overflow-wrap:anywhere}
@@ -148,8 +158,8 @@ function view() {
   </style>
   <h2>Your <em>updates</em></h2><p class="lead">${kept(lead)}</p>
   <div class="chips" role="group" aria-label="Which updates to show" style="margin-bottom:14px">
-    <button class="chip" data-upd="feed" data-id="brand" aria-pressed="${U.feed === 'brand'}">For brands</button>
-    <button class="chip" data-upd="feed" data-id="rep" aria-pressed="${U.feed === 'rep'}">Your team's feed</button></div>
+    <button class="chip" data-upd="feed" data-id="rep" aria-pressed="${U.feed === 'rep'}">Your team's feed</button>
+    <button class="chip" data-upd="feed" data-id="brand" aria-pressed="${U.feed === 'brand'}">News for brands${U.feed !== 'brand' && S.updUnread ? ` (${S.updUnread} new)` : ''}</button></div>
   ${U.missing ? `<section class="panel"><h3>Updates are <em>almost here</em></h3><p class="meta">${kept('News from The Collabist and your own updates for your team will show up here, with reactions and comments.')}</p></section>` : `
   ${canPost && !U.composing && !U.editing ? `<button class="b" data-upd="compose" style="margin-bottom:14px">Post an update</button>` : ''}
   ${U.composing || U.editing ? composerHtml() : ''}

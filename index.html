@@ -65,6 +65,8 @@ nav button svg{display:none;width:22px;height:22px;flex:none}nav .lbl{display:bl
 .more .menu{position:absolute;right:0;top:calc(100% + 8px);z-index:20;min-width:190px;padding:6px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow)}
 .more .menu button{all:unset;box-sizing:border-box;display:block;width:100%;cursor:pointer;padding:10px 12px;border-radius:10px;color:var(--text);font-size:14px;font-weight:500}.more .menu button:hover,.more .menu button:focus-visible{background:var(--card2);color:var(--ink)}
 .more .menu a{display:block;padding:10px 12px;border-radius:10px;color:var(--text);font-size:14px;font-weight:500;text-decoration:none}.more .menu a:hover,.more .menu a:focus-visible{background:var(--card2);color:var(--ink)}.more .menu hr{border:0;border-top:1px solid var(--line);margin:4px 6px}
+/* The site-wide link underline (#view a) out-ranked the menu row, so the row got a red rule. Match the other rows. */
+#view .more .menu a:not(.tpl):not(.b):not(.chip){color:var(--text);background:none;padding:10px 12px;transition:none}#view .more .menu a:not(.tpl):not(.b):not(.chip):hover,#view .more .menu a:not(.tpl):not(.b):not(.chip):focus-visible{background:var(--card2);color:var(--ink)}.more .menu button:focus-visible,#view .more .menu a:focus-visible{outline:2px solid var(--ink);outline-offset:-2px}
 .top>#topRight{gap:8px;flex-wrap:nowrap}
 @media(max-width:600px){
   header{position:relative;padding-top:calc(env(safe-area-inset-top) + 14px)}
@@ -529,16 +531,25 @@ function tierPicker(id, pid) {
   return `<div class="row" style="gap:6px;flex-wrap:nowrap"><label class="sr" for="tierSel">Tier for ${h(repName(id))}</label><select id="tierSel" style="margin:0;width:auto;padding:4px 8px">${tierNames(pid).map(n => `<option ${n === cur ? 'selected' : ''}>${h(n)}</option>`).join('')}</select>
     <button class="b sm" data-act="tierSave" data-id="${h(id)}" data-p="${h(pid)}">Save</button><button class="b sm ghost" data-act="tierEdit" data-id="" data-p="">Cancel</button></div>`;
 }
+const OFF_TEAM = ['rotated', 'left'];
+// Reps who were removed or stepped away, one row each, kept apart from the team so nobody counts them by mistake.
+function offPanel() {
+  const off = S.members.filter(m => inBrand(m.program_id) && OFF_TEAM.includes(m.status)); if (!off.length) return '';
+  const ids = [...new Set(off.map(m => m.rep_id))].sort((a, b) => repName(a).localeCompare(repName(b)));
+  return `<details class="panel mt" id="offTeam"><summary style="cursor:pointer;font-weight:600">Off the team (${ids.length})</summary><p class="meta" style="margin-top:8px">${kept("They can't see the team or its chat, and they don't get your updates. Their past posts and points stay on record.")}</p><ul class="list">${ids.map(id => {
+    const ms = off.filter(m => m.rep_id === id), why = ms.some(m => m.status === 'rotated') ? 'Removed from' : 'Stepped away from', names = ms.map(m => progName(m.program_id));
+    return `<li><div><div class="who">${h(repName(id))}</div><div class="meta">${h(why + ' ' + (names.length > 1 ? names.slice(0, -1).join(', ') + (names.length > 2 ? ',' : '') + ' and ' + names.at(-1) : names[0]))}</div></div><button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${h(id)}" data-p="${ms.map(m => m.program_id).join(',')}" aria-label="Add ${h(repName(id))} back">Add back</button></li>`; }).join('')}</ul></details>`;
+}
 const rwRep = (pid, rep) => (S.rw?.[pid]?.reps || []).find(x => x.rep_id === rep);
 function vReps() {
-  const mem = S.members.filter(m => inBrand(m.program_id));
+  const mem = S.members.filter(m => inBrand(m.program_id) && !OFF_TEAM.includes(m.status));
   const ids = [...new Set(mem.map(m => m.rep_id))];
-  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${invitedPanel()}${importPanel()}`;
+  if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${invitedPanel()}${offPanel()}${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
   const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id));
-  return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<h2>The <em>roster</em></h2><p class="lead">${ids.length} reps${S.brand === 'all' ? ' across your brands' : ''}.</p>
+  return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<h2>The <em>roster</em></h2><p class="lead">${ids.length} ${ids.length === 1 ? 'rep' : 'reps'}${S.brand === 'all' ? ' across your brands' : ''}.</p>
   <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}<div style="margin-top:6px">${trBtn(id, pid)}</div></td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${codeAsks ? '' : codesPanel()}${importPanel()}`;
+    return `<tr id="rep-${h(id)}"><td><div class="who">${h(repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}<div style="margin-top:6px">${trBtn(id, pid)}</div></td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${offPanel()}${codeAsks ? '' : codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -1778,7 +1789,8 @@ document.addEventListener('click', e => {
   if (a === 'repRemove' || a === 'repBack') { const off = a === 'repRemove', pids = (t.dataset.p || '').split(',').filter(Boolean); if (!pids.length) return;
     const teams = pids.map(progName), names = teams.length > 1 ? teams.slice(0, -1).join(', ') + (teams.length > 2 ? ',' : '') + ' and ' + teams.slice(-1) : teams[0];
     const codes = S.members.filter(m => m.rep_id === id && pids.includes(m.program_id) && m.discount_code).map(m => m.discount_code);
-    if (off && !confirm(`Remove ${repName(id)} from ${names}? They lose access to the team, and their past posts and points stay on record.${codes.length ? ` Their code ${codes.join(', ')} keeps working until you turn it off in Shopify.` : ''}`)) return;
+    const still = S.members.filter(m => m.rep_id === id && !pids.includes(m.program_id) && !OFF_TEAM.includes(m.status) && S.programs.some(p => p.id === m.program_id)).map(m => progName(m.program_id));
+    if (off && !confirm(`Remove ${repName(id)} from ${names}?${still.length ? ` They stay on ${still.length > 1 ? still.slice(0, -1).join(', ') + (still.length > 2 ? ',' : '') + ' and ' + still.at(-1) : still[0]}. To remove them there too, pick All brands at the top first.` : ''} They lose access to the team, and their past posts and points stay on record.${codes.length ? ` Their code ${codes.join(', ')} keeps working until you turn it off in Shopify.` : ''}`)) return;
     return act(() => sb.from('memberships').update({ status: off ? 'rotated' : 'active' }).eq('rep_id', id).in('program_id', pids), off ? 'Removed from the team' : 'Back on the team'); }
   if (a === 'codeOk' || a === 'codeNo') { const ok = a === 'codeOk', p = t.dataset.p;
     return act(async () => { const r = await sb.rpc('review_code', { p, rep: id, ok, note: ok ? null : 'Please pick a different code' }); if (r.error || !ok) return r;
@@ -1946,11 +1958,11 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
 <script src="chatkit.js?v=1"></script>
-<script src="messages.js?v=4"></script>
+<script src="messages.js?v=5"></script>
 <script src="notify.js?v=1"></script>
 <script src="email-kit.js?v=9"></script>
 <script src="email.js?v=5"></script>
-<script src="updates.js?v=1"></script>
+<script src="updates.js?v=2"></script>
 <script src="help.js?v=1"></script>
 </body>
 </html>

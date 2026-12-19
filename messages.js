@@ -19,6 +19,9 @@ const $ = s => document.querySelector(s);
 const on = () => S.tab === 'messages';
 const pidNow = () => (S.brand !== 'all' ? S.brand : (M.pid && S.programs.some(p => p.id === M.pid) ? M.pid : S.programs[0]?.id)) || null;
 const prog = () => S.programs.find(p => p.id === pidNow());
+const teamOn = () => prog()?.settings?.team_chat !== false; // the owner's switch in Brand settings
+// With team chat off nothing is open until the owner picks a rep, so no one's message is marked read by accident.
+const settle = () => { if (M.open === 'team' && !teamOn()) M.open = null; else if (!M.open && teamOn()) M.open = 'team'; };
 const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : null; };
 const when = v => { if (!v) return ''; const d = new Date(v), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : d.toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit' }); };
@@ -60,12 +63,13 @@ async function loadRows(markRead = true) {
 
 async function refresh(full) {
   if (!S.user || !S.programs.length) return;
+  settle();
   const key = pidNow() + '|' + M.open;
   if (key !== M.key) { M.key = key; M.rows = []; M.loaded = false; M.x = null; M.menu = null; M.edit = null; M.photo = null; M.out = []; M.md = null; M.people = null; M.gif = null; }
   await loadRows(on());
   await loadThreads();
   if (!on()) return;
-  if (full || !$(M.open === BIZ ? '#msgFrame' : '#msgLog')) return CB.render();
+  if (full || !$(M.open === BIZ ? '#msgFrame' : M.open ? '#msgLog' : '#msgOff')) return CB.render();
   paint();
 }
 
@@ -73,7 +77,7 @@ async function refresh(full) {
 function paint() {
   const side = $('#msgSide'); if (!side) return;
   const tabs = () => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); });
-  if (M.open === BIZ) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
+  if (M.open === BIZ || !M.open) { side.innerHTML = sideHtml(); return tabs(); } // never redraw the frame: a half-typed message lives in it
   const log = $('#msgLog'); if (!log) return;
   const stick = log.scrollHeight - log.scrollTop - log.clientHeight < 60, was = log.dataset.n;
   side.innerHTML = sideHtml();
@@ -104,7 +108,7 @@ function sideHtml() {
   const known = new Set(reps.map(t => t.thread));
   const others = S.members.filter(m => m.program_id === pidNow() && ['active', 'paused'].includes(m.status) && !known.has(m.rep_id) && repName(m.rep_id));
   return `<div class="mbiz">${bizRow()}</div>
-  ${row('team', 'Team chat', team?.last || `Everyone on ${prog()?.name || 'the'} team`, team?.unread || 0, '◦◦')}
+  ${teamOn() ? row('team', 'Team chat', team?.last || `Everyone on ${prog()?.name || 'the'} team`, team?.unread || 0, '◦◦') : ''}
   ${reps.map(t => row(t.thread, t.name, t.last, t.unread, h(String(t.name || 'R').slice(0, 1)))).join('')}
   ${!reps.length && M.threads.length <= 1 ? `<p class="meta" style="margin:12px 4px 0">${kept('When a rep writes to you, the conversation shows up here.')}</p>` : ''}
   ${others.length ? `<label class="meta" style="display:block;margin:14px 4px 0">Message a rep<select data-msg="pickRep" style="margin-top:6px"><option value="">Choose a rep</option>${others.map(m => `<option value="${h(m.rep_id)}">${h(repName(m.rep_id))}</option>`).join('')}</select></label>` : ''}`;
@@ -157,7 +161,17 @@ function menuHtml(m, mine, text) {
   const b = (act, label, cls = '') => `<button type="button" class="mact ${cls}" data-msg="${act}" data-id="${m.id}">${label}</button>`;
   return `<div class="mmenu" role="group" aria-label="Message options"><div class="mquick">${QUICK.map(e => `<button type="button" data-msg="react" data-id="${m.id}" data-e="${e}" aria-label="React with ${e}">${e}</button>`).join('')}</div>
   <label class="many">Any emoji <input data-emoji="${m.id}" data-k="em-${m.id}" maxlength="16" autocomplete="off" aria-label="Type or paste an emoji"></label>
-  ${mine ? (fresh15(m) ? b('edit', 'Edit') : '') + b('del', 'Delete', 'red') : b('report', 'Report message') + b('block', 'Block this person', 'red')}</div>`;
+  ${mine ? (fresh15(m) ? b('edit', 'Edit') : '') + (canMove(m) ? b('move', 'Move to another chat') : '') + b('del', 'Delete', 'red') : b('report', 'Report message') + (M.open === 'team' ? b('del', 'Remove message', 'red') : '') + b('block', 'Block this person', 'red')}</div>`;
+}
+// My own text posts can move to another of my team chats. Photos belong to one chat, so they stay.
+const movers = () => { const me = prog(); return S.programs.filter(p => p.id !== me?.id && p.account_id === me?.account_id && p.settings?.team_chat !== false); };
+const canMove = m => M.open === 'team' && !photoOf(m.id) && !gifOf(m.id) && movers().length > 0;
+// A small sheet in the page instead of the browser's own pop-up. Gives back the picked brand, true, or null.
+function ask(title, text, yes, picks) {
+  const d = document.createElement('dialog'); d.className = 'mask'; d.setAttribute('aria-labelledby', 'maskT');
+  d.innerHTML = `<form method="dialog"><h3 id="maskT">${h(title)}</h3>${picks ? `<fieldset><legend class="meta">Which chat?</legend>${picks.map((p, i) => `<label class="mpick"><input type="radio" name="to" value="${h(p.id)}"${i ? '' : ' checked'}> ${h(p.name)} team chat</label>`).join('')}</fieldset>` : ''}<p class="meta">${kept(text)}</p><div class="row" style="gap:8px;justify-content:flex-end"><button class="b ghost" value="">Cancel</button><button class="b" value="yes">${h(yes)}</button></div></form>`;
+  document.body.appendChild(d); d.showModal();
+  return new Promise(r => d.addEventListener('close', () => { const ok = d.returnValue === 'yes'; r(ok ? (picks ? d.querySelector('[name=to]:checked').value : true) : null); d.remove(); }));
 }
 function extraHtml() {
   if (M.edit) return `<div class="mnote"><span>Editing your message</span><button type="button" class="mlink" data-msg="stopEdit">Cancel</button></div>`;
@@ -188,15 +202,17 @@ function view() {
   .mline{display:flex;align-items:center;gap:4px}.mine .mline{flex-direction:row-reverse}.mbub.pic{padding:6px}.mbub.pic img{display:block;border-radius:13px;max-width:100%;object-fit:cover;background:var(--blush)}.mbub.pic .mtxt{display:block;padding:8px 6px 4px;max-width:260px}
   .mmore,.mlink{all:unset;cursor:pointer;color:var(--mute)}.mmore{width:32px;height:32px;display:grid;place-items:center;border-radius:50%;opacity:.55}.mmore:hover,.mmore:focus-visible,.mmore[aria-expanded="true"]{opacity:1;background:var(--card2)}.mlink{text-decoration:underline;color:var(--ink);margin-left:8px}.mmore:focus-visible,.mlink:focus-visible{outline:2px solid var(--ink)}
   .mrx{display:flex;gap:6px;margin-top:4px;overflow-x:auto}.mine .mrx{justify-content:flex-end}.mrx button{all:unset;cursor:pointer;flex:none;font-size:13px;padding:3px 9px;border-radius:99px;border:1px solid var(--line);background:var(--card)}.mrx button[aria-pressed="true"]{border-color:var(--ink);background:var(--blush)}.mrx button:focus-visible{outline:2px solid var(--ink)}
+  .mask{border:1px solid var(--line);border-radius:20px;background:var(--card);color:var(--text);padding:20px;width:min(400px,calc(100% - 32px));box-shadow:var(--shadow)}.mask::backdrop{background:rgba(40,20,20,.35)}.mask h3{margin:0 0 10px}.mask fieldset{border:0;padding:0;margin:0 0 10px}.mask .mpick{display:flex;align-items:center;gap:10px;min-height:44px;margin:0;font-size:15px;color:var(--text);border-bottom:1px solid var(--line)}.mask .mpick input{width:auto;margin:0;accent-color:var(--ink)}
   .mmsg .mseen{margin:4px 6px 0}.mmenu{display:inline-grid;text-align:left;margin-top:6px;min-width:220px;background:var(--card);border:1px solid var(--line);border-radius:16px;box-shadow:var(--shadow);padding:8px}.mquick{display:flex;justify-content:space-between}.mquick button{all:unset;cursor:pointer;font-size:20px;width:34px;height:36px;display:grid;place-items:center;border-radius:10px}.mquick button:hover,.mquick button:focus-visible{background:var(--card2)}
   .mact{all:unset;cursor:pointer;padding:9px 10px;border-radius:10px;font-size:14px}.mact:hover,.mact:focus-visible{background:var(--card2)}.mact.red{color:#a3231f}.many{display:flex;align-items:center;justify-content:space-between;gap:10px;font-size:14px;padding:6px 10px}.many input{width:64px;min-height:34px;text-align:center}
   .mnote{display:flex;align-items:center;gap:10px;font-size:14px;padding:8px 4px}.mnote img{width:48px;height:48px;object-fit:cover;border-radius:10px}.msend{position:relative}.madd{flex:none;margin:0!important;cursor:pointer;width:44px;height:44px;display:grid;place-items:center;border-radius:50%;border:1px solid var(--line)}.madd[hidden]{display:none}.madd:focus-within{outline:2px solid var(--ink)}.madd input{position:absolute;opacity:0;width:1px;height:1px}
   .mframe{display:block;width:100%;height:min(68vh,640px);border:1px solid var(--line);border-radius:16px;background:var(--bg)}
   .msend{display:flex;gap:8px;align-items:flex-end;border-top:1px solid var(--line);padding-top:12px}.msend textarea{resize:none;border-radius:20px;min-height:44px;max-height:140px}
   </style>
-  <h2>Your <em>messages</em></h2><p class="lead">${kept('The same conversations as the app. Chat with the whole team, or write to one rep.')}</p>${pick}
+  <h2>Your <em>messages</em></h2><p class="lead">${kept(teamOn() ? 'The same conversations as the app. Chat with the whole team, or write to one rep.' : 'The same conversations as the app. Write to any rep privately.')}</p>${pick}
   <div class="mwrap${M.open === 'team' ? ' team' : ''}"><section class="panel" id="msgSide" style="padding:12px">${sideHtml()}</section>
-  ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : `
+  ${M.open === BIZ ? `<section class="panel" style="padding-bottom:12px"><div class="row sp" style="align-items:baseline;margin-bottom:10px"><h3 id="msgHead" style="margin:0">Small business <em>chat</em></h3><a class="meta" href="chat.html" target="_blank" rel="noopener">Open on its own page</a></div><iframe id="msgFrame" class="mframe" src="chat.html?embed=1" title="Small business chat"></iframe></section></div>` : !M.open ? `
+  <section class="panel" id="msgOff"><div style="text-align:center;margin:48px auto;max-width:38ch"><div class="who">Team chat is off</div><p class="meta">${kept(`Pick a rep to message them privately. To bring ${prog()?.name || 'your brand'}'s team chat back, turn it on in Brand settings.`)}</p><button type="button" class="b sm ghost" data-msg="settings">Open settings</button></div></section></div>` : `
   <section class="panel"><div class="row sp" style="align-items:center;margin:0 0 10px"><h3 id="msgHead" style="margin:0">${h(titleOf(M.open))}</h3>${M.open === 'team' ? `<button type="button" class="b sm ghost mpbtn" data-msg="people" aria-expanded="${!!M.showPeople}">${peopleOf().length + 1} people</button>` : ''}</div>
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
@@ -244,20 +260,24 @@ async function act(t) {
   if (k === 'retry') { const o = M.out.find(x => x.id === id); return o && push(o); }
   if (!m) return; M.menu = null;
   if (k === 'edit') { M.photo = null; M.edit = id; paint(); const b = $('#msgText'); b.value = photoOf(id) ? caption(m.body) : m.body; return b.focus(); }
-  if (k === 'del') { if (!confirm("Delete this message? It's removed for everyone in this chat.")) return paint();
+  if (k === 'del') { paint(); const own = m.sender === S.user.id;
+    if (!await ask(own ? 'Delete this message?' : `Remove ${repName(m.sender) || 'this person'}'s message?`, "It's removed for everyone in this chat, along with its notification in the app. A phone alert that already arrived can't be taken back.", own ? 'Delete' : 'Remove')) return;
     const path = photoOf(id), r = await sb.rpc('collabist_delete_message', { m: id }); if (r.error) toast("That didn't delete. Try again."); else if (path) await sb.storage.from('chat-photos').remove([path]); return refresh(false); }
-  if (k === 'report') { if (!confirm("Report this message? The brand's owners will review it. It's hidden for you now.")) return paint();
+  if (k === 'move') { paint(); const to = await ask('Move this message', 'It posts in the chat you pick, and everyone there gets a notification. It comes off this chat, with its reactions.', 'Move message', movers()); if (!to) return;
+    const r = await sb.rpc('collabist_move_message', { m: id, p: to }); toast(r.error ? (r.error.message || "That didn't move. Try again.") : `Moved to the ${S.programs.find(p => p.id === to)?.name} team chat.`); return refresh(false); }
+  if (k === 'report') { paint(); if (!await ask('Report this message?', "The brand's owners will review it. It's hidden for you now.", 'Report')) return;
     const r = await sb.rpc('collabist_report', { k: 'message', target: id, why: 'Reported from the website' }); toast(r.error ? "We couldn't send that report. Try again." : 'Thanks. The report is in.'); return refresh(false); }
-  if (k === 'block') { if (!confirm("Block this person? You won't see their posts, comments, or messages. They aren't told.")) return paint();
+  if (k === 'block') { paint(); if (!await ask('Block this person?', "You won't see their posts, comments, or messages. They aren't told.", 'Block')) return;
     const r = await sb.rpc('collabist_block', { u: m.sender, on_off: true }); toast(r.error ? "We couldn't block them just now. Try again." : 'Blocked.'); return refresh(false); }
 }
-const ACTS = ['menu', 'react', 'edit', 'del', 'report', 'block', 'retry', 'unsend', 'stopEdit', 'noPhoto', 'noGif', 'gif'];
+const ACTS = ['menu', 'react', 'edit', 'del', 'move', 'report', 'block', 'retry', 'unsend', 'stopEdit', 'noPhoto', 'noGif', 'gif'];
 
 document.addEventListener('click', e => {
   const t = e.target.closest('[data-msg]'); if (!t || t.tagName === 'SELECT') return;
   if (ACTS.includes(t.dataset.msg)) return void act(t);
   if (t.dataset.msg === 'open') { M.open = t.dataset.id; M.showPeople = false; refresh(true); }
   if (t.dataset.msg === 'people') { M.showPeople = !M.showPeople; CB.render(); }
+  if (t.dataset.msg === 'settings') { S.tab = 'settings'; try { localStorage.setItem('collabist-web-tab', 'settings'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'seeReps') { S.tab = 'reps'; try { localStorage.setItem('collabist-web-tab', 'reps'); } catch {} CB.render(); scrollTo(0, 0); }
   if (t.dataset.msg === 'brand') { M.pid = t.dataset.id; M.open = 'team'; M.threads = []; refresh(true); }
 });
@@ -285,7 +305,7 @@ document.addEventListener('submit', async e => {
 setInterval(() => { if (document.hidden || !S.user || !S.programs.length) return; if (on()) refresh(false); }, 5000);
 setInterval(() => { if (document.hidden || !S.user || !S.programs.length || on()) return; loadThreads().then(() => document.querySelectorAll('#tabs [data-tab="messages"]').forEach(b => { b.querySelector('.cnt')?.remove(); if (S.msgUnread) b.insertAdjacentHTML('beforeend', ` <span class="cnt" aria-label="${S.msgUnread} new">${S.msgUnread}</span>`); })); }, 60000);
 
-CB.views.messages = () => { const key = pidNow() + '|' + M.open; if (key !== M.key) setTimeout(() => refresh(true), 0); return view(); };
+CB.views.messages = () => { settle(); const key = pidNow() + '|' + M.open; if (key !== M.key) setTimeout(() => refresh(true), 0); return view(); };
 CB.loaders.push(async () => { await loadThreads(); if (on()) await refresh(false); });
 CB.ready();
 })();
