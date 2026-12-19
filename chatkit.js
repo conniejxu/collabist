@@ -47,7 +47,7 @@ function pickGif(onPick, opener) {
   .ckgif .ckg{overflow-y:auto;padding:0 14px 6px;columns:3 140px;column-gap:8px}.ckgif .ckg button{all:unset;cursor:pointer;display:block;width:100%;margin:0 0 8px;break-inside:avoid;border-radius:12px;overflow:hidden;background:var(--blush,#f6e7e1)}
   .ckgif .ckg img{display:block;width:100%;height:auto}.ckgif .ckm{padding:16px;text-align:center;color:var(--mute,#7a6e6a);font-size:14px;column-span:all}
   .ckgif .ckf{display:flex;justify-content:space-between;align-items:center;padding:8px 16px 12px;font-size:12px;color:var(--mute,#7a6e6a);border-top:1px solid var(--line,#e8dcd6)}.ckgif .ckmore{all:unset;cursor:pointer;text-decoration:underline;color:var(--ink,#2b2523)}
-  </style><form method="dialog"><div class="ckh"><input type="search" placeholder="Search GIFs" aria-label="Search GIFs" maxlength="80" autocomplete="off"><button class="ckx" value="close" aria-label="Close">×</button></div>
+  </style><form method="dialog"><div class="ckh"><input type="search" placeholder="Search KLIPY" aria-label="Search KLIPY for GIFs" maxlength="80" autocomplete="off"><button class="ckx" value="close" aria-label="Close">×</button></div>
   <div class="ckg" role="list" aria-live="polite"><p class="ckm">Loading…</p></div><div class="ckf"><span>Powered by KLIPY</span><button type="button" class="ckmore" hidden>Show more</button></div></form>`;
   document.body.appendChild(dlg);
   const box = dlg.querySelector('input'), grid = dlg.querySelector('.ckg'), more = dlg.querySelector('.ckmore');
