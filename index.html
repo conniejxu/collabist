@@ -1264,7 +1264,7 @@ function rewardsSettings(p) {
     <label>${h(t1.name || 'Insider')} credit multiplier<input name="rw_m1" type="number" step="0.05" min="1" value="${h(t1.multiplier ?? 1.25)}"></label>
     <label>${h(t2.name || 'Icon')} at (points)<input name="rw_t2" type="number" min="1" value="${h(t2.min ?? 1600)}"></label>
     <label>${h(t2.name || 'Icon')} credit multiplier<input name="rw_m2" type="number" step="0.05" min="1" value="${h(t2.multiplier ?? 1.5)}"></label>
-    <label>Monthly cap on Stories, shares, and comments (points)<input name="rw_low" type="number" min="0" value="${h(st.low_effort_cap ?? 150)}"></label>
+    <label>Monthly cap on Stories, shares, and comments&nbsp;(points)<input name="rw_low" type="number" min="0" value="${h(st.low_effort_cap ?? 150)}"></label>
     <label>Budget alert ($ a month)<input name="rw_budget" type="number" min="0" value="${h(st.budget_alert_dollars ?? 400)}"></label></div>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input name="rw_unlock" type="checkbox" style="width:auto" ${st.unlock_requires_post !== false ? 'checked' : ''}> ${kept('Credit unlocks only after one post that month')}</label>`;
 }
@@ -2080,5 +2080,6 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="email.js?v=5"></script>
 <script src="updates.js?v=3"></script>
 <script src="help.js?v=1"></script>
+<script src="/tidy.js?v=1" defer></script>
 </body>
 </html>

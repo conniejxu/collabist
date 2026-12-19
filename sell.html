@@ -126,7 +126,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding
       <label class="opt"><input type="checkbox" value="For pet parents"><span>For pet parents</span></label></div></fieldset>
     <div class="f2">
       <label>Retailer margin you'd offer (%)<input id="margin" type="number" inputmode="decimal" min="0" max="80" placeholder="30"></label>
-      <label>Typical shipping time (business days)<input id="ship_days" type="number" inputmode="numeric" min="0" max="30" placeholder="3"></label>
+      <label>Typical shipping time (business&nbsp;days)<input id="ship_days" type="number" inputmode="numeric" min="0" max="30" placeholder="3"></label>
       <label>Price range<select id="price_range"><option value="">Choose one</option><option>Under $25</option><option>$25 to $60</option><option>$60 to $150</option><option>Over $150</option><option>A mix</option></select></label>
     </div>
     <label>What makes your brand special?<textarea id="about" maxlength="2000" placeholder="Materials, story, bestsellers, press…"></textarea></label>
@@ -174,5 +174,6 @@ $('#f').addEventListener('submit', async e => {
 });
 })();
 </script>
+<script src="/tidy.js?v=1" defer></script>
 </body>
 </html>

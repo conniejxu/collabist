@@ -70,5 +70,6 @@ function show(i, msg) {
 }
 (async () => { if (q.get('done') && t) await call({ action: 'unsubscribe', t }); show(t ? await call({ action: 'unsub_info', t }) : { error: 'This link is missing a piece.' }); })();
 </script>
+<script src="/tidy.js?v=1" defer></script>
 </body>
 </html>
