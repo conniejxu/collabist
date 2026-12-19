@@ -89,7 +89,7 @@ let wish = null;      // { picks: [{ k, item, variant }], list, busy, err, part,
 const pick = {};      // item id -> variant id (the size picked for that product)
 const chose = {};     // choice name -> item id (the product picked from that choice)
 const addr = { first_name: '', last_name: '', address1: '', address2: '', city: '', province: '', zip: '', country: '', phone: '' };
-// ---- Countries. A brand lists where its gifts can go, or "*" for anywhere. No list means the United States.
+// ---- Countries. A brand lists where its gifts can go, or "*" for anywhere. No list means anywhere.
 const placeNames = new Intl.DisplayNames(['en'], { type: 'region' }), placeName = c => { try { return placeNames.of(c) || c; } catch { return c; } };
 const thePlace = c => (/^(United|Netherlands|Philippines|Bahamas)/.test(placeName(c)) ? 'the ' : '') + placeName(c);
 const PLACES = 'AD AE AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PT PY QA RE RO RS RW SA SB SC SE SG SI SK SL SM SN SR ST SV SX SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VG VI VN VU WF WS YT ZA ZM ZW'.split(' ').sort((a, b) => (b === 'US') - (a === 'US') || placeName(a).localeCompare(placeName(b)));
@@ -101,6 +101,10 @@ function reachLine() {
   const l = goesTo(), b = gift.brand;
   return l.length === 1 ? `${b} can only send gifts within ${thePlace(l[0])} right now.` : l.length <= 5 ? `${b} can send gifts to ${new Intl.ListFormat('en').format(l.map(thePlace))} right now.` : `${b} can't send gifts to that country yet.`;
 }
+const REGIONS = Object.fromEntries(Object.entries({ CA: 'AB Alberta|BC British Columbia|MB Manitoba|NB New Brunswick|NL Newfoundland and Labrador|NS Nova Scotia|NT Northwest Territories|NU Nunavut|ON Ontario|PE Prince Edward Island|QC Quebec|SK Saskatchewan|YT Yukon', AU: 'ACT Australian Capital Territory|NSW New South Wales|NT Northern Territory|QLD Queensland|SA South Australia|TAS Tasmania|VIC Victoria|WA Western Australia' }).map(([c, l]) => [c, l.split('|').map(x => [x.slice(0, x.indexOf(' ')), x.slice(x.indexOf(' ') + 1)])]));
+const bare = t => String(t || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim().toLowerCase();
+const regionOf = (c, v) => (REGIONS[c] || []).find(([k, n]) => bare(k) === bare(v) || bare(n) === bare(v))?.[0] || '';
+const POSTCODED = 'AT AU BE BR CH CN CZ DE DK ES FI FR GR HU IN IT JP KR MX NL NO NZ PL PT RO SE SG SK'.split(' ');   // parcels need a postal code here
 const stateOf = v => { const t = String(v || '').trim().toLowerCase(); return STATES.find(([c, n]) => c.toLowerCase() === t || n.toLowerCase() === t)?.[0] || ''; };
 /** What's wrong with the address, in words. The service checks the same things. */
 function addressNeeds() {
@@ -109,6 +113,8 @@ function addressNeeds() {
   if (!['first_name', 'address1', 'city'].every(k => addr[k].trim())) return 'Add your name and shipping address.';
   const z = addr.zip.trim();
   if (addr.country === 'US') return !stateOf(addr.province) ? 'Choose your state.' : /^\d{5}(-?\d{4})?$/.test(z) ? '' : 'Add your ZIP code. It should be five numbers.';
+  if (REGIONS[addr.country] && !regionOf(addr.country, addr.province)) return addr.country === 'CA' ? 'Choose your province.' : 'Choose your state.';
+  if (POSTCODED.includes(addr.country) && !z) return 'Add your postal code.';
   if (addr.country === 'GB' && !/^[A-Z]{1,2}\d[A-Z\d]? ?\d[A-Z]{2}$/i.test(z)) return 'Add your postcode. It should look like SW1A 1AA.';
   if (addr.country === 'CA' && !/^[A-Z]\d[A-Z] ?\d[A-Z]\d$/i.test(z)) return 'Add your postal code. It should look like M5V 2T6.';
   return '';
@@ -284,6 +290,7 @@ function shipView() {
       <label>Apt, suite (optional)<input data-a="address2" id="a_2" autocomplete="address-line2" value="${h(addr.address2)}"></label>
       ${(us => `<div class="f2"><label>City<input data-a="city" id="a_c" autocomplete="address-level2" value="${h(addr.city)}"></label>${us
         ? `<label>State<select data-a="province" id="a_s" autocomplete="address-level1"><option value="">Choose</option>${STATES.map(([c, n]) => `<option value="${c}" ${stateOf(addr.province) === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
+        : REGIONS[addr.country] ? `<label>${addr.country === 'CA' ? 'Province' : 'State'}<select data-a="province" id="a_s" autocomplete="address-level1"><option value="">Choose</option>${REGIONS[addr.country].map(([c, n]) => `<option value="${c}" ${regionOf(addr.country, addr.province) === c ? 'selected' : ''}>${n}</option>`).join('')}</select></label>`
         : `<label>Region (optional)<input data-a="province" id="a_s" autocomplete="address-level1" maxlength="60" value="${h(addr.province)}"></label>`}</div>
       <div class="f2"><label>${us ? 'ZIP' : addr.country === 'GB' ? 'Postcode' : 'Postal code'}<input data-a="zip" id="a_z" autocomplete="postal-code" maxlength="12" value="${h(addr.zip)}"></label><label>Phone (optional)<input data-a="phone" id="a_p" type="tel" autocomplete="tel" value="${h(addr.phone)}"></label></div>
       ${countryPick('a_country')}`)(!addr.country || addr.country === 'US')}

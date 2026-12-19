@@ -783,17 +783,17 @@ function vGifting() {
 /* ---------- gifting from the brand's own Shopify store (Dec 4, 2026) ---------- */
 const SG_GROUPS = ['A', 'B', 'C', 'D', 'E', 'F'];
 const SG_MAX = 30;   // products in one gift
-// ---- Countries. A brand lists where its gifts can go, or "*" for anywhere. No list means the United States.
+// ---- Countries. A brand lists where its gifts can go, or "*" for anywhere. No list means anywhere.
 const placeNames = new Intl.DisplayNames(['en'], { type: 'region' }), placeName = c => { try { return placeNames.of(c) || c; } catch { return c; } };
 const thePlace = c => (/^(United|Netherlands|Philippines|Bahamas)/.test(placeName(c)) ? 'the ' : '') + placeName(c);
 const PLACES = 'AD AE AG AI AL AM AO AR AS AT AU AW AX AZ BA BB BD BE BF BG BH BI BJ BL BM BN BO BQ BR BS BT BW BZ CA CD CF CG CH CI CK CL CM CN CO CR CV CW CY CZ DE DJ DK DM DO DZ EC EE EG ER ES ET FI FJ FK FO FR GA GB GD GE GF GG GH GI GL GM GN GP GQ GR GT GU GW GY HK HN HR HT HU ID IE IL IM IN IQ IS IT JE JM JO JP KE KG KH KI KM KN KR KW KY KZ LA LB LC LI LK LR LS LT LU LV LY MA MC MD ME MF MG MK ML MN MO MQ MR MS MT MU MV MW MX MY MZ NA NC NE NG NI NL NO NP NR NU NZ OM PA PE PF PG PH PK PL PT PY QA RE RO RS RW SA SB SC SE SG SI SK SL SM SN SR ST SV SX SZ TC TD TG TH TJ TL TM TN TO TR TT TV TW TZ UA UG US UY UZ VC VG VI VN VU WF WS YT ZA ZM ZW'.split(' ').sort((a, b) => (b === 'US') - (a === 'US') || placeName(a).localeCompare(placeName(b)));
 /** What a brand's setting says, the same way the gift service reads it. */
-const giftShipTo = st => { const l = Array.isArray(st?.gift_ship_to) ? st.gift_ship_to.filter(c => c === '*' || /^[A-Z]{2}$/.test(c)) : []; return l.includes('*') ? ['*'] : l.length ? [...new Set(l)] : ['US']; };
-const shipToView = l => `<input type="hidden" name="gship" value="${h(l.join(','))}"><ul class="list" style="margin:0 0 10px">${l.map(c => `<li style="padding:6px 0"><span>${h(c === '*' ? 'Anywhere in the world' : placeName(c))}</span>${l.length > 1 || c === '*' ? `<button type="button" class="b sm ghost" data-gsdrop="${c}" aria-label="Take ${h(c === '*' ? 'anywhere' : placeName(c))} off">Take off</button>` : ''}</li>`).join('')}</ul>
+const giftShipTo = st => { const l = Array.isArray(st?.gift_ship_to) ? st.gift_ship_to.filter(c => c === '*' || /^[A-Z]{2}$/.test(c)) : []; return l.includes('*') ? ['*'] : l.length ? [...new Set(l)] : ['*']; };
+const shipToView = l => `<input type="hidden" name="gship" value="${h(l.join(','))}"><ul class="list" style="margin:0 0 10px">${l.map(c => `<li style="padding:6px 0"><span>${h(c === '*' ? 'Anywhere in the world' : placeName(c))}</span><button type="button" class="b sm ghost" data-gsdrop="${c}"${c === '*' ? '>Choose countries' : ` aria-label="Take ${h(placeName(c))} off">Take off`}</button></li>`).join('')}</ul>${l.length ? '' : `<p class="meta" style="margin:0 0 8px">${kept('Add each country you ship to. With none added, gifts can go anywhere.')}</p>`}
       ${l[0] === '*' ? '' : `<label>Add a country<select data-gsadd><option value="">Choose a country</option><option value="*">Anywhere in the world</option>${PLACES.filter(c => !l.includes(c)).map(c => `<option value="${c}">${h(placeName(c))}</option>`).join('')}</select></label>`}`;
-const shipToBox = t => t.closest('[data-gship]'), shipToNow = t => shipToBox(t).querySelector('[name=gship]').value.split(',');
+const shipToBox = t => t.closest('[data-gship]'), shipToNow = t => shipToBox(t).querySelector('[name=gship]').value.split(',').filter(Boolean);
 document.addEventListener('change', e => { if (!e.target.matches?.('[data-gsadd]') || !e.target.value) return; const v = e.target.value; shipToBox(e.target).innerHTML = shipToView(v === '*' ? ['*'] : [...shipToNow(e.target), v]); });
-document.addEventListener('click', e => { const b = e.target.closest?.('[data-gsdrop]'); if (!b) return; const l = shipToNow(b).filter(c => c !== b.dataset.gsdrop); shipToBox(b).innerHTML = shipToView(l.length ? l : ['US']); });
+document.addEventListener('click', e => { const b = e.target.closest?.('[data-gsdrop]'); if (!b) return; const l = shipToNow(b).filter(c => c !== b.dataset.gsdrop); shipToBox(b).innerHTML = shipToView(l); });
 const SG_STATUS = { chosen: ['Needs your answer', 'warn'], offered: ['Picking', ''], ordered: ['To pack', 'warn'], shipped: ['Shipped', 'ok'], declined: ['Cancelled', ''] };
 const shopOf = p => p?.settings?.shop_domain || p?.shopify_domain || '';
 const sgProgs = () => S.programs.filter(p => inBrand(p.id) && shopOf(p));
@@ -1900,7 +1900,7 @@ document.addEventListener('submit', e => {
       code_rules: { ...(st.code_rules || {}), percent: +f.pct.value || 15, review_custom: f.rev.checked },
       rewards: { ...(st.rewards || {}), invite_points: +f.ip.value || 0, invite_post_points: +f.ipp.value || 0, share_points: +f.sp.value || 0, comment_points: Math.max(0, +f.cmp.value || 0) },
       storefront_url: web || null };
-    if (f.gship) { const l = f.gship.value.split(',').filter(Boolean); if (l.join() === 'US') delete next.gift_ship_to; else next.gift_ship_to = l; }
+    if (f.gship) { const l = f.gship.value.split(',').filter(Boolean); if (!l.length || l[0] === '*') delete next.gift_ship_to; else next.gift_ship_to = l; }
     if (f.cp_open) { const yr = +f.cp_founded.value || null; if (yr && (yr < 1900 || yr > new Date().getFullYear())) return toast('Founded is a year, like 2021');
       next.profile_card = { show: Object.fromEntries(['paid', 'gifted', 'tagline', 'about', 'mission', 'values', 'founded', 'based_in', 'team', 'reps'].map(k => [k, !!f['cs_' + k]?.checked])),
         paid_open: f.cp_open.value ? f.cp_open.value === 'yes' : null, paid_note: f.cp_note.value.trim().slice(0, 500) || null,
