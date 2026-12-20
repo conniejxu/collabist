@@ -52,7 +52,7 @@ function page(x) {
       <label>A post you're proud of (optional)<input id="bsL1" type="url" placeholder="https://"></label>
       <label>Another one (optional)<input id="bsL2" type="url" placeholder="https://"></label>
       <label class="opt"><input id="bsTeam" type="checkbox" checked> If it goes well, I'd love a spot on the team</label>
-      <label class="opt"><input id="bsAgree" type="checkbox" required> ${kept("I'll post what I proposed. If a gifted piece arrives and nothing is posted within 7 days after the date, gifted collabs pause on my account with every brand until I post, return it, or explain. I'll have 14 days and reminders first.")}</label>
+      <label class="opt"><input id="bsAgree" type="checkbox" required> ${kept("I'll post what I proposed. If my piece arrives and nothing is posted a week after my date, I get reminders and 14 days to post, return it, or explain. After that, gifted collabs pause on my account with every brand.")}</label>
       <div class="row"><button class="b" ${B.busy ? 'disabled' : ''}>Send request</button><button type="button" class="b ghost" data-bs="mode" data-id="">Cancel</button></div></form>`;
   else if (x.gifted_open) collab = `<button class="b ghost" data-bs="mode" data-id="collab">Request a gifted collab</button><p class="meta">${kept('Pitch one piece and what you\'d make with it. No fee either way.')}</p>`;
   return `<button class="b ghost sm" data-bs="back">All brands</button>
