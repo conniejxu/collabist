@@ -95,6 +95,8 @@ main{padding-block:26px 72px}
 .kpi:first-child{background:var(--deep);border-color:transparent}.kpi:first-child b{color:#fff}.kpi:first-child span{color:var(--pinktext)}
 .kpi b{display:block;font:400 40px/1 "Instrument Serif",serif;color:var(--ink);margin-bottom:6px}.kpi span{color:var(--mute);font-size:13px}
 .grid2{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,420px),1fr));gap:16px}
+.brandrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(320px,1fr);gap:16px;align-items:start;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.brandrow>section{scroll-snap-align:start;min-width:0}
+@media(max-width:700px){.brandrow{grid-auto-flow:row;grid-auto-columns:auto;overflow-x:visible}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0;padding-top:2px}
 .who{font-weight:600;color:var(--ink)}.meta{color:var(--mute);font-size:13px}.meta a{color:var(--ink)}
@@ -1113,7 +1115,7 @@ document.addEventListener('click', e => { const d = e.target.closest?.('[data-kd
 function vSettings() {
   return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
   <section class="panel" style="margin-bottom:18px"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
-  <div class="grid2">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
+  <div class="brandrow">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
     <label>Name reps see on messages<input name="cn" maxlength="60" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
     ${S.ownerName ? `<div class="chips" role="group" aria-label="Quick fill" style="margin:-4px 0 6px">${[p.name, S.ownerName, S.ownerName + ' at ' + p.name].map(v => `<button type="button" class="chip" data-act="cnFill" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>` : ''}
