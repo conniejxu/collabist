@@ -581,13 +581,25 @@ function vActivity() {
   return `<div class="row sp"><div><h2>Activity <em>log</em></h2><p class="lead">${kept('Every post, story, and bonus, with the points it earned.')}</p></div><button class="b ghost" data-act="bonus">Give bonus points</button></div>
   <section class="panel">${list.length ? `<ul class="list">${list.map(subRow).join('')}</ul>` : '<p class="meta">No activity yet.</p>'}</section><div id="bonusBox"></div>`;
 }
+// The tier a rep actually holds (set by the season, an owner edit, or a lifetime grant), not one guessed from points.
+// Across all brands, show the highest tier they hold on any brand.
+function boardTier(id, pid, p) {
+  if (pid) return curTier(pid, id) || tierOf(pid, p).name;
+  let best = null, rank = -1;
+  for (const m of activeMembers().filter(m => m.rep_id === id)) {
+    const name = curTier(m.program_id, id); if (!name) continue;
+    const i = Math.max(0, tiersFor(m.program_id).findIndex(t => t.name === name));
+    if (i > rank) { rank = i; best = name; }
+  }
+  return best || tierOf(S.programs[0]?.id, p).name;
+}
 function bars(n) {
   const pid = S.brand === 'all' ? null : S.brand;
   const ids = [...new Set(activeMembers().map(m => m.rep_id))];
   const rows = ids.map(id => ({ id, p: ptsOf(id, pid) })).sort((a, b) => b.p - a.p).slice(0, n || 999);
   if (!rows.length) return '<p class="meta">No active reps yet.</p>';
   const tiers = tiersFor(pid || S.programs[0]?.id); const top = Math.max(tiers[tiers.length - 1].min * 1.15, ...rows.map(r => r.p), 1);
-  return `<div class="board">${rows.map(({ id, p }, i) => `<div class="bar"><span class="who">${i + 1}. ${n ? h(repName(id)) : `<button type="button" class="seepost" style="display:inline;width:auto;text-decoration:underline;text-underline-offset:3px" data-msg="to" data-id="${h(id)}" data-p="${h(pid || activeMembers().find(m => m.rep_id === id)?.program_id || '')}" aria-label="Message ${h(repName(id))}">${h(repName(id))}</button>`}</span><div class="track"><div class="fill" style="width:${Math.max(p / top * 100, p ? 1.5 : 0)}%"></div>${tiers.filter(t => t.min).map(t => `<div class="tick" style="left:${t.min / top * 100}%" title="${h(t.name)}"></div>`).join('')}</div><div class="n"><b>${p}</b> <span class="meta">${h(tierOf(pid || S.programs[0]?.id, p).name)}</span></div></div>`).join('')}</div>`;
+  return `<div class="board">${rows.map(({ id, p }, i) => `<div class="bar"><span class="who">${i + 1}. ${n ? h(repName(id)) : `<button type="button" class="seepost" style="display:inline;width:auto;text-decoration:underline;text-underline-offset:3px" data-msg="to" data-id="${h(id)}" data-p="${h(pid || activeMembers().find(m => m.rep_id === id)?.program_id || '')}" aria-label="Message ${h(repName(id))}">${h(repName(id))}</button>`}</span><div class="track"><div class="fill" style="width:${Math.max(p / top * 100, p ? 1.5 : 0)}%"></div>${tiers.filter(t => t.min).map(t => `<div class="tick" style="left:${t.min / top * 100}%" title="${h(t.name)}"></div>`).join('')}</div><div class="n"><b>${p}</b> <span class="meta">${h(boardTier(id, pid, p))}</span></div></div>`).join('')}</div>`;
 }
 function vBoard() { return `<h2>Season <em>standings</em></h2><p class="lead">${kept(S.brand === 'all' ? 'Points across all your brands. Pick one brand above to see its own tiers.' : 'Approved points this season. Ticks mark each tier. Tap a name to message that rep.')}</p><section class="panel">${bars()}</section>`; }
 
