@@ -69,6 +69,8 @@ const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 // Links from brands only open if they are https (stops javascript: and other schemes).
 const AURL = p => URL_ + '/storage/v1/object/public/giveaway-assets/' + String(p).split('/').map(encodeURIComponent).join('/');
 const hu = v => /^https:\/\/[^\s"<>]+$/.test(String(v ?? '')) ? h(v) : '#';
+/** The product's own page on its store, to see every photo and detail. */
+const onStore = i => /^https:\/\/[^\s"<>]+$/.test(String(i?.url ?? '')) ? `<a href="${h(i.url)}" target="_blank" rel="noopener" aria-label="See ${h(i.title)} on the store (opens a new tab)" style="display:inline-block;font-size:13px;font-weight:600;color:var(--ink);text-underline-offset:3px;padding:6px 0">See it on the store ↗</a>` : '';
 const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
 const dt = v => v ? new Date(v).toLocaleString('en-US', { month: 'short', day: 'numeric', hour: 'numeric', minute: '2-digit', timeZoneName: 'short' }) : '';
 const day = v => v ? new Date(String(v).slice(0, 10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
@@ -121,7 +123,7 @@ async function partner(k) {
   $('#view').innerHTML = `<div class="card"><div class="row sp"><div><p class="meta">Your prize</p><h2>${h(P.prize || 'Prize to confirm')}</h2>
       <p class="meta">${P.prize_value ? 'Retail value ' + money(P.prize_value) + ' · ' : ''}${P.prize_options ? 'Winner picks ' + h(P.prize_options) + ' · ' : ''}${P.ships_prize ? 'You ship it to the winner' : 'The host ships it'}</p></div><span class="pill ${st[1]}">${st[0]}</span></div>
     ${P.note ? `<p class="meta">Your note: “${h(P.note)}”</p>` : ''}
-    ${P.shop_linked ? `<h3>Prize items from your store</h3>${(P.shop_items || []).length ? `<div class="items">${P.shop_items.map(i => `<div class="item">${i.image ? `<img src="${h(i.image)}" alt="">` : ''}<div><b>${h(i.title)}</b><div class="meta">${i.variants.length} option${i.variants.length === 1 ? '' : 's'}</div></div></div>`).join('')}</div>` : '<p class="meta">Pick the products the winner chooses from. When the winner sends their details, you approve and the order is made in your Shopify.</p>'}
+    ${P.shop_linked ? `<h3>Prize items from your store</h3>${(P.shop_items || []).length ? `<div class="items">${P.shop_items.map(i => `<div class="item">${i.image ? `<img src="${h(i.image)}" alt="">` : ''}<div><b>${h(i.title)}</b><div class="meta">${i.variants.length} option${i.variants.length === 1 ? '' : 's'}</div>${onStore(i)}</div></div>`).join('')}</div>` : '<p class="meta">Pick the products the winner chooses from. When the winner sends their details, you approve and the order is made in your Shopify.</p>'}
       <p><button class="b ghost sm" data-a="pick">${(P.shop_items || []).length ? 'Change items' : 'Pick items'}</button></p><div id="picker"></div>` : ''}
     ${g.how_to_enter ? `<h3>How to enter</h3><div class="cap">${h(g.how_to_enter)}</div>` : ''}
     ${!P.shop_linked ? `<h3>Products in your prize</h3><form id="linkF"><label>Paste a link to each product from your store, one per line (optional)<textarea name="l" rows="3" maxlength="4200" placeholder="https://yourstore.com/products/…">${h((P.product_links || []).join('\n'))}</textarea></label><button class="b ghost sm">Save product links</button></form><p class="meta">The host uses these for the caption, tags, and prize details.</p>` : ''}
@@ -144,7 +146,7 @@ async function partner(k) {
   const drawPicker = () => { const el = $('#picker'); if (!el) return; if (!pick) { el.innerHTML = ''; return; }
     el.innerHTML = `<div class="row"><input id="pq" placeholder="Search your products" value="${h(pick.q)}" style="flex:1;margin:0"><button class="b ghost sm" data-a="pq">Search</button></div>
     ${pick.err ? `<p class="meta">${h(pick.err)}</p>` : ''}<div class="items">${(pick.products || []).map(x => { const on = pick.items.some(i => i.product_id === x.product_id);
-      return `<button type="button" class="item" data-a="pt" data-id="${h(x.product_id)}" style="cursor:pointer;font:inherit;text-align:left;${on ? 'border-color:var(--red);background:var(--blush)' : ''}">${x.image ? `<img src="${h(x.image)}" alt="">` : ''}<div><b>${h(x.title)}</b><div class="meta">${on ? 'Added' : x.variants.length + ' options'}</div></div></button>`; }).join('') || `<p class="meta">${pick.products ? 'No products matched.' : 'Loading…'}</p>`}</div>
+      return `<div><button type="button" class="item" data-a="pt" data-id="${h(x.product_id)}" style="cursor:pointer;font:inherit;text-align:left;width:100%;${on ? 'border-color:var(--red);background:var(--blush)' : ''}">${x.image ? `<img src="${h(x.image)}" alt="">` : ''}<div><b>${h(x.title)}</b><div class="meta">${on ? 'Added' : x.variants.length + ' options'}</div></div></button>${onStore(x)}</div>`; }).join('') || `<p class="meta">${pick.products ? 'No products matched.' : 'Loading…'}</p>`}</div>
     <p><button class="b" data-a="psave">Save ${pick.items.length} item${pick.items.length === 1 ? '' : 's'}</button></p>`; };
   const search = async () => { pick.products = null; drawPicker(); const r = await fn({ action: 'portal_products', key: k, q: pick.q }); pick.products = r.products || []; pick.err = r.error || null; drawPicker(); };
   $('#view').onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
@@ -153,7 +155,7 @@ async function partner(k) {
     if (a === 'pick') { pick = { q: '', items: [...(P.shop_items || [])], products: null }; return search(); }
     if (a === 'pq') { pick.q = $('#pq').value; return search(); }
     if (a === 'pt') { const x = pick.products.find(y => y.product_id === t.dataset.id), i = pick.items.findIndex(y => y.product_id === t.dataset.id);
-      if (i >= 0) pick.items.splice(i, 1); else if (pick.items.length < 8) pick.items.push({ product_id: x.product_id, title: x.title, image: x.image, variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return drawPicker(); }
+      if (i >= 0) pick.items.splice(i, 1); else if (pick.items.length < 8) pick.items.push({ product_id: x.product_id, title: x.title, image: x.image, url: x.url || null, variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return drawPicker(); }
     if (a === 'psave') { const r = await fn({ action: 'portal_items', key: k, items: pick.items }); if (r.error) return toast(r.error); toast('Saved'); return partner(k); }
     if (a === 'order') { if (!confirm('Create the $0 prize order in your Shopify now?')) return; t.disabled = true; t.textContent = 'Creating…'; const r = await fn({ action: 'portal_order', key: k, winner_id: t.dataset.w }); toast(r.error || `Order ${r.order_name} is in your Shopify.`); return partner(k); }
   };
@@ -204,8 +206,8 @@ async function claim(k) {
       const pickedV = c?.choices?.[p.id]?.variants?.find(v => v.product_id === String(i.product_id))?.variant_id;
       const pic = i.image ? `<img src="${hu(i.image)}" alt="">` : '';
       return i.variants?.length > 1
-        ? `<div class="item">${pic}<label style="flex:1;margin:0">${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Choose your size or color</option>${i.variants.map(v => `<option value="${h(v.id)}" ${pickedV === String(v.id) ? 'selected' : ''}>${h(v.title)}</option>`).join('')}</select></label></div>`
-        : `<div class="item">${pic}<span>${h(i.title)}<br><span class="meta">Included</span></span></div>`;
+        ? `<div class="item">${pic}<div style="flex:1"><label style="margin:0">${h(i.title)}<select name="v_${p.id}_${h(i.product_id)}" required><option value="">Choose your size or color</option>${i.variants.map(v => `<option value="${h(v.id)}" ${pickedV === String(v.id) ? 'selected' : ''}>${h(v.title)}</option>`).join('')}</select></label>${onStore(i)}</div></div>`
+        : `<div class="item">${pic}<span>${h(i.title)}<br><span class="meta">Included</span>${onStore(i) ? '<br>' + onStore(i) : ''}</span></div>`;
     };
     $('#view').innerHTML = `<form class="card" id="cf" novalidate><h2>Your <em>prize</em></h2>
       ${data.prizes.map(p => `<h3>${h(p.brand)}</h3>${p.prize ? `<p class="meta">${h(p.prize)}</p>` : ''}
