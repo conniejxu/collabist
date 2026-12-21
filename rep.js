@@ -20,7 +20,7 @@ const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch 
 const S = { user: null, tab: 'home', brand: null, programs: [], members: [], reps: {}, dogs: [], me: null, priv: null, pets: [], mine: {}, subs: [], points: [], challenges: [], season: null, status: null, notes: [], offers: [], gifts: [], optins: [], lib: null, page: null, refs: null };
 const CB = window.CB = { rep: true, views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => ['messages', 'updates'].includes(S.tab) ? render() : renderChrome()); } };
 // Find brands (brands.js). On once backend/drafts/brand-search-20261220 is live.
-const BRAND_SEARCH = window.BRAND_SEARCH = false;
+const BRAND_SEARCH = window.BRAND_SEARCH = true;
 const GROUPS = [['Home', ['home', 'team']], ['Post', ['post', 'library', 'sent']], ['Rewards', ['points', 'code', 'page', 'history', 'invite']], ['Messages', ['messages', 'updates']], ['Me', ['profile', 'gifts', 'guide', 'season', ...(BRAND_SEARCH ? ['brands'] : []), 'notify', 'account']]];
 const NAMES = { home: 'Home', team: 'Standings', post: 'Send a post', library: 'Library', sent: 'What you sent', points: 'Points and tier', code: 'Code and link', page: 'Shop page', history: 'Rewards history', invite: 'Invite', messages: 'Messages', updates: 'Updates', profile: 'Profile and pets', gifts: 'Gifts', guide: 'How it works', season: 'Season and teams', brands: 'Find brands', notify: 'Notifications', account: 'Account' };
 const TYPES = [['reel', 'A reel', 100], ['carousel', 'A carousel', 100], ['story', 'A Story', 10], ['comment_on_brand', "A comment on the brand's post", 5], ['share', 'A share', 10]];

@@ -195,7 +195,7 @@ const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus', review:'Product review' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
 // Brand search (reps find brands, ask to join, pitch gifted collabs). On once backend/drafts/brand-search-20261220 is live.
-const BRAND_SEARCH = window.BRAND_SEARCH = false;
+const BRAND_SEARCH = window.BRAND_SEARCH = true;
 const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],...(BRAND_SEARCH ? [['requests','Rep requests']] : []),['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
