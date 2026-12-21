@@ -189,19 +189,21 @@ const sb = supabase.createClient(URL_, KEY, { auth: { flowType: 'implicit', dete
 
 const $ = s => document.querySelector(s);
 // Modules in their own files (giveaways.js) plug in here: a view, a loader that runs with load(), and helpers.
-const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'giftsets' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email' || S.tab === 'updates' || S.tab === 'partnerships' || S.tab === 'reviews') render(); }); } };
+const CB = window.CB = { views: {}, loaders: [], ready() { if (S.user && S.programs.length) Promise.all(CB.loaders.map(f => f().catch(() => {}))).then(() => { if (S.tab === 'giveaways' || S.tab === 'giftsets' || S.tab === 'gifting' || S.tab === 'messages' || S.tab === 'notify' || S.tab === 'email' || S.tab === 'updates' || S.tab === 'partnerships' || S.tab === 'reviews' || S.tab === 'requests') render(); }); } };
 const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + (s[i - 1] === '-' ? '\u2060' : '') + ' ' + s.slice(i + 1) : s; };
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus', review:'Product review' };
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
-const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
+// Brand search (reps find brands, ask to join, pitch gifted collabs). On once backend/drafts/brand-search-20261220 is live.
+const BRAND_SEARCH = window.BRAND_SEARCH = true;
+const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],...(BRAND_SEARCH ? [['requests','Rep requests']] : []),['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 // Same four owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages.
-const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network']], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
+const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -411,7 +413,7 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>') }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>'), requests: BRAND_SEARCH && CB.views.requests || vToday }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 /** The link a rep sent, as something we can open. Reps sometimes leave off "https://". */
@@ -570,10 +572,10 @@ function vApps() {
   const list = inForm.filter(a => isSt(a, appSt));
   const stChips = `<div class="chips" style="margin-bottom:10px;flex-wrap:nowrap;overflow-x:auto" role="group" aria-label="Status">${[['new', 'Waiting'], ['approved', 'Approved'], ['declined', 'Declined']].map(([k, l]) => `<button class="chip" style="white-space:nowrap;flex:0 0 auto" data-act="appStatus" data-id="${k}" aria-pressed="${appSt === k}">${l} (${inForm.filter(a => isSt(a, k)).length})</button>`).join('')}</div>`;
   const fname = id => S.forms.find(f => f.id === id)?.name;
-  const basics = ['handle', 'dog', 'breed', 'name'];
+  const basics = ['handle', 'dog', 'breed', 'name', 'source'];
   const filter = forms.length > 1 ? `<div class="chips" style="margin-bottom:10px">${[['', 'All forms'], ...forms.map(f => [f.id, f.name])].map(([k, l]) => `<button class="chip" data-act="formFilter" data-id="${k}" aria-pressed="${S.formFilter === k}">${h(l)}</button>`).join('')}</div>` : '';
   const igLink = v => { const u = String(v).trim().replace(/^https?:\/\/(www\.)?instagram\.com\//i, '').replace(/^@/, '').replace(/[\/?#].*$/, ''); return /^[A-Za-z0-9._]{1,30}$/.test(u) ? `<a href="https://instagram.com/${u}" target="_blank" rel="noopener" style="color:inherit;text-decoration:underline;text-underline-offset:2px">@${h(u)}</a>` : h(v); };
-  const apps = list.length ? `<ul class="list">${list.map(a => { const ans = a.answers || {}; const extra = Object.entries(ans).filter(([k]) => !basics.includes(k)); return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span> ${a.form_id && fname(a.form_id) ? `<span class="pill">${h(fname(a.form_id))}</span>` : ''}</div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + igLink(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${extra.map(([k, v]) => `<div class="meta" style="margin-top:6px"><b style="color:var(--text)">${h(k)}</b><br>${h(kept(v))}</div>`).join('')}</div>
+  const apps = list.length ? `<ul class="list">${list.map(a => { const ans = a.answers || {}; const extra = Object.entries(ans).filter(([k]) => !basics.includes(k)); return `<li><div><div class="who">${h(a.name || ans.name || a.email)} <span class="meta">· ${h(progName(a.program_id))}</span> ${a.form_id && fname(a.form_id) ? `<span class="pill">${h(fname(a.form_id))}</span>` : ans.source === 'brand_search' ? '<span class="pill">Found you in brand search</span>' : ''}</div><div class="meta">${h(a.email)}${ans.handle ? ' · ' + igLink(ans.handle) : ''}${ans.dog ? ' · ' + h(ans.dog) + (ans.breed ? ' (' + h(ans.breed) + ')' : '') : ''} · ${h(fmt(a.created_at))}</div>${extra.map(([k, v]) => `<div class="meta" style="margin-top:6px"><b style="color:var(--text)">${h(k)}</b><br>${h(kept(v))}</div>`).join('')}</div>
     <div class="row">${trBtn(a.rep_id, a.program_id)}${a.status === 'new' ? `<button class="b sm" data-act="approveApp" data-id="${a.id}">Approve</button><button class="b sm ghost" data-act="declineApp" data-id="${a.id}">Decline</button>` : `<span class="pill ${a.status === 'approved' ? 'ok' : 'warn'}">${h(a.status)}</span>`}</div></li>`; }).join('')}</ul>` : `<p class="meta">${kept(appSt === 'new' ? (inForm.length ? 'Nothing waiting. Past applications are under Approved and Declined.' : 'No applications here yet. Share a form\'s link, or reps can apply from the app.') : 'None here yet.')}</p>`;
   return `<h2>Rep <em>applications</em></h2><p class="lead">${kept('Approving adds the rep to that brand right away and sends them a welcome notification.')}</p>
   <div class="grid2"><section class="panel"><h3>Applicants</h3>${stChips}${filter}${apps}</section>${formsPanel()}</div>`;
@@ -2080,7 +2082,7 @@ sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !S.user) 
 (() => { const q = new URLSearchParams(location.search); const st = q.get('shopify'); if (!st) return; const m = q.get('msg') || '';
   history.replaceState(null, '', location.pathname); if (st === 'connected') S.tab = 'settings';
   setTimeout(() => toast(st === 'connected' ? (m || 'Store connected') : ("Shopify didn't connect. " + m)), 600); })();
-Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, inBrand, repName, URL_, KEY });
+Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, inBrand, repName, URL_, KEY, trBtn });
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>
@@ -2089,6 +2091,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
 <script src="reviews.js?v=1"></script>
+<script src="reprequests.js?v=1"></script>
 <script src="chatkit.js?v=3"></script>
 <script src="messages.js?v=7"></script>
 <script src="notify.js?v=1"></script>
