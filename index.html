@@ -195,7 +195,7 @@ const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i 
 const today = () => new Date().toISOString().slice(0, 10);
 const fmt = d => { if (!d) return ''; try { return new Date(String(d).slice(0,10) + 'T12:00:00').toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); } catch { return d; } };
 const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_on_brand:'Comment on brand post', share:'Share', content_reused:'Content reused', challenge:'Challenge', welcome:'Welcome bonus', bonus:'Bonus', review:'Product review' };
-const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep' };
+const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep', app:'App challenge' };
 // Brand search (reps find brands, ask to join, pitch gifted collabs). On once backend/drafts/brand-search-20261220 is live.
 const BRAND_SEARCH = window.BRAND_SEARCH = true;
 const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],...(BRAND_SEARCH ? [['requests','Rep requests']] : []),['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
@@ -496,7 +496,7 @@ function vChallenges() {
   <div class="row"><button class="b sm">Save changes</button><button type="button" class="b sm ghost" data-act="editChallenge" data-id="">Cancel</button></div></form>` : ''}</li>`; };
   return `<div class="row sp"><div><h2>Open <em>challenges</em></h2><p class="lead">${kept('Reps see every open challenge in the app and pick the ones they want.')}</p></div></div>
   <div class="grid2"><section class="panel"><h3>All challenges</h3>${list.length ? `<ul class="list">${list.map(row).join('')}</ul>` : '<p class="meta">No challenges yet.</p>'}</section>
-  <section class="panel"><h3>New challenge</h3>${studio()}</section></div><div id="resultsBox"></div>`;
+  <section class="panel"><h3>New challenge</h3>${studio()}</section>${CB.appChallengePanel ? CB.appChallengePanel() : ''}</div><div id="resultsBox"></div>`;
 }
 function challengeForm() {
   return `<form id="chForm"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
@@ -2098,6 +2098,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="email-kit.js?v=9"></script>
 <script src="email.js?v=5"></script>
 <script src="updates.js?v=3"></script>
+<script src="apps.js?v=1"></script>
 <script src="help.js?v=1"></script>
 <script src="/tidy.js?v=1" defer></script>
 </body>
