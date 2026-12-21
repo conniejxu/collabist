@@ -38,6 +38,8 @@ const assetsView = x => { const list = G.assets?.[x.id];
 const loadAssets = async gid => { const r = await sb.rpc('gw_assets', { g: gid }); G.assets = { ...(G.assets || {}), [gid]: r.error ? [] : (r.data || []) }; redraw(); };
 const isMine = pid => S.programs.some(p => p.id === pid);
 const shopOf = pid => { const p = S.programs.find(x => x.id === pid); return p?.settings?.shop_domain || p?.shopify_domain || ''; };
+/** The product's own page on its store, to see every photo and detail. */
+const onStore = (u, t) => u && /^https:\/\//.test(u) ? `<a href="${h(u)}" target="_blank" rel="noopener" aria-label="See ${h(t)} on the store (opens a new tab)" style="display:inline-block;font-size:13px;font-weight:600;color:var(--ink);text-underline-offset:3px;padding:6px 0">See it on the store ↗</a>` : '';
 const repLabel = id => { const r = S.reps[id]; return r ? r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '') + (r.handle ? ' (@' + handle(r.handle) + ')' : '') : 'A rep'; };
 const redraw = () => { if (S.tab === 'giveaways') { const y = scrollY; CB.render(); scrollTo(0, y); } };
 
@@ -182,7 +184,7 @@ function pickerView(p) {
   return `<div class="panel mt" style="background:var(--card2);box-shadow:none;width:100%"><div class="row"><input id="gwq" placeholder="Search the store" value="${h(pk.q || '')}" style="flex:1;margin:0"><button class="b sm ghost" data-gw="pickSearch">Search</button></div>
   ${pk.err ? `<p class="meta" style="color:var(--warn)">${h(pk.err)}</p>` : ''}
   <ul class="list mt">${(pk.products || []).map(x => { const on = pk.items.some(i => i.product_id === x.product_id);
-    return `<li><div class="row">${x.image ? `<img src="${h(x.image)}" alt="" width="44" height="44" style="border-radius:10px;object-fit:cover">` : ''}<div><div class="who">${h(x.title)}</div><div class="meta">${x.variants.length} option${x.variants.length === 1 ? '' : 's'}</div></div></div>
+    return `<li><div class="row">${x.image ? `<img src="${h(x.image)}" alt="" width="44" height="44" style="border-radius:10px;object-fit:cover">` : ''}<div><div class="who">${h(x.title)}</div><div class="meta">${x.variants.length} option${x.variants.length === 1 ? '' : 's'}</div>${onStore(x.url, x.title)}</div></div>
       <button class="b sm ${on ? '' : 'ghost'}" data-gw="pickToggle" data-id="${h(x.product_id)}">${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${pk.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul>
   <div class="row mt"><button class="b sm" data-gw="pickSave">Save ${pk.items.length} item${pk.items.length === 1 ? '' : 's'}</button><button class="b sm ghost" data-gw="pickClose">Cancel</button></div></div>`;
 }
@@ -393,7 +395,7 @@ document.addEventListener('click', e => {
   if (a === 'pickSearch') { const pk = G.pick; pk.q = document.getElementById('gwq')?.value || ''; pk.products = null; redraw();
     return fn({ action: 'products', program_id: pk.prog, q: pk.q }).then(r => { pk.products = r.products || []; pk.err = r.error || null; redraw(); }); }
   if (a === 'pickToggle') { const pk = G.pick, x = pk.products.find(y => y.product_id === id); const i = pk.items.findIndex(y => y.product_id === id);
-    if (i >= 0) pk.items.splice(i, 1); else if (pk.items.length < 8) pk.items.push({ product_id: x.product_id, title: x.title, image: x.image, variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return redraw(); }
+    if (i >= 0) pk.items.splice(i, 1); else if (pk.items.length < 8) pk.items.push({ product_id: x.product_id, title: x.title, image: x.image, ...(x.url ? { url: x.url } : {}), variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return redraw(); }
   if (a === 'pickSave') { const pk = G.pick; G.pick = null; return run(() => sb.from('giveaway_partners').update({ shop_items: pk.items }).eq('id', pk.pid), 'Store items saved. The winner picks sizes and colors from these.'); }
   if (a === 'pickClose') { G.pick = null; return redraw(); }
   if (a === 'rulesGen') { const x = gwOf(id); return run(() => sb.from('giveaways').update({ rules_text: rulesText(x) }).eq('id', id), 'Rules written. Read them over before you post.'); }

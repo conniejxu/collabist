@@ -6,6 +6,8 @@
 (() => {
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast } = CB;
+/** The product's own page on its store, to see every photo and detail. */
+const onStore = (u, t) => u && /^https:\/\//.test(u) ? `<a href="${h(u)}" target="_blank" rel="noopener" aria-label="See ${h(t)} on the store (opens a new tab)" style="display:inline-block;font-size:13px;font-weight:600;color:var(--ink);text-underline-offset:3px;padding:6px 0">See it on the store ↗</a>` : '';
 const SITE = 'https://thecollabist.app';
 const C = S.cl = { list: [], missing: false, edit: null, busy: false, showOld: false };
 const money = n => n == null || n === '' ? '' : '$' + Number(n).toLocaleString('en-US', { minimumFractionDigits: Number(n) % 1 ? 2 : 0, maximumFractionDigits: 2 });
@@ -63,7 +65,7 @@ function form() {
       <div class="row"><input id="cl_q" placeholder="Search ${h(p.name)} products" value="${h(e.q)}" style="flex:1"><button type="button" class="b sm ghost" data-cl="search">Search</button></div>
       ${e.err ? `<p class="meta" style="color:var(--warn)">${h(e.err)}</p>` : ''}
       <ul class="list" style="max-height:300px;overflow:auto">${(e.products || []).map(x => { const on = e.picked.some(y => y.product_id === x.product_id);
-        return `<li><div class="row" style="gap:10px;align-items:center">${img(x.image)}<div><div class="who">${h(x.title)}</div><div class="meta">${money(priceOf(x))} · ${h(sizes(x))}</div></div></div>
+        return `<li><div class="row" style="gap:10px;align-items:center">${img(x.image)}<div><div class="who">${h(x.title)}</div><div class="meta">${money(priceOf(x))} · ${h(sizes(x))}</div>${onStore(x.url, x.title)}</div></div>
         <button type="button" class="b sm ${on ? '' : 'ghost'}" data-cl="prod" data-id="${h(x.product_id)}" ${!on && e.picked.length >= 8 ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${e.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul>
       ${e.picked.length ? `<p class="meta mt"><b>Offering</b> ${e.picked.map(x => h(x.title)).join(', ')} · ${money(e.picked.reduce((s, x) => s + priceOf(x), 0))} retail in all</p>` : ''}
       <label class="mt">Let them choose, up to this much retail (optional)<input name="budget" type="number" min="1" step="1" placeholder="Leave empty to send everything above" value="${h(f.budget)}"></label>
