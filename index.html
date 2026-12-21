@@ -1152,6 +1152,12 @@ document.addEventListener('click', e => { const d = e.target.closest?.('[data-kd
   box.querySelector('[data-klist]').insertAdjacentHTML('beforeend', keepRow(a.dataset.kadd, a.dataset.kt, Math.max(1, num0(box.querySelector('[name=gs_keep]').value)))); box.querySelector('[data-kfind]').value = ''; box.querySelector('[data-kfound]').innerHTML = ''; [...box.querySelectorAll('[data-kn]')].pop().focus(); });
 
 /* ---------- settings ---------- */
+// Brand families (Dec 21, 2026): brands in one family share Add another brand offers and one list of what's due. Different families share nothing.
+const famKey = p => { const st = p?.settings || {}; return st.family || st.team_chat_group || p?.id; };
+function famPick(p) { const others = S.programs.filter(o => o.id !== p.id && o.account_id === p.account_id); if (!others.length) return '';
+  const mate = others.find(o => famKey(o) === famKey(p));
+  return `<label>Brand family <select name="fam" aria-describedby="fm_${p.id}"><option value="">On its own</option>${others.map(o => `<option value="${o.id}" ${mate?.id === o.id ? 'selected' : ''}>With ${h(o.name)}</option>`).join('')}</select></label>
+    <p class="meta" id="fm_${p.id}" style="margin:-4px 0 12px">${kept('Brands in one family share reps more easily: their reps see each other\'s brand under Add another brand, and one list of what\'s due. Different families share nothing, even with the same owner. Points, tiers, codes, and challenges stay with each brand.')}</p>`; }
 function vSettings() {
   return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
   <section class="panel" style="margin-bottom:18px"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
@@ -1167,6 +1173,7 @@ function vSettings() {
     <p class="meta" id="rp_${p.id}" style="margin:0 0 12px">${kept(hasPets(p) ? 'Rep profiles ask for each pet\'s name and sizes, and our templates talk about pets.' : 'Rep profiles skip pets. We ask for name and Instagram, and our templates fit any brand.')}</p>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-bottom:4px"><input name="tchat" type="checkbox" style="width:auto" ${st.team_chat === false ? '' : 'checked'} aria-describedby="tc_${p.id}"> Team chat</label>
     <p class="meta" id="tc_${p.id}" style="margin:0 0 12px">${kept(st.team_chat === false ? 'Team chat is off. Reps can still message you privately. Turn it on to bring the chat and its messages back.' : 'One group chat for you and all your reps. Turn it off to hide it and stop new posts. Private messages keep working.')}${st.team_chat === false && /team chat/i.test(JSON.stringify(st.optin || {})) ? ' ' + kept('Your rep program below still mentions the team chat, so you may want to edit it.') : ''}</p>
+    ${famPick(p)}
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
     <label>Points per invite who joins<input name="ip" type="number" min="0" value="${h(rw.invite_points ?? 50)}"></label>
     <label>Bonus after their first post<input name="ipp" type="number" min="0" value="${h(rw.invite_post_points ?? 25)}"></label>
@@ -2070,7 +2077,10 @@ document.addEventListener('submit', e => {
     // Saved once the owner changes it, or when it's already saved. Until then the app and pages keep guessing.
     { const on = f.rpets.checked; if (typeof st.pets === 'boolean' || on !== hasPets(p)) next.pets = on; }
     const chat = f.tchat.checked, flip = chat !== (st.team_chat !== false);
-    return act(async () => { const r = await sb.from('programs').update({ settings: next }).eq('id', p.id); return r.error || !flip ? r : sb.rpc('collabist_set_team_chat', { p: p.id, turn_on: chat }); }, flip ? `Saved. Team chat is ${chat ? 'on' : 'off'}` : 'Saved'); }
+    const famWas = S.programs.find(o => o.id !== p.id && o.account_id === p.account_id && famKey(o) === famKey(p))?.id || '', famNow = f.fam ? f.fam.value : famWas, famFlip = famNow !== famWas;
+    return act(async () => { let r = await sb.from('programs').update({ settings: next }).eq('id', p.id); if (!r.error && flip) r = await sb.rpc('collabist_set_team_chat', { p: p.id, turn_on: chat });
+      if (!r.error && famFlip) r = await sb.rpc('collabist_set_family', { p: p.id, with_brand: famNow || null }); return r; },
+      flip ? `Saved. Team chat is ${chat ? 'on' : 'off'}` : famFlip ? (famNow ? `Saved. ${p.name} is with ${progName(famNow)}` : `Saved. ${p.name} is on its own`) : 'Saved'); }
 
   if (e.target.id === 'chForm' && !S.ch) { e.preventDefault(); const v = k => $('#' + k).value.trim();
     if (!v('c_title')) return toast('Add a title first');
