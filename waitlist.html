@@ -6,9 +6,9 @@
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <title>Founding Brands · The Collabist</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
-<meta name="description" content="The ambassador app your reps never have to leave. 50 Founding Brands get 40% off for life.">
+<meta name="description" content="The ambassador app your reps never have to leave. 25 Founding Brands get 40% off for life.">
 <meta property="og:title" content="The Collabist · Founding Brands">
-<meta property="og:description" content="50 brands get 40% off for life. Reps always join free.">
+<meta property="og:description" content="25 brands get 40% off for life. Reps always join free.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
@@ -108,7 +108,7 @@ footer a{color:var(--mute);margin-right:16px}
       <h1>The rep app your ambassadors <em>never have to leave.</em></h1>
       <p class="lede">Codes, links, shop pages, challenges, and rewards in one place. Bring your reps over once, and their codes come with&nbsp;them.</p>
       <a class="cta" href="#join">Claim a Founding spot</a>
-      <p class="count" id="count"><b>50</b> Founding spots · 40% off for life</p>
+      <p class="count" id="count"><b>25</b> Founding spots · 40% off for life</p>
     </div>
     <div class="phone" aria-hidden="true"><div class="screen">
       <div class="sbar"><span>9:41</span><span>●●●</span></div>
@@ -133,7 +133,7 @@ footer a{color:var(--mute);margin-right:16px}
 
 <section class="band" id="join" style="padding-top:8px"><div class="wrap join">
   <div>
-    <h2>The Founding <em>50</em></h2>
+    <h2>The Founding <em>25</em></h2>
     <ul class="list">
       <li><strong>40% off your plan for life,</strong> as long as you stay.</li>
       <li><strong>Free concierge setup:</strong> we move your reps, codes, and links over for you.</li>
@@ -168,7 +168,7 @@ footer a{color:var(--mute);margin-right:16px}
 
 <script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script>
-// Monthly / Yearly prices on the Founding 50 table.
+// Monthly / Yearly prices on the Founding 25 table.
 document.querySelectorAll('.billing button').forEach(b => b.addEventListener('click', () => {
   const on = b.dataset.bill;
   document.querySelectorAll('.billing button').forEach(x => x.setAttribute('aria-pressed', String(x === b)));
@@ -241,7 +241,7 @@ function card(d, fresh) {
 async function stats() {
   const [{ data }, spots] = await Promise.all([sb.rpc('waitlist_stats'), sb.rpc('collabist_founding_spots_left')]);
   if (!data && typeof spots.data !== 'number') return;
-  const left = typeof spots.data === 'number' ? spots.data : (data?.founding_left ?? 50);
+  const left = typeof spots.data === 'number' ? spots.data : (data?.founding_left ?? 25);
   $('#count').innerHTML = `<b>${h(left)}</b> Founding spots left · 40% off for life` + (data?.total >= 25 ? ` · ${h(data.total)} brands waiting` : '');
 }
 

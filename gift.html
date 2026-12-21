@@ -192,8 +192,16 @@ const wishSpent = () => wish && !wish.skip ? Math.round(wish.picks.reduce((s, e)
 const toSpend = () => Math.round((limit() - spent() - wishSpent()) * 100) / 100;
 const wanted = () => [...fixed(), ...groups().map(([g, list]) => list.find(it => it.id === chose[g])).filter(Boolean)];
 const slot = it => it.group || it.id;
-/** What the brand chose to ask. Gifts made before that setting existed ask about both. */
-const asks = k => gift?.rules?.ask?.[k] !== false;
+// Whether a brand's reps have pets: its own setting (settings.pets), else our guess, the same as the app and the brand dashboard (Dec 21).
+let brands = [];   // the rep's brands (programs they can read), for settings.pets
+const PET_SHOPS = ['7deaa58d-9f3a-4f2a-adc3-65c21cb272a1', '449a077f-4f27-4277-883a-072a24f97db2'];
+const PET_WORDS = /\b(dogs?|cats?|pets?|pups?|pupp(y|ies)|kitt(en|y)s?|paws?|leash(es)?|collars?|harness(es)?)\b/i;
+const hasPets = b => typeof b.settings?.pets === 'boolean' ? b.settings.pets : PET_SHOPS.includes(b.id) || [b.name, b.instagram_handle, b.settings?.about, b.settings?.storefront_url].some(x => x && PET_WORDS.test(x));
+const petSet = id => { const v = brands.find(b => b.id === id)?.settings?.pets; return typeof v === 'boolean' ? v : null; };
+async function loadBrands() { const r = await sb.from('programs').select('id,name,instagram_handle,settings'); brands = (!r.error && r.data) || []; }
+/** What the brand chose to ask. Gifts made before that setting existed ask about both.
+ *  A brand that said its reps don't have pets never asks about pets. With no gift open, pets come up when any of the rep's brands has them. */
+const asks = k => k === 'pets' && !gift ? !brands.length || brands.some(hasPets) : gift?.rules?.ask?.[k] !== false && !(k === 'pets' && petSet(gift?.program_id) === false);
 const named = () => !asks('pets') ? [] : pets.map((p, i) => ({ ...p, i })).filter(p => p.name.trim());
 const perPet = k => (gift.rules?.per_pet || []).includes(k);
 const asksPet = it => !oneSize(it) || perPet(slot(it));
@@ -471,9 +479,9 @@ function render() {
   const sent = preview || change ? [] : gifts.filter(g => ['chosen', 'ordered', 'shipped'].includes(g.status));
   const done = sent.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${sent.map(status).join('')}</ul></section>` : '';
   if (!gift) {
-    $('#view').innerHTML = `${rvPanel()}${done}<section class="panel${done ? ' mt' : ''}"><h2>Be gift <em>ready</em></h2><p class="lead">${h(kept('No gift is waiting right now. Add your pets and where to ship, and your next one takes a minute.'))}</p>${petsView()}${shipView()}<button class="b" id="save" style="width:100%" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button></section>`; return; }
+    $('#view').innerHTML = `${rvPanel()}${done}<section class="panel${done ? ' mt' : ''}"><h2>Be gift <em>ready</em></h2><p class="lead">${h(kept(asks('pets') ? 'No gift is waiting right now. Add your pets and where to ship, and your next one takes a minute.' : 'No gift is waiting right now. Add where to ship, and your next one takes a minute.'))}</p>${petsView()}${shipView()}<button class="b" id="save" style="width:100%" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button></section>`; return; }
   const many = !change && open().length > 1 ? `<section class="panel" style="margin-bottom:18px"><label style="margin:0">You have ${open().length} gifts to choose<select id="which">${open().map((g, i) => `<option value="${h(g.id)}" ${g.id === gift.id ? 'selected' : ''}>${h(g.brand)}${open().filter(x => x.brand === g.brand).length > 1 ? ` (gift ${i + 1})` : ''}</option>`).join('')}</select></label></section>` : '';
-  const cap = gift.rules?.cap && gift.rules?.wish ? `<p class="meta">${h(kept(`This gift goes up to ${money(+gift.rules.cap)} in all${gift.rules.cap_multi > gift.rules.cap ? `, or ${money(+gift.rules.cap_multi)} if you have two or more pets` : ''}.`))}</p>` : '';
+  const cap = gift.rules?.cap && gift.rules?.wish ? `<p class="meta">${h(kept(`This gift goes up to ${money(+gift.rules.cap)} in all${asks('pets') && gift.rules.cap_multi > gift.rules.cap ? `, or ${money(+gift.rules.cap_multi)} if you have two or more pets` : ''}.`))}</p>` : '';
   const below = it => petPick(it) + sizes(it) + sizeNote(it) + extrasView(it);
   const need = missing(), ask = extras().length;
   $('#view').innerHTML = (preview ? `<section class="hint" style="margin-bottom:18px"><b>This is a preview.</b> ${h(kept("It's what a rep sees. Try every pick. Nothing here is sent, ordered, or saved."))}</section>` : rvPanel() + many) + `<section class="panel">${change ? `<h2>${swap ? `${h(gift.rep_name)}'s <em>picks</em>` : 'Change your <em>picks</em>'}</h2><p class="lead">${h(kept(swap ? `Swap anything below. We'll place a new $0 order and let ${gift.rep_name} know what changed.` : `Swap anything below. Your new picks replace the old ones${gift.order_name ? ' in ' + gift.order_name : ''}.`))}</p>` : `<h2>A gift from <em>${h(gift.brand)}</em></h2>`}
@@ -575,6 +583,7 @@ async function saveDetails() {
   if (!m) await load(); else redraw(); toast(m || "Saved. You're ready for your next gift.");
 }
 async function loadSwap() {
+  await loadBrands();
   const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'swap_view', gift_id: swap } });
   let m = ''; if (r.error) { m = r.error.message; try { m = (await r.error.context.json()).error || m; } catch {} }
   if (m || !r.data?.gift) return empty("This gift can't be <em>changed</em>", m || 'Go back to Gifting and try again.');
@@ -588,7 +597,8 @@ async function load() {
   const [g, d, p] = await Promise.all([
     preview ? sb.functions.invoke('collabist-gifts', { body: { action: 'boxes', box_id: preview } }) : sb.rpc('collabist_my_gifts'),
     sb.from('dogs').select('*').eq('rep_id', user.id).order('name'),
-    sb.from('rep_private').select('address,email,gift_colors').eq('rep_id', user.id).maybeSingle()
+    sb.from('rep_private').select('address,email,gift_colors').eq('rep_id', user.id).maybeSingle(),
+    loadBrands()
   ]);
   if (g.error) return empty('Something went <em>wrong</em>', preview ? "We couldn't open this preview. Sign in with the email you use for your brand, then try again." : "We couldn't load your gifts. Refresh the page to try again.");
   gifts = preview ? (g.data?.boxes || []).map(b => ({ ...b, status: 'offered', options_left: {} })) : g.data || [];

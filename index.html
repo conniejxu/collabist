@@ -212,6 +212,15 @@ const inBrand = pid => S.brand === 'all' || pid === S.brand;
 const repName = id => { const r = S.reps[id]; return r ? (r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '')) : 'Rep'; };
 const dogOf = id => S.dogs.find(d => d.rep_id === id);
 const dogsOf = id => S.dogs.filter(d => d.rep_id === id);
+// A brand says whether its reps have pets (settings.pets, the switch in Settings). Missing: we guess, the same way the app and the gift form do (Dec 21).
+const PET_SHOPS = ['7deaa58d-9f3a-4f2a-adc3-65c21cb272a1', '449a077f-4f27-4277-883a-072a24f97db2'];   // Fur Elise and Elise Galleria
+const PET_WORDS = /\b(dogs?|cats?|pets?|pups?|pupp(y|ies)|kitt(en|y)s?|paws?|leash(es)?|collars?|harness(es)?)\b/i;
+const hasPets = p => !p ? false : typeof p.settings?.pets === 'boolean' ? p.settings.pets : PET_SHOPS.includes(p.id) || [p.name, p.instagram_handle, p.settings?.about, p.settings?.storefront_url].some(x => x && PET_WORDS.test(x));
+const progOf = id => S.programs.find(p => p.id === id), petsAt = id => hasPets(progOf(id));
+/** The brand a new challenge or form starts on: the one picked at the top, else the first. */
+const startPid = () => S.brand !== 'all' ? S.brand : S.programs[0]?.id;
+/** The brands on screen ask about pets: the one picked at the top, or any of them under All brands. */
+const petsInView = () => S.brand === 'all' ? S.programs.some(hasPets) : petsAt(S.brand);
 const tiersFor = pid => (S.programs.find(p => p.id === pid)?.settings?.tiers) || [{name:'Rising',min:0},{name:'Insider',min:600},{name:'Icon',min:1500}];
 const tierOf = (pid, pts) => { let t = tiersFor(pid)[0]; for (const x of tiersFor(pid)) if (pts >= x.min) t = x; return t; };
 const ptsOf = (rid, pid) => S.points.filter(p => p.rep_id === rid && (pid ? p.program_id === pid : inBrand(p.program_id))).reduce((a, p) => a + p.points, 0);
@@ -500,8 +509,8 @@ function vChallenges() {
 }
 function challengeForm() {
   return `<form id="chForm"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
-  <label>Title<input id="c_title" required placeholder="Style your holiday walk"></label>
-  <label>What to post<textarea id="c_brief" placeholder="A reel or carousel of your walk set in a holiday scene. Tag @furelisepets."></textarea></label>
+  <label>Title<input id="c_title" required placeholder="${petsInView() ? 'Style your holiday walk' : 'Your holiday season'}"></label>
+  <label>What to post<textarea id="c_brief" placeholder="${petsInView() ? 'A reel or carousel of your walk set in a holiday scene.' : 'A reel or carousel set in a holiday scene.'} Tag @yourbrand."></textarea></label>
   <div class="f2"><label>Type<select id="c_kind">${Object.entries(KIND).map(([k, v]) => `<option value="${k}">${h(v)}</option>`).join('')}</select></label>
   <label>Bonus points<input id="c_pts" type="number" min="0" value="25"></label>
   <label>Opens<input id="c_open" type="date" value="${today()}"></label><label>Due<input id="c_due" type="date"></label>
@@ -560,10 +569,10 @@ function vReps() {
   const ids = [...new Set(mem.map(m => m.rep_id))];
   if (!ids.length) return `<div class="empty"><h2>No reps <em>yet</em></h2><p>${kept('Moving from another rep app or a spreadsheet? Import your reps below and they keep their codes and links.')}</p></div>${invitedPanel()}${offPanel()}${importPanel()}`;
   const rows = ids.map(id => ({ id, pts: ptsOf(id), brands: mem.filter(m => m.rep_id === id) })).sort((a, b) => b.pts - a.pts);
-  const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id));
+  const codeAsks = S.members.some(m => m.code_status === 'pending' && inBrand(m.program_id)), pc = petsInView();
   return `${invitedPanel()}${codeAsks ? codesPanel().replace('class="panel mt"', 'class="panel" style="margin-bottom:18px"') : ''}<div class="row sp"><h2>The <em>roster</em></h2>${teamMsg()}</div><p class="lead">${ids.length} ${ids.length === 1 ? 'rep' : 'reps'}${S.brand === 'all' ? ' across your brands' : ''}.</p>
-  <div class="scroll panel"><table><thead><tr><th>Rep</th><th>Dog</th><th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
-    return `<tr id="rep-${h(id)}"><td><div class="who">${rpName(id, pid, repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}<div style="margin-top:6px">${trBtn(id, pid)}</div></td><td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td><td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${offPanel()}${codeAsks ? '' : codesPanel()}${importPanel()}`;
+  <div class="scroll panel"><table><thead><tr><th>Rep</th>${pc ? '<th>Dog</th>' : ''}<th>Brands</th><th>Tier</th><th class="n">Season pts</th><th>Code</th><th>Email</th><th>Paid as</th><th></th></tr></thead><tbody>${rows.map(({ id, pts, brands }) => { const r = S.reps[id] || {}; const d = dogOf(id); const p = S.priv[id] || {}; const pid = S.brand === 'all' ? brands[0]?.program_id : S.brand;
+    return `<tr id="rep-${h(id)}"><td><div class="who">${rpName(id, pid, repName(id))}</div><div class="meta">${h(r.handle || '')}</div>${termsLine(pid, id)}<div style="margin-top:6px">${trBtn(id, pid)}</div></td>${!pc ? '' : `<td>${d ? dogsOf(id).map(d => h(d.name) + (d.breed ? ` <span class="meta">· ${h(d.breed)}</span>` : '') + (d.size ? ` <span class="meta">(${h(d.size)})</span>` : '')).join('<br>') : '<span class="meta">—</span>'}</td>`}<td>${brands.map(b => `<span class="pill ${b.status === 'active' ? 'ok' : 'warn'}">${h(progName(b.program_id))}</span>`).join(' ')}</td><td>${S.tierEdit === id + '|' + pid ? tierPicker(id, pid) : (() => { const x = rwRep(pid, id); const edit = tierNames(pid).length ? ` <button class="b sm ghost" style="padding:2px 9px" data-act="tierEdit" data-id="${h(id)}" data-p="${h(pid)}" aria-label="Edit ${h(repName(id))}'s tier">Edit</button>` : ''; if (!x) return `<span class="pill">${h(brands.find(b => b.program_id === pid)?.tier || tierOf(pid, pts).name)}</span>${edit}`; const st = x.status === 'paused' ? ' <span class="pill warn">Paused</span>' : x.status === 'away' ? ' <span class="pill">Away</span>' : ''; return `<span class="pill">${h(x.tier)}</span>${edit}${st}${x.streak_months ? `<div class="meta">${x.streak_months}-mo streak</div>` : ''}`; })()}</td><td class="n">${pts}</td><td class="meta">${brands.map(b => b.discount_code ? (b.referral_link ? `<a href="${h(b.referral_link)}" target="_blank" rel="noopener">${h(b.discount_code)}</a>` : h(b.discount_code)) : '').filter(Boolean).join(', ') || '—'}</td><td class="meta">${h(p.email || '')}</td><td class="meta">${h(p.payout_method || '')}</td><td>${(() => { const on = brands.filter(b => !['rotated', 'left'].includes(b.status)); return on.length ? `<button class="b sm ghost" style="white-space:nowrap" data-act="repRemove" data-id="${id}" data-p="${on.map(b => b.program_id).join(',')}">Remove</button>` : `<button class="b sm ghost" style="white-space:nowrap" data-act="repBack" data-id="${id}" data-p="${brands.map(b => b.program_id).join(',')}">Add back</button>`; })()}</td></tr>`; }).join('')}</tbody></table></div><p class="meta" style="margin-top:8px">${kept('Remove takes a rep off the team and keeps their past posts and points. You can add them back any time.')}</p>${offPanel()}${codeAsks ? '' : codesPanel()}${importPanel()}`;
 }
 function vApps() {
   const forms = S.forms.filter(f => inBrand(f.program_id));
@@ -662,10 +671,12 @@ const REQS = ['Tag @{handle}', 'Use your code in the caption', 'Show {product} c
 const REQ_GROUPS = [['Tag and credit', [0, 1, 3]], ['What to show', [2, 6]], ['Format', [4, 5, 7, 8]], ['Posting', [9, 10]]];
 const TPL_GROUPS = [['Posts and Stories', ['seasonal', 'spotlight', 'unboxing', 'stories']], ['Feedback', ['test', 'survey', 'program']], ['Clips, meetups, and referrals', ['ads', 'meetup', 'refer']]];
 const TPL_ABOUT = { seasonal: 'A reel or carousel in a seasonal scene', spotlight: 'One product and one thing they like', unboxing: 'Opening the package and the first try', stories: 'Three Stories in one day', test: 'Two weeks of use, then a short survey', survey: 'A two-minute product survey', program: 'How the season is going for them', ads: 'Raw clips for your ads, no posting', meetup: 'A walk and photos together', refer: 'Points when a friend is approved' };
-function seasonal() { const m = new Date().getMonth() + 1;
+function seasonal(pets = true) { const m = new Date().getMonth() + 1;
+  if (!pets) { const [n, sc] = m >= 11 ? ['Holiday season', 'a holiday scene, at home or out'] : m <= 2 ? ['Cozy winter day', 'a cozy winter moment at home or out in the snow'] : m <= 5 ? ['Spring day', 'a spring day with flowers or fresh greenery'] : m <= 8 ? ['Summer day out', 'a sunny day out: patio, beach, or park'] : ['Fall day', 'fall leaves, layers, and golden light'];
+    return ['seasonal', n, 'post', n + ' with {product}', 'Post a reel or carousel with {product}, set in ' + sc + '.', 25, 10, [0, 2, 1, 3], []]; }
   const [n, sc] = m >= 11 ? ['Holiday walk', 'a holiday scene, indoors or out'] : m <= 2 ? ['Cozy winter day', 'a cozy winter moment at home or on a snowy walk'] : m <= 5 ? ['Spring stroll', 'a spring walk with flowers or fresh greenery'] : m <= 8 ? ['Summer day out', 'a sunny day out: patio, beach, or park'] : ['Fall walk', 'fall leaves, layers, and golden light'];
   return ['seasonal', n, 'post', 'Style your ' + n.toLowerCase(), 'Post a reel or carousel of your dog in {product}, set in ' + sc + '.', 25, 10, [0, 2, 1, 3], []]; }
-const CH_TPL = () => [seasonal(),
+const CH_TPL_PETS = () => [seasonal(),
   ['spotlight', 'Product spotlight', 'post', 'Spotlight: {product}', 'Show {product} on your dog and one thing you like about it, in your own words.', 25, 7, [0, 2, 1, 3], []],
   ['unboxing', 'Unboxing', 'post', 'Unbox {product}', 'Film opening your package and your dog\'s first try of {product}.', 25, 5, [0, 4, 5, 3], []],
   ['stories', 'Story set', 'story_set', 'A day with {product}', 'Share three stories in one day: putting on {product}, out on a walk, and your code with a link.', 15, 7, [0, 1], []],
@@ -675,6 +686,30 @@ const CH_TPL = () => [seasonal(),
   ['ads', 'Clips for ads', 'post', 'Raw clips of {product}', 'Send 3–5 short raw clips of your dog in {product}. No posting needed.', 30, 10, [4, 7, 8, 6], []],
   ['meetup', 'Meetup', 'event', 'Rep meetup', 'Join us for a walk and photos together. Bring your pup in your favorite piece.', 50, 14, [0], []],
   ['refer', 'Refer a rep', 'refer_rep', 'Bring a friend onto the team', 'Invite a friend to apply. You earn points when they\'re approved.', 50, 30, [], []]];
+/** Brands whose reps don't have pets get the same questions without the dog, as in the app (Dec 21). null leaves the question out. */
+const PLAIN = {
+  'How often has your dog worn or used {product} in the past two weeks?': { text: 'How often have you used {product} in the past two weeks?' },
+  'How did {product} fit your dog?': { text: 'How did {product} fit?' },
+  'What did you use to choose a size?': { options: ['The size chart', 'My usual size', 'Reviews', 'Someone\'s advice', 'It was a guess'] },
+  'Where do you usually shop for pet products? Pick any.': { text: 'Where do you usually shop for products like {product}? Pick any.', options: ['Brand websites', 'Amazon', 'Department stores', 'Small shops', 'Instagram or TikTok shops', 'Other'] },
+  'Which of these would you be most interested in next?': { options: ['New colors', 'New sizes', 'Gift sets', 'Accessories', 'Limited editions', 'None of these'] },
+  'What\'s one thing you wish existed for your dog?': { text: 'What\'s one thing you wish {brand} made?' },
+  'Which colors would you pick for your dog? Pick any.': { text: 'Which colors would you pick? Pick any.' },
+  'Do you work with other pet brands right now?': { text: 'Do you work with other brands right now?' },
+  'Anything new we should know, like a move, a new pup, or a new account?': { text: 'Anything new we should know, like a move or a new account?' },
+  'Has your dog done a photo shoot before?': { text: 'Have you done a photo shoot before?' },
+  'What size does your dog usually wear?': null, 'Has your dog\'s size changed since last season?': null };
+const plainQs = l => l.map(q => !(q.text in PLAIN) ? q : PLAIN[q.text] && { ...q, ...PLAIN[q.text] }).filter(Boolean);
+const bankFor = pets => pets ? BANK : BANK.map(([g, qs]) => [g, plainQs(qs)]);
+const appBank = pets => [['For applications', APPQ], ['For returning reps', RETQ], ['For campaigns and shoots', CASTQ]].map(([g, qs]) => [g, pets ? qs : plainQs(qs)]);
+const formTpl = pets => pets ? FORM_TPL : FORM_TPL.map(([id, n, aud, intro, qs]) => [id, n, aud, intro.replace('about you and your pup.', 'about you.').replace('We\'re casting pups for', 'We\'re casting reps for'), plainQs(qs)]);
+const formAbout = pets => pets ? FORM_ABOUT : { ...FORM_ABOUT, casting: 'Casting reps for a shoot or campaign' };
+const tplAbout = pets => pets ? TPL_ABOUT : { ...TPL_ABOUT, meetup: 'A get-together and photos' };
+/** The same challenge templates without the dog, for a brand whose reps don't have pets. */
+const CH_PLAIN = { spotlight: 'Show {product} in your day and one thing you like about it, in your own words.', unboxing: 'Film opening your package and your first try of {product}.',
+  stories: 'Share three stories in one day: {product} up close, {product} in your day, and your code with a link.', ads: 'Send 3–5 short raw clips of {product} in use. No posting needed.',
+  meetup: 'Join us for a get-together and photos. Bring your favorite thing from us.' };
+const CH_TPL = (pets = true) => pets ? CH_TPL_PETS() : CH_TPL_PETS().map(t => t[0] === 'seasonal' ? seasonal(false) : [t[0], t[1], t[2], t[3], CH_PLAIN[t[0]] || t[4], t[5], t[6], t[7], plainQs(t[8])]);
 const fill = (s, pid, product) => { const p = S.programs.find(x => x.id === pid) || {};
   return String(s).replaceAll('{product}', product || 'the product').replaceAll('{brand}', p.name || 'the brand').replaceAll('{handle}', p.instagram_handle || 'brand'); };
 const fillQ = (q, pid, product) => ({ ...q, id: uid(), text: fill(q.text, pid, product), options: (q.options || []).map(o => fill(o, pid, product)) });
@@ -704,10 +739,11 @@ function ownQ(act) { const text = $('#' + act + '_text').value.trim(); if (!text
 S.ch = null; // draft
 function chStart(t) { const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.id; const due = new Date(Date.now() + t[6] * 864e5).toISOString().slice(0, 10);
   S.ch = { tpl: t, pid, product: '', title: fill(t[3], pid), brief: fill(t[4], pid), kind: t[2], points: t[5], due, spots: '', tier: '', reqs: new Set(t[7].map(i => fill(REQS[i], pid))), qs: t[8].map(q => fillQ(q, pid)), dirty: {} }; }
-function chRefill() { const c = S.ch, t = c.tpl; if (!c.dirty.title) c.title = fill(t[3], c.pid, c.product); if (!c.dirty.brief) c.brief = fill(t[4], c.pid, c.product);
+function chRefill() { const c = S.ch; if (c.tpl[0] !== 'blank') c.tpl = CH_TPL(petsAt(c.pid)).find(x => x[0] === c.tpl[0]) || c.tpl; const t = c.tpl; if (!c.dirty.title) c.title = fill(t[3], c.pid, c.product); if (!c.dirty.brief) c.brief = fill(t[4], c.pid, c.product);
   c.reqs = new Set(t[7].map(i => fill(REQS[i], c.pid, c.product))); if (!c.dirty.qs) c.qs = t[8].map(q => fillQ(q, c.pid, c.product)); }
 function studio() {
-  if (!S.ch) return `<p class="meta">${kept('Pick a starting point. Everything is filled in for you, and you can change any of it.')}</p>${(all => TPL_GROUPS.map(([g, ids]) => `<p class="tplg">${g}</p><div class="tpls">${ids.map(id => all.find(t => t[0] === id)).filter(Boolean).map(t => `<button type="button" class="tpl" data-act="chTpl" data-id="${t[0]}"><b>${h(t[1])}</b><span>${h(TPL_ABOUT[t[0]] || '')}</span><small>${t[5]} points · ${t[6]} days</small></button>`).join('')}</div>`).join(''))(CH_TPL())}<p class="tplg">Something else</p><div class="tpls"><button type="button" class="tpl" data-act="chTpl" data-id="blank"><b>Start from scratch</b><span>A blank challenge you fill in</span></button></div>`;
+  const pets0 = petsAt(startPid());
+  if (!S.ch) return `<p class="meta">${kept('Pick a starting point. Everything is filled in for you, and you can change any of it.')}</p>${(all => TPL_GROUPS.map(([g, ids]) => `<p class="tplg">${g}</p><div class="tpls">${ids.map(id => all.find(t => t[0] === id)).filter(Boolean).map(t => `<button type="button" class="tpl" data-act="chTpl" data-id="${t[0]}"><b>${h(t[1])}</b><span>${h(tplAbout(pets0)[t[0]] || '')}</span><small>${t[5]} points · ${t[6]} days</small></button>`).join('')}</div>`).join(''))(CH_TPL(pets0))}<p class="tplg">Something else</p><div class="tpls"><button type="button" class="tpl" data-act="chTpl" data-id="blank"><b>Start from scratch</b><span>A blank challenge you fill in</span></button></div>`;
   const c = S.ch, survey = ['survey', 'product_test'].includes(c.kind);
   return `<form id="chForm"><div class="row sp"><span class="pill">${h(c.tpl[1])}</span><button type="button" class="b sm ghost" data-act="chBack">Change template</button></div>
   <div class="f2 mt"><label>Brand<select id="c_prog">${S.programs.map(p => `<option value="${p.id}" ${c.pid === p.id ? 'selected' : ''}>${h(p.name)}</option>`).join('')}</select></label>
@@ -715,7 +751,7 @@ function studio() {
   <label>Title<input id="c_title" required value="${h(c.title)}"></label>
   <label>What to post<textarea id="c_brief">${h(c.brief)}</textarea></label>
   ${c.kind === 'survey' ? '' : `<p class="meta">Checklist for reps · ${c.reqs.size} ticked. The usual ones for this template are already on.</p><div class="reqs">${REQ_GROUPS.map(([g, ix]) => `<div><h4>${g}</h4>${ix.map(i => fill(REQS[i], c.pid, c.product)).map(r => `<button type="button" class="req" data-act="chReq" data-r="${h(r)}" aria-pressed="${c.reqs.has(r)}">${h(r)}</button>`).join('')}</div>`).join('')}</div>`}
-  ${survey ? `<h3 class="mt">Questions <span class="meta">· ${c.qs.length} · about ${Math.max(1, Math.ceil(c.qs.length * 15 / 60))} min</span></h3>${c.qs.length > 10 ? `<p class="meta" style="color:var(--warn)">${kept('Long surveys get rushed answers. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(c.qs, 'chQ')}${bankPicker(BANK, 'chBank', c.pid, c.product, c.qs)}` : ''}
+  ${survey ? `<h3 class="mt">Questions <span class="meta">· ${c.qs.length} · about ${Math.max(1, Math.ceil(c.qs.length * 15 / 60))} min</span></h3>${c.qs.length > 10 ? `<p class="meta" style="color:var(--warn)">${kept('Long surveys get rushed answers. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(c.qs, 'chQ')}${bankPicker(bankFor(petsAt(c.pid)), 'chBank', c.pid, c.product, c.qs)}` : ''}
   <p class="meta mt">Bonus points</p><div class="chips">${[10, 15, 25, 40, 50, 100].map(n => `<button type="button" class="chip" data-act="chPts" data-n="${n}" aria-pressed="${c.points === n}">${n}</button>`).join('')}</div>
   <div class="f2 mt"><label>Opens<input id="c_opens" type="date" min="${today()}" value="${h(c.opens || today())}"></label><label>Due<input id="c_due" type="date" value="${h(c.due)}"></label>
   <label>Spots (blank = unlimited)<input id="c_spots" type="number" min="1" value="${h(c.spots)}"></label>
@@ -755,15 +791,15 @@ function formsPanel() {
     <p class="meta">${h(kept(AUD[f.audience]?.[1] || ''))}</p>
     <label>Welcome note<textarea id="fd_intro">${h(f.intro || '')}</textarea></label>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text)"><input id="fd_open" type="checkbox" style="width:auto" ${f.status === 'open' ? 'checked' : ''}> Open for applications</label>
-    <h3 class="mt">Questions <span class="meta">· ${f.questions.length}</span></h3><p class="meta">${kept('Always asked: name, Instagram, dog\'s name, and breed.')}</p>
+    <h3 class="mt">Questions <span class="meta">· ${f.questions.length}</span></h3><p class="meta">${kept(petsAt(f.program_id) ? 'Always asked: name, Instagram, dog\'s name, and breed.' : 'Always asked: name and Instagram.')}</p>
     ${f.questions.length > 8 ? `<p class="meta" style="color:var(--warn)">${kept('Long forms lose applicants. Try to keep it to 8 or fewer.')}</p>` : ''}${qList(f.questions, 'fdQ')}
-    ${bankPicker([['For applications', APPQ], ['For returning reps', RETQ], ['For campaigns and shoots', CASTQ]], 'fdBank', f.program_id, '', f.questions)}
+    ${bankPicker(appBank(petsAt(f.program_id)), 'fdBank', f.program_id, '', f.questions)}
     <div class="row mt"><button class="b">Save form</button>${!f.isNew ? `<button type="button" class="b ghost" data-act="fdLink" data-id="${f.id}">Copy link</button>` : ''}</div></form></section>`; }
   return `<section class="panel"><div class="row sp"><h3>Application forms</h3></div>
   <p class="meta">${kept('Make a different form for each kind of applicant. Share a form\'s link anywhere: it works in any browser.')}</p>
   ${list.length ? `<ul class="list">${list.map(f => `<li><div><div class="who">${h(f.name)} <span class="meta">· ${h(progName(f.program_id))}</span></div><div class="meta"><span class="pill">${h(AUD[f.audience]?.[0] || f.audience)}</span> ${f.questions.length} questions · ${f.status === 'open' ? 'open' : 'closed'}${f.closes_on ? ' · closes ' + h(fmt(f.closes_on)) : ''}</div></div>
     <div class="row"><button class="b sm ghost" data-act="fdEdit" data-id="${f.id}">Edit</button><button class="b sm ghost" data-act="fdLink" data-id="${f.id}">Copy link</button><button class="b sm ghost" data-act="fdDup" data-id="${f.id}">Duplicate</button><button class="b sm ghost" data-act="fdDel" data-id="${f.id}">Delete</button></div></li>`).join('')}</ul>` : '<p class="meta">No forms yet.</p>'}
-  <h3 class="mt">New form</h3><p class="meta">Who is this form for?</p><div class="picks">${FORM_TPL.map(t => `<button type="button" class="pick" data-act="fdTpl" data-id="${t[0]}"><span><b>${h(t[1])}</b>${h(FORM_ABOUT[t[0]] || AUD[t[2]][0])}</span><i>${t[4].length ? t[4].length + ' questions' : 'Your own questions'} ›</i></button>`).join('')}</div></section>`;
+  <h3 class="mt">New form</h3><p class="meta">Who is this form for?</p><div class="picks">${formTpl(petsAt(startPid())).map(t => `<button type="button" class="pick" data-act="fdTpl" data-id="${t[0]}"><span><b>${h(t[1])}</b>${h(formAbout(petsAt(startPid()))[t[0]] || AUD[t[2]][0])}</span><i>${t[4].length ? t[4].length + ' questions' : 'Your own questions'} ›</i></button>`).join('')}</div></section>`;
 }
 function fdSync() { const f = S.fd; if (!f || !$('#fd_name')) return; const v = k => $('#' + k).value;
   Object.assign(f, { name: v('fd_name'), program_id: v('fd_prog'), audience: v('fd_aud'), closes_on: v('fd_close') || null, intro: v('fd_intro'), status: $('#fd_open').checked ? 'open' : 'closed' }); }
@@ -783,7 +819,7 @@ function vGifting() {
     const waiting = ms.filter(m => m.status === 'interested');
     const row = m => { const d = dogOf(m.rep_id), r = S.reps[m.rep_id] || {}, pts = ptsOf(m.rep_id, o.program_id), posts = S.points.find(x => x.rep_id === m.rep_id && x.program_id === o.program_id)?.posts || 0;
       return `<li><div><div class="who">${h(repName(m.rep_id))}${r.handle ? ` <span class="meta">· ${h(r.handle)}</span>` : ''}</div>
-      <div class="meta">${d ? h(dogsOf(m.rep_id).map(d => [d.name, d.breed, d.size ? 'size ' + d.size : ''].filter(Boolean).join(' · ')).join(', and ')) : 'No dog details yet'} · ${pts} points · ${posts} posts${S.priv[m.rep_id]?.address ? '' : ' · <b>no address yet</b>'}</div>
+      <div class="meta">${!petsAt(o.program_id) ? '' : (d ? h(dogsOf(m.rep_id).map(d => [d.name, d.breed, d.size ? 'size ' + d.size : ''].filter(Boolean).join(' · ')).join(', and ')) : 'No dog details yet') + ' · '}${pts} points · ${posts} posts${S.priv[m.rep_id]?.address ? '' : ' · <b>no address yet</b>'}</div>
       ${m.note ? `<div class="meta">“${h(m.note)}”</div>` : ''}${m.post_link ? `<div class="meta"><a href="${/^https:\/\//.test(m.post_link) ? h(m.post_link) : '#'}" target="_blank" rel="noopener">See the post</a></div>` : ''}</div>
       <div class="row">${m.status === 'interested' ? `<button class="b sm" data-act="giftPick" data-id="${o.id}" data-r="${m.rep_id}" ${picked.length >= o.spots ? 'disabled' : ''}>Pick</button><button class="b sm ghost" data-act="giftPass" data-id="${o.id}" data-r="${m.rep_id}">Pass</button>` : `<span class="pill ${m.status === 'passed' ? 'warn' : 'ok'}">${h(MSTATUS[m.status])}</span>${m.status === 'matched' ? `<button class="b sm ghost" data-act="giftUnpick" data-id="${o.id}" data-r="${m.rep_id}">Undo</button>` : ''}`}</div></li>`; };
     return `<section class="panel mt"><div class="row sp"><div><h3 style="margin:0">${h(o.title)}</h3><p class="meta">${h(partnerName(o.partner_id))}${S.brand === 'all' ? ' · ' + h(progName(o.program_id)) : ''} · ${picked.length} of ${o.spots} picked${o.closes_on ? ' · closes ' + h(fmt(o.closes_on)) : ''}</p>${o.details ? `<p class="meta">${h(o.details)}</p>` : ''}</div>
@@ -851,20 +887,21 @@ async function sgLoad(force) {
   if (S.sg !== at) return;   // another brand was picked while this loaded
   S.sg.gifts = g.data || []; if (S.sgWait) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null; S.sg.cur = bx.currency || keep?.cur;
   if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.cur = r.currency || S.sg.cur; S.sg.err = r.error || null; }
+  S.sg.petSet = progOf(p.id)?.settings?.pets;
   if (S.sg.petShop == null && S.sg.products?.length) S.sg.petShop = S.sg.products.some(sgPetItem);
   // With one saved gift there's nothing to choose between, so it's ready to send. Clear takes it off.
   const one = S.sg.boxes.length === 1 ? S.sg.boxes[0] : null;
   if (one && !S.sg.mode && !S.sg.cleared && !S.sg.boxId && !S.sg.picked.length && !S.sg.wish && !(one.items || []).some(x => x.hold)) sgFill(S.sg, one);
   sgRedraw();
 }
-/** Pet questions start on only when the store sells things for pets. The brand can change it for each gift. */
+/** Pet questions start on when the brand's reps have pets (settings.pets), else when the store sells things for pets. The brand can change it for each gift. */
 const sgPetItem = x => /\b(dogs?|cats?|pets?|pups?|pupp(y|ies)|kitt(en|y)s?|paws?|leash(es)?|collars?|harness(es)?)\b/i.test(x?.title || '');
-const sgAsks = (sg, k) => sg.ask?.[k] ?? (sg.petShop !== false);
+const sgAsks = (sg, k) => sg.ask?.[k] ?? (k === 'pets' && typeof sg.petSet === 'boolean' ? sg.petSet : sg.petShop !== false);
 /** Puts a saved gift in the send area. Reps who are already ticked stay ticked. */
 function sgFill(sg, b) {
   const names = [...new Set(b.items.map(x => x.group).filter(Boolean))].slice(0, SG_GROUPS.length);
   Object.assign(sg, { boxId: b.id, name: b.name, note: b.note || '', picked: b.items.map(x => x.id), pickedItems: { ...sg.pickedItems, ...Object.fromEntries(b.items.map(x => [x.id, x])) }, groups: Object.fromEntries(b.items.filter(x => x.group).map(x => [x.id, SG_GROUPS[names.indexOf(x.group)]])), gnames: Object.fromEntries(names.map((n, i) => [SG_GROUPS[i], n])),
-    limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', cap2: b.rules?.cap_multi ? String(b.rules.cap_multi) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', wishMax: b.rules?.wish ? String(+b.rules.wish.max || 1) : '3', per: {}, ask: { pets: b.rules?.ask?.pets !== false, colors: b.rules?.ask?.colors !== false } });
+    limits: Object.fromEntries(Object.entries(b.rules?.limits || {}).map(([k, v]) => [k, String(v)])), cap: b.rules?.cap ? String(b.rules.cap) : '', cap2: b.rules?.cap_multi ? String(b.rules.cap_multi) : '', wish: !!b.rules?.wish, wishLabel: b.rules?.wish?.label || '', wishMax: b.rules?.wish ? String(+b.rules.wish.max || 1) : '3', per: {}, ask: { pets: b.rules?.ask?.pets !== false && progOf(sg.pid)?.settings?.pets !== false, colors: b.rules?.ask?.colors !== false } });
   for (const x of b.items) { const k = x.group ? sg.groups[x.id] : x.id; sg.per[k] = (b.rules?.per_pet || []).includes(x.group || x.id); }
 }
 const sgEmpty = sg => Object.assign(sg, { per: {}, boxId: null, name: '', picked: [], note: '', groups: {}, gnames: {}, limits: {}, cap: '', cap2: '', wish: false, wishLabel: '', wishMax: '3', edit: false, ask: {}, mode: '', from: '' });
@@ -1126,6 +1163,8 @@ function vSettings() {
     <p style="margin:0 0 4px"><b>Where gifts can ship</b></p><p class="meta" style="margin:0 0 4px">${kept('Reps choose their country before they pick anything. If a gift can\'t reach them, we tell them right away.')}</p>
     <div data-gship style="margin:0 0 16px">${shipToView(giftShipTo(st))}</div>
     <p style="margin:0 0 4px"><b>Gift stock</b></p>${stockView(p, st)}
+    <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-bottom:4px"><input name="rpets" type="checkbox" style="width:auto" ${hasPets(p) ? 'checked' : ''} aria-describedby="rp_${p.id}"> Your reps have pets</label>
+    <p class="meta" id="rp_${p.id}" style="margin:0 0 12px">${kept(hasPets(p) ? 'Rep profiles ask for each pet\'s name and sizes, and our templates talk about pets.' : 'Rep profiles skip pets. We ask for name and Instagram, and our templates fit any brand.')}</p>
     <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin-bottom:4px"><input name="tchat" type="checkbox" style="width:auto" ${st.team_chat === false ? '' : 'checked'} aria-describedby="tc_${p.id}"> Team chat</label>
     <p class="meta" id="tc_${p.id}" style="margin:0 0 12px">${kept(st.team_chat === false ? 'Team chat is off. Reps can still message you privately. Turn it on to bring the chat and its messages back.' : 'One group chat for you and all your reps. Turn it off to hide it and stop new posts. Private messages keep working.')}${st.team_chat === false && /team chat/i.test(JSON.stringify(st.optin || {})) ? ' ' + kept('Your rep program below still mentions the team chat, so you may want to edit it.') : ''}</p>
     <div class="f2"><label>Rep discount (%)<input name="pct" type="number" min="5" max="50" value="${h(cr.percent ?? 15)}"></label>
@@ -1256,12 +1295,13 @@ async function trOpen(rid, pid) {
 /* ---------- rep profile: who they are and the pets they dress, one tap from any rep's name ---------- */
 const rpName = (rid, pid, name) => rid && S.reps[rid] ? `<button type="button" class="rplink" data-act="repPage" data-id="${h(rid)}" data-p="${h(pid || '')}" aria-label="Open ${h(name || 'this rep')}'s profile">${h(name || 'Rep')}</button>` : h(name || 'Rep');
 function rpView(rid, pid, colors) {
+  const showPets = pid ? petsAt(pid) : petsInView();
   const r = S.reps[rid] || {}, pets = dogsOf(rid), hd = String(r.handle || '').replace(/^@+/, ''), photo = /^https:/.test(r.photo_path || '') ? r.photo_path : '';
   const pet = d => { const facts = [d.sex === 'girl' ? 'Girl' : d.sex === 'boy' ? 'Boy' : '', d.breed || { dog: 'Dog', cat: 'Cat' }[d.kind] || '', d.weight, d.birthday ? `born\u00a0${String(d.birthday).replace(/ /g, '\u00a0')}` : ''].filter(Boolean).join(' · ');
     return `<div class="rpet"><div class="row sp" style="flex-wrap:nowrap"><b class="who">${h(d.name || 'Pet')}</b><span class="meta" style="white-space:nowrap">${d.size ? `Size ${h(d.size)}` : 'No size yet'}</span></div>${facts ? `<div class="meta">${h(facts)}</div>` : ''}${sgInches(d) ? `<div class="meta">${h(sgInches(d).replace(/^./, c => c.toUpperCase()))}</div>` : ''}</div>`; };
   return `<div class="rphead">${photo ? `<img src="${h(photo)}" alt="">` : ''}<div><div class="who" style="font-size:18px">${h(repName(rid))}</div><div class="meta">${[hd ? `<a href="https://www.instagram.com/${encodeURIComponent(hd)}/" target="_blank" rel="noopener">@${h(hd)}</a>` : '', h(r.city || '')].filter(Boolean).join(' · ')}</div></div></div>
     ${r.bio ? `<p style="margin:14px 0 0">${h(r.bio)}</p>` : ''}
-    <h3 style="margin:20px 0 10px">${pets.length === 1 ? 'Their <em>pet</em>' : 'Their <em>pets</em>'}</h3>${pets.length ? pets.map(pet).join('') : `<p class="meta">${h(kept("They haven't added a pet yet."))}</p>`}
+    ${!showPets ? '' : `<h3 style="margin:20px 0 10px">${pets.length === 1 ? 'Their <em>pet</em>' : 'Their <em>pets</em>'}</h3>${pets.length ? pets.map(pet).join('') : `<p class="meta">${h(kept("They haven't added a pet yet."))}</p>`}`}
     ${colors ? `<h3 style="margin:20px 0 4px">Colors they <em>love</em></h3><p style="margin:0">${h(colors)}</p>` : ''}
     <div class="row" style="margin-top:20px">${trBtn(rid, pid)}</div>`;
 }
@@ -1539,18 +1579,18 @@ async function loadNetwork() {
 function vNetwork() {
   if (!S.net && !S.netLoading) loadNetwork();
   const f = S.netF || {};
-  const prog = S.brand !== 'all' ? S.brand : S.programs[0]?.id;
+  const prog = S.brand !== 'all' ? S.brand : S.programs[0]?.id, np = petsAt(prog);
   const card = r => { const dogs = (r.dogs || []).map(d => [d.name, d.breed, d.size ? 'size ' + d.size : ''].filter(Boolean).join(', ')).join(' · ');
     return `<div class="panel" style="display:flex;flex-direction:column;gap:8px"><div class="row sp"><div><div class="who">${h(r.name)}</div><div class="meta">${h([r.handle, r.city].filter(Boolean).join(' · '))}</div></div>
       ${r.on_team ? '<span class="pill ok">On your team</span>' : r.invited ? '<span class="pill">Invited</span>' : ''}</div>
-      ${dogs ? `<div class="meta">🐾 ${h(dogs)}</div>` : ''}${r.bio ? `<div class="meta">“${h(r.bio)}”</div>` : ''}
+      ${dogs && np ? `<div class="meta">🐾 ${h(dogs)}</div>` : ''}${r.bio ? `<div class="meta">“${h(r.bio)}”</div>` : ''}
       <div class="row" style="gap:16px">${[[r.followers != null ? Number(r.followers).toLocaleString() : '—', 'followers'], [r.avg_reach != null ? Number(r.avg_reach).toLocaleString() : '—', 'avg reach'], [r.engagement != null ? r.engagement + '%' : '—', 'engagement'], [r.posts, 'approved posts']].map(([v, l]) => `<div><b style="font:400 24px/1 'Instrument Serif',serif;color:var(--ink)">${h(v)}</b><div class="meta">${l}</div></div>`).join('')}</div>
       <div class="row">${trBtn(r.id, prog)}</div>
       ${!r.on_team && !r.invited ? `<div class="row"><input id="note_${r.id}" placeholder="Add a short note (optional)" maxlength="300" style="flex:1 1 180px"><button class="b sm" data-act="netInvite" data-id="${r.id}">Invite to apply</button></div>` : ''}</div>`; };
-  return `<div class="row sp"><div><h2>Find <em>reps</em></h2><p class="lead">${kept('The Collabist Network: reps who chose to be found by new brands. You see their dog, audience, and track record, never their contact details. Invite the ones you love and they get a note in the app.')}</p></div></div>
+  return `<div class="row sp"><div><h2>Find <em>reps</em></h2><p class="lead">${kept(`The Collabist Network: reps who chose to be found by new brands. You see their ${np ? 'dog, audience, and track record' : 'audience and track record'}, never their contact details. Invite the ones you love and they get a note in the app.`)}</p></div></div>
   <form id="netForm" class="panel" style="margin-bottom:18px"><div class="f2">
-    <label>Search<input id="nq" value="${h(f.q || '')}" placeholder="Breed, city, handle, dog's name"></label>
-    <label>Dog size<select id="nsize"><option value="">Any</option>${['XS','S','M','L','XL'].map(x => `<option ${f.size === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>
+    <label>Search<input id="nq" value="${h(f.q || '')}" placeholder="${np ? "Breed, city, handle, dog's name" : 'City, handle, or name'}"></label>
+    ${np ? `<label>Dog size<select id="nsize"><option value="">Any</option>${['XS','S','M','L','XL'].map(x => `<option ${f.size === x ? 'selected' : ''}>${x}</option>`).join('')}</select></label>` : ''}
     <label>At least this many followers<input id="nmin" type="number" min="0" step="500" value="${h(f.min_followers || '')}" placeholder="0"></label>
     <label style="display:flex;gap:8px;align-items:center;margin-top:22px"><input id="nig" type="checkbox" style="width:auto" ${f.ig_only ? 'checked' : ''}> Instagram connected only</label>
   </div><button class="b">Search</button>${S.programs.length > 1 ? ` <span class="meta">Invites are for ${h(progName(prog))}. Pick another brand at the top to invite for it.</span>` : ''}</form>
@@ -1864,13 +1904,13 @@ document.addEventListener('click', e => {
   if (a === 'hideSetup') { try { localStorage.setItem('collabist-setup-hidden', '1'); } catch {} S.fresh = false; render(); return; }
   if (a === 'newChallenge') { S.tab = 'challenges'; render(); setTimeout(() => $('#c_title')?.focus(), 0); return; }
   const rer = () => { const y = scrollY; render(); scrollTo(0, y); };
-  if (a === 'chTpl') { const tp = id === 'blank' ? ['blank', 'Custom', 'post', '', '', 25, 10, [0], []] : CH_TPL().find(x => x[0] === id); chStart(tp); return rer(); }
+  if (a === 'chTpl') { const tp = id === 'blank' ? ['blank', 'Custom', 'post', '', '', 25, 10, [0], []] : CH_TPL(petsAt(startPid())).find(x => x[0] === id); chStart(tp); return rer(); }
   if (a === 'chBack') { S.ch = null; return rer(); }
   if (a === 'chReq') { chSync(); const r = t.dataset.r; S.ch.reqs.has(r) ? S.ch.reqs.delete(r) : S.ch.reqs.add(r); return rer(); }
   if (a === 'chPts') { chSync(); S.ch.points = +t.dataset.n; return rer(); }
   if (a === 'chQUp') { chSync(); const i = +t.dataset.i, q = S.ch.qs; if (i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]]; S.ch.dirty.qs = true; return rer(); }
   if (a === 'chQDel') { chSync(); S.ch.qs.splice(+t.dataset.i, 1); S.ch.dirty.qs = true; return rer(); }
-  if (a === 'chBank') { chSync(); S.ch.qs.push(...takeBank(BANK, S.ch.pid, S.ch.product)); S.ch.dirty.qs = true; return rer(); }
+  if (a === 'chBank') { chSync(); S.ch.qs.push(...takeBank(bankFor(petsAt(S.ch.pid)), S.ch.pid, S.ch.product)); S.ch.dirty.qs = true; return rer(); }
   if (a === 'chBankOwn') { chSync(); const q = ownQ('chBank'); if (q) { S.ch.qs.push(q); S.ch.dirty.qs = true; rer(); } return; }
   if (a === 'results') return showResults(id);
   if (a === 'closeResults') { $('#resultsBox').innerHTML = ''; return; }
@@ -1931,12 +1971,12 @@ document.addEventListener('click', e => {
     return act(async () => { const r = await sb.from('rep_invites').upsert(rows, { onConflict: 'email,program_id', ignoreDuplicates: true }); if (!r.error) S.importRows = null; return r; }, `Imported ${rows.length} reps`); }
   if (a === 'copyWelcome') { navigator.clipboard?.writeText(welcomeEmail()).then(() => toast('Welcome email copied'), () => toast('Copy failed')); return; }
   if (a === 'formFilter') { S.formFilter = id; return rer(); }
-  if (a === 'fdTpl') { fdStart(FORM_TPL.find(x => x[0] === id)); return rer(); }
+  if (a === 'fdTpl') { fdStart(formTpl(petsAt(startPid())).find(x => x[0] === id)); return rer(); }
   if (a === 'fdEdit') { const f = S.forms.find(x => x.id === id); S.fd = { ...f, questions: [...(f.questions || [])] }; return rer(); }
   if (a === 'fdCancel') { S.fd = null; return rer(); }
   if (a === 'fdQUp') { fdSync(); const i = +t.dataset.i, q = S.fd.questions; if (i > 0) [q[i - 1], q[i]] = [q[i], q[i - 1]]; return rer(); }
   if (a === 'fdQDel') { fdSync(); S.fd.questions.splice(+t.dataset.i, 1); return rer(); }
-  if (a === 'fdBank') { fdSync(); S.fd.questions.push(...takeBank([['', APPQ], ['', RETQ], ['', CASTQ]], S.fd.program_id, '')); return rer(); }
+  if (a === 'fdBank') { fdSync(); S.fd.questions.push(...takeBank(appBank(petsAt(S.fd.program_id)), S.fd.program_id, '')); return rer(); }
   if (a === 'fdBankOwn') { fdSync(); const q = ownQ('fdBank'); if (q) { S.fd.questions.push(q); rer(); } return; }
   if (a === 'fdLink') { const f = S.forms.find(x => x.id === id); if (!f) return; const link = formLink(f);
     navigator.clipboard?.writeText(link).then(() => toast('Link copied'), () => toast(link)) ?? toast(link); return; }
@@ -1948,7 +1988,7 @@ document.addEventListener('click', e => {
     $('#bonusBox').innerHTML = `<section class="panel mt"><h3>Give bonus points</h3><form id="bForm"><div class="f2"><label>Rep<select id="b_rep">${reps.map(r => `<option value="${r}">${h(repName(r))}</option>`).join('')}</select></label><label>Brand<select id="b_prog">${S.programs.filter(p => inBrand(p.id)).map(p => `<option value="${p.id}">${h(p.name)}</option>`).join('')}</select></label><label>Points<input id="b_pts" type="number" min="1" value="50"></label><label>Link (optional)<input id="b_link" placeholder="https://"></label></div><button class="b">Add points</button></form></section>`; return; }
 });
 document.addEventListener('submit', async e => {
-  if (e.target.id === 'netForm') { e.preventDefault(); S.netF = { q: $('#nq').value.trim(), size: $('#nsize').value, min_followers: $('#nmin').value, ig_only: $('#nig').checked }; S.net = null; render(); return; }
+  if (e.target.id === 'netForm') { e.preventDefault(); S.netF = { q: $('#nq').value.trim(), size: $('#nsize')?.value || '', min_followers: $('#nmin').value, ig_only: $('#nig').checked }; S.net = null; render(); return; }
   if (e.target.id !== 'nameForm') return; e.preventDefault();
   const n = $('#ownerFirst').value.trim(); if (!n) return;
   const r = await sb.rpc('set_owner_name', { n }); if (r.error) return toast("Couldn't save: " + r.error.message);
@@ -2027,6 +2067,8 @@ document.addEventListener('submit', e => {
         values: f.cp_values.value.split(',').map(x => x.trim().slice(0, 30)).filter((x, i, a) => x && a.findIndex(y => y.toLowerCase() === x.toLowerCase()) === i).slice(0, 5) };
       if (next.profile_card.show.paid && next.profile_card.paid_open == null) return toast('Choose Yes or Not right now for paid partnerships');
       if (next.profile_card.show.gifted && !next.profile_card.gifted) return toast('Choose an answer for one-off gifted collabs'); }
+    // Saved once the owner changes it, or when it's already saved. Until then the app and pages keep guessing.
+    { const on = f.rpets.checked; if (typeof st.pets === 'boolean' || on !== hasPets(p)) next.pets = on; }
     const chat = f.tchat.checked, flip = chat !== (st.team_chat !== false);
     return act(async () => { const r = await sb.from('programs').update({ settings: next }).eq('id', p.id); return r.error || !flip ? r : sb.rpc('collabist_set_team_chat', { p: p.id, turn_on: chat }); }, flip ? `Saved. Team chat is ${chat ? 'on' : 'off'}` : 'Saved'); }
 
