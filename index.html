@@ -5,6 +5,7 @@
 <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https:; media-src 'self' blob: https:; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co wss://bkrhwgffmqufqlpgsssj.supabase.co https://api.klipy.com; frame-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
+<meta name="apple-itunes-app" content="app-id=6843147248">
 <title>The Collabist</title>
 <link rel="icon" href="data:image/svg+xml,%3Csvg%20viewBox%3D%2212%2012%2076%2076%22%20width%3D%2264%22%20height%3D%2264%22%20xmlns%3D%22http%3A//www.w3.org/2000/svg%22%3E%3Crect%20x%3D%2212%22%20y%3D%2212%22%20width%3D%2276%22%20height%3D%2276%22%20rx%3D%2218%22%20fill%3D%22%236a0d12%22/%3E%3Cdefs%3E%3Cmask%20id%3D%22fo%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2051.33%2033.52%20A%2020%2020%200%200%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3Cmask%20id%3D%22fc%22%20maskUnits%3D%22userSpaceOnUse%22%20x%3D%220%22%20y%3D%220%22%20width%3D%22100%22%20height%3D%22100%22%3E%3Crect%20width%3D%22100%22%20height%3D%22100%22%20fill%3D%22%23fff%22/%3E%3Cpath%20d%3D%22M%2058.90%2064.68%20A%2015%2015%200%200%201%2051.60%2060.81%22%20fill%3D%22none%22%20stroke%3D%22%23000%22%20stroke-width%3D%2212%22/%3E%3C/mask%3E%3C/defs%3E%3Ccircle%20cx%3D%2262%22%20cy%3D%2250%22%20r%3D%2215%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20mask%3D%22url%28%23fo%29%22/%3E%3Cpath%20d%3D%22M%2054.98%2063.25%20A%2020%2020%200%201%201%2058.61%2042.67%22%20fill%3D%22none%22%20stroke%3D%22%23fcf6f1%22%20stroke-width%3D%226%22%20stroke-linecap%3D%22round%22%20mask%3D%22url%28%23fc%29%22/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -165,6 +166,7 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 @media(max-width:600px){.bar{grid-template-columns:1fr max-content}.bar .track{grid-column:1/-1;order:3}th,td{padding:8px 5px;font-size:13px}h1{font-size:26px}}
 .cardrow{padding:10px 0;border-top:1px solid var(--line)}.cardrow:first-of-type{border-top:0}
 .inv>h3.mt:first-child{margin-top:0}a.b{display:inline-flex;align-items:center;box-sizing:border-box;font-weight:600;font-size:14px;text-decoration:none;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;min-height:40px}a.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}a.b.sm{padding:5px 12px;min-height:32px;font-size:13px}
+.plantable{width:100%;border-collapse:collapse;font-size:14px}.plantable th,.plantable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.plantable td.c,.plantable thead th{text-align:center}.plantable .grp{padding-top:18px;color:var(--ink);font:400 20px/1.1 "Instrument Serif",serif;border-bottom:0}.plantable .feat{background:var(--blush)}.plantable thead th{font-weight:600;color:var(--text);font-size:15px}.plantable thead .feat{color:var(--ink)}.tablewrap{overflow-x:auto}@media (max-width:560px){.plantable tr{display:grid;grid-template-columns:repeat(3,1fr)}.plantable tr>:first-child{grid-column:1/-1;border-bottom:0;padding-bottom:2px}.plantable thead tr>:first-child{display:none}.plantable tr.blurb{display:none}.plantable .grp{grid-column:1/-1}.plantable td.c{padding-top:2px}}
 </style>
 <style>.sgbrands{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}.sgbrands button{all:unset;box-sizing:border-box;cursor:pointer;min-height:64px;padding:11px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}.sgbrands button[aria-pressed=true]{border:2px solid var(--ink);padding:10px 13px}.sgbrands button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}</style></head>
 <body>
@@ -198,12 +200,12 @@ const TYPE = { reel:'Reel', carousel:'Carousel', story:'Story mention', comment_
 const KIND = { post:'Post or reel', story_set:'Story set', product_test:'Product test', survey:'Survey', event:'Event', claim_product:'Claim a product', refer_rep:'Refer a rep', app:'App challenge' };
 // Brand search (reps find brands, ask to join, pitch gifted collabs). On once backend/drafts/brand-search-20261220 is live.
 const BRAND_SEARCH = window.BRAND_SEARCH = true;
-const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['email','Email'],['reps','Reps'],['network','Find reps'],...(BRAND_SEARCH ? [['requests','Rep requests']] : []),['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
+const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your program'],['challenges','Challenges'],['gifting','Gifting'],['reviews','Product reviews'],['partnerships','Partnerships'],['giveaways','Giveaways'],['giftsets','Gift sets'],['notify','Notifications'],['plan','Your plan'],['email','Email'],['reps','Reps'],['network','Find reps'],...(BRAND_SEARCH ? [['requests','Rep requests']] : []),['applications','Applications'],['activity','Activity'],['board','Leaderboard'],['messages','Messages'],['updates','Updates'],['settings','Settings']];
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 // Same four owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages.
-const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'email', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
+const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'brand']], ['Brand', ['settings', 'plan', 'email', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -270,9 +272,9 @@ async function load() {
   // The Contentist's invite program runs in the background; it isn't a brand to manage here.
   S.programs = (pr.data || []).filter(p => adminAccts.has(p.account_id) && p.settings?.kind !== 'app_referral');
   // More than one brand is for Studio accounts; the button shows only there.
-  S.canAddBrand = null; S.plans = {}; try {
+  S.canAddBrand = null; S.plans = {}; S.planInfo = {}; try {
     const most = { house: 1000, scale: 5, trial: 5, growth: 2, studio: 1 }, order = Object.keys(most), can = [];
-    for (const id of [...adminAccts]) { const r = await sb.rpc('collabist_my_plan', { p_account: id }), plan = r.data?.plan || null; S.plans[id] = plan;
+    for (const id of [...adminAccts]) { const r = await sb.rpc('collabist_my_plan', { p_account: id }), plan = r.data?.plan || null; S.plans[id] = plan; if (!r.error && r.data) S.planInfo[id] = r.data;
       if (plan && S.programs.filter(p => p.account_id === id).length < (most[plan] || 0)) can.push([id, plan]); }
     S.canAddBrand = can.sort((a, b) => order.indexOf(a[1]) - order.indexOf(b[1]))[0]?.[0] || null; } catch {}
   if (!S.programs.length && !S.startedShop) {
@@ -422,7 +424,76 @@ function accentHeads(root) {
     el.innerHTML = i > 0 ? h(t.slice(0, i + 1)) + '<em>' + h(t.slice(i + 1)) + '</em>' : '<em>' + h(t) + '</em>'; });
 }
 new MutationObserver(() => { const v = $('#view'); if (v) accentHeads(v); }).observe(document.getElementById('view') || document.body, { childList: true, subtree: true });
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + ({ today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: vInsights, network: vNetwork, brand: vBrand, giveaways: CB.views.giveaways || (() => '<p class="lead">Loading…</p>'), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>'), requests: BRAND_SEARCH && CB.views.requests || vToday }[S.tab] || vToday)(); }
+
+// ---------- Plans: the same rules as the iPhone app (Subscriptions.swift, Plans.swift) ----------
+// The plan comes from the server (collabist_my_plan). It's bought in the app with an Apple ID, or set by us; nothing here changes it.
+const APP_LINK = 'https://apps.apple.com/app/id6843147248';
+const TIER = { studio: 1, growth: 2, scale: 3 }, TIER_NAME = ['', 'Studio', 'Growth', 'Scale'];
+const PLAN_FEATURE = {
+  insights: ['Insights', 'Reach, sales from rep codes, and how every rep is doing.'],
+  giveaways: ['Collab giveaways', 'Run giveaways with partner brands, count entries, and draw fair winners.'],
+  gifting: ['Gifting from your store', 'Send products from your store and let reps pick their size.']
+};
+// One account's plan. No answer from the server (not set up, or offline) leaves everything open, as in the app.
+function planOf(acct) {
+  const info = S.planInfo?.[acct]; if (!info) return { src: 'unknown', open: true, name: '' };
+  const k = String(info.plan || '').toLowerCase();
+  if (k === 'house') return { src: 'house', tier: 3, open: true, name: 'House plan' };
+  if (k === 'trial') return { src: 'trial', open: true, name: 'Free period', ends: info.trial_ends_at };
+  if (TIER[k]) return { src: info.source === 'shopify' ? 'shopify' : 'apple', tier: TIER[k], name: TIER_NAME[TIER[k]], expires: info.expires_at };
+  return { src: 'none', lapsed: true, name: 'No plan yet' };
+}
+const acctsInView = () => [...new Set(S.programs.filter(p => inBrand(p.id)).map(p => p.account_id))];
+const acctOf = pid => S.programs.find(p => p.id === pid)?.account_id;
+const planAllows = f => acctsInView().some(a => { const l = planOf(a); return l.open || (l.tier || 0) >= TIER.growth; });
+const planLapsed = () => { const a = acctsInView(); return a.length > 0 && a.every(x => planOf(x).lapsed); };
+const maxReps = l => l.open ? null : ({ 1: 25, 2: 100, 3: null }[l.tier] ?? 0);
+function planGated(f, view) { return planAllows(f) ? view() : planNotice(f); }
+function planNotice(f, small) {
+  const [title, detail] = PLAN_FEATURE[f];
+  const body = `<p><b>${h(title)}</b></p><p class="meta">${kept(detail)}</p><p class="meta">${kept("It's part of the Growth and Scale plans. Everything you already have stays as it is.")}</p><button class="b sm" data-tab="plan">See plans</button>`;
+  return small ? `<section class="panel"><h3>Comes with <em>Growth</em></h3>${body}</section>` : `<div class="empty"><h2>Comes with <em>Growth</em></h2>${body}</div>`;
+}
+// Adding a rep past the plan's limit: existing reps always stay; this only stops adding more.
+function repLimitHit(pid) {
+  const acct = acctOf(pid); if (!acct) return false;
+  const max = maxReps(planOf(acct)); if (max == null) return false;
+  const ids = new Set(S.programs.filter(p => p.account_id === acct).map(p => p.id));
+  const n = new Set(S.members.filter(m => ids.has(m.program_id) && m.status === 'active').map(m => m.rep_id)).size;
+  if (n < max) return false;
+  S.planReason = `Your team is at your plan's limit of ${max} active reps. Choose a bigger plan to approve more. Everyone on the team now stays.`;
+  S.tab = 'plan'; render(); scrollTo(0, 0); return true;
+}
+const PLAN_ROWS = [
+  ['Reps and brands', [['Active reps', '25', '100', 'Unlimited'], ['Brands in one account', '1', '2', '5', 'Brands share one team of reps'], ['Team seats', 0, 0, 1]]],
+  ['Running the program', [['Points, tiers, challenges, and codes', 1, 1, 1], ['Content library', 1, 1, 1], ['Industry boards', 1, 1, 1], ['Insights', 0, 1, 1], ['Your colors and logo in the rep app', 0, 1, 1]]],
+  ['Rewards', [['Store credit payouts', 1, 1, 1], ['PayPal and Venmo payouts', 0, 1, 1], ['Collab giveaways', 0, 1, 1], ['Gifting from your store', 0, 1, 1]]],
+  ['Circles', [['Join circles', 1, 1, 1], ['Host circles', 0, '1 · 50', '3 · 250', 'Circles · members in each']]],
+  ['Support', [['Priority support', 0, 0, 1]]]
+];
+const PLAN_BLURB = ['', 'One brand and a team of up to 25 reps, with everything to run the program.', 'Up to 100 reps and two brands, with cash payouts, giveaways, gifting, and your own look.', 'Unlimited reps, up to five brands, your whole team, and priority support.'];
+function vPlan() {
+  const lapsed = planLapsed(), reason = S.planReason; S.planReason = null;
+  const cell = v => v === 1 ? '<span aria-label="Included">✓</span>' : v === 0 ? '<span class="meta" aria-label="Not included">·</span>' : h(v);
+  const accts = [...new Set(S.programs.map(p => p.account_id))];
+  const yours = accts.map(a => { const l = planOf(a), names = S.programs.filter(p => p.account_id === a).map(p => p.name).join(', ');
+    const when = l.src === 'trial' && l.ends ? ` · ends ${h(fmt(l.ends))}` : l.expires ? ` · renews or ends ${h(fmt(l.expires))}` : '';
+    return `<li><div><div class="who">${h(names)}</div><div class="meta">${l.src === 'unknown' ? 'Plan not set up yet' : h(l.name) + when}${l.src === 'shopify' ? ' · billed through Shopify' : ''}</div></div></li>`; }).join('');
+  const head = lapsed
+    ? `<h2>Choose a <em>plan</em></h2><p class="lead"><b>${kept('Choose a plan to keep running your program.')}</b></p><p class="lead">${kept('Your free period is over. Your reps, posts, points, and settings are all safe, and your reps can still open the app. Pick a plan and everything is back the moment it starts.')}</p>`
+    : `<h2>Your <em>plan</em></h2>${reason ? `<p class="lead"><b>${kept(reason)}</b></p>` : ''}<p class="lead">${kept('Plans are for brands. Reps never pay, on any plan.')}</p>`;
+  return `${head}
+  <section class="panel"><h3>Where you are</h3><ul class="list">${yours}</ul></section>
+  <section class="panel mt"><h3>Change your <em>plan</em></h3><div class="row" style="align-items:center;gap:18px;flex-wrap:wrap">
+    <img src="qr-app-store.png" width="112" height="112" alt="QR code for The Collabist on the App Store" style="border-radius:12px;background:#fff;padding:6px;border:1px solid var(--line)">
+    <div style="flex:1 1 260px"><p class="meta" style="margin-top:0">${kept('Plans are bought in The Collabist app on iPhone, iPad, or Mac, with your Apple ID. Prices show in the app. Once your plan starts, it works here on the web too.')}</p>
+    <a class="b sm" href="${APP_LINK}" target="_blank" rel="noopener">Open in the App Store</a></div></div></section>
+  <section class="panel mt"><h3>Compare <em>plans</em></h3><div class="tablewrap"><table class="plantable"><thead><tr><th></th>${[1, 2, 3].map(t => `<th${t === 2 ? ' class="feat"' : ''}>${TIER_NAME[t]}${t === 2 ? '<div class="meta">Most popular</div>' : ''}</th>`).join('')}</tr></thead><tbody>
+    <tr class="blurb"><td></td>${[1, 2, 3].map(t => `<td class="meta${t === 2 ? ' feat' : ''}">${kept(PLAN_BLURB[t])}</td>`).join('')}</tr>
+    ${PLAN_ROWS.map(([g, rows]) => `<tr><th colspan="4" class="grp">${h(g)}</th></tr>` + rows.map(r => `<tr><td>${h(r[0])}${r[4] ? `<div class="meta">${h(r[4])}</div>` : ''}</td>${[1, 2, 3].map(t => `<td class="c${t === 2 ? ' feat' : ''}">${cell(r[t])}</td>`).join('')}</tr>`).join('')).join('')}
+  </tbody></table></div><p class="meta" style="margin-top:8px">${kept('Reps never pay for anything.')}</p></section>`;
+}
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + (planLapsed() && S.tab !== 'plan' ? vPlan : { plan: vPlan, today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: () => planGated('insights', vInsights), network: vNetwork, brand: vBrand, giveaways: () => planGated('giveaways', CB.views.giveaways || (() => '<p class="lead">Loading…</p>')), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>'), requests: BRAND_SEARCH && CB.views.requests || vToday }[S.tab] || vToday)(); }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 /** The link a rep sent, as something we can open. Reps sometimes leave off "https://". */
@@ -938,6 +1009,7 @@ const sgCard = g => `<div class="cardline"><div><b>Card insert</b><br><span>${h(
 // Gift prices show in the store's own currency.
 const inCur = (v, cur) => { const n = Math.round(v * 100) / 100, c = /^[A-Z]{3}$/.test(cur || '') ? cur : 'USD'; return c === 'USD' ? '$' + n.toFixed(n % 1 ? 2 : 0) : new Intl.NumberFormat('en-US', { style: 'currency', currency: c, ...(n % 1 ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(n); };
 function vStoreGifts() {
+  if (!planAllows('gifting')) return planNotice('gifting', true);
   const ps = sgProgs(), p = sgProg();
   if (!p) return `<section class="panel"><h3>Gift from your store</h3><p class="meta">${kept('Connect Shopify in Settings to send reps products straight from your store.')}</p><button class="b sm" data-tab="settings">Go to Settings</button></section>`;
   if (!S.sg || S.sg.pid !== p.id) { setTimeout(() => sgLoad(), 0); }
@@ -1902,6 +1974,7 @@ document.addEventListener('click', e => {
   if (a === 'closeChallenge') return act(() => sb.from('challenges').update({ status: 'closed' }).eq('id', id), 'Challenge closed');
   if (a === 'openChallenge') return act(() => sb.from('challenges').update({ status: 'open' }).eq('id', id), 'Challenge is open to reps');
   if (a === 'editChallenge') { S.chEdit = id || null; const y = scrollY; render(); return scrollTo(0, y); }
+  if (a === 'approveApp' && repLimitHit(S.apps.find(x => x.id === id)?.program_id)) return;
   if (a === 'approveApp') return act(() => sb.rpc('approve_application', { app: id }), 'Approved and welcomed');
   if (a === 'trackRecord') { trOpen(id, t.dataset.p); return true; }
   if (a === 'repPage') { rpOpen(id, t.dataset.p); return true; }
@@ -1963,7 +2036,7 @@ document.addEventListener('click', e => {
     if (!confirm(`Dismiss ${i.first_name}'s invite${S.programs.length > 1 ? ' to ' + progName(i.program_id) : ''}?\n\n${m ? `They're already on your team as ${repName(m.rep_id)}, so this only clears the extra invite. ` : ''}It comes off your list, no more nudges go to ${i.email}, and the email can no longer join through this invite. You can undo it right after.`)) return;
     return act(async () => { const r = await sb.rpc('collabist_dismiss_invite', { p_invite: id }); if (!r.error) S.undoInv = { id, name: i.first_name }; return r; }, 'Invite dismissed'); }
   if (a === 'invUndo') { return act(async () => { const r = await sb.rpc('collabist_restore_invite', { p_invite: id }); if (!r.error) S.undoInv = null; return r; }, 'Invite is back'); }
-  if (a === 'repRemove' || a === 'repBack') { const off = a === 'repRemove', pids = (t.dataset.p || '').split(',').filter(Boolean); if (!pids.length) return;
+  if (a === 'repRemove' || a === 'repBack') { const off = a === 'repRemove', pids = (t.dataset.p || '').split(',').filter(Boolean); if (!pids.length) return; if (!off && repLimitHit(pids[0])) return;
     const teams = pids.map(progName), names = teams.length > 1 ? teams.slice(0, -1).join(', ') + (teams.length > 2 ? ',' : '') + ' and ' + teams.slice(-1) : teams[0];
     const codes = S.members.filter(m => m.rep_id === id && pids.includes(m.program_id) && m.discount_code).map(m => m.discount_code);
     const still = S.members.filter(m => m.rep_id === id && !pids.includes(m.program_id) && !OFF_TEAM.includes(m.status) && S.programs.some(p => p.id === m.program_id)).map(m => progName(m.program_id));
