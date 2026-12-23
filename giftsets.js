@@ -80,7 +80,7 @@ function mineBlock() {
 function callsBlock() {
   const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.id;
   if (G.callsFor !== pid) { G.callsFor = pid; setTimeout(loadCalls, 0); }
-  const head = `<section class="panel mt"><h3 style="margin:0 0 4px">Open calls from other brands</h3><p class="meta">${kept(`Sets that are looking for brands to join${S.programs.length > 1 && S.brand === 'all' ? ', shown for ' + progName(pid) : ''}. Ask to join with one product: the host decides, and you ship your own piece if it sells.`)}</p>`;
+  const head = `<section class="panel mt"><h3 style="margin:0 0 4px">Open calls from other brands</h3><p class="meta">${kept(`Sets that are looking for brands to join${S.programs.length > 1 && S.brand === 'all' ? ', shown for ' + h(progName(pid)) : ''}. Ask to join with one product: the host decides, and you ship your own piece if it sells.`)}</p>`;
   if (G.calls == null) return head + '<p class="meta">Loading…</p></section>';
   if (!G.calls.length) return head + `<p class="meta">${kept('No open calls right now. When a brand opens its set to others, it shows up here.')}</p></section>`;
   return head + `<div class="gsGrid">${G.calls.map(c => `<div class="gsCard">${c.image_url ? `<img src="${h(c.image_url)}" alt="" loading="lazy">` : ''}

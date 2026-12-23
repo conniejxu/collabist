@@ -133,7 +133,7 @@ function extForm() {
   const e = P.edit, f = e.f, base = e.ext;
   const opts = { ads_30: 'Ads for 30 more days', ads_90: 'Ads for 90 more days', whitelist_30: 'Ads from their account for 30 more days', whitelist_90: 'Ads from their account for 90 more days' };
   return `<section class="panel mt"><div class="row sp"><h3 style="margin:0">Extend ad rights</h3><button type="button" class="b sm ghost" data-pp="cancelForm">Cancel</button></div>
-  <p class="meta">${kept(`An add-on to "${base.title}" for ${who(base)} to accept, counter, or pass. There are no new posts: you keep using what they made for longer.`)}</p>
+  <p class="meta">${kept(`An add-on to "${h(base.title)}" for ${h(who(base))} to accept, counter, or pass. There are no new posts: you keep using what they made for longer.`)}</p>
   <form id="ppForm" class="mt" style="max-width:520px"><div class="f2"><label>Extension<select name="rights">${Object.entries(opts).map(([k, t]) => `<option value="${k}" ${f.rights === k ? 'selected' : ''}>${t}</option>`).join('')}</select></label>
     <label>Fee (USD)<input name="fee" type="number" min="1" step="1" required value="${h(f.fee)}"></label></div>
     <label>Note to them (optional)<input name="note" maxlength="500" placeholder="The reel is doing great in ads!" value="${h(f.note)}"></label>
@@ -197,7 +197,7 @@ function dealView(d) {
       ${t.note ? `<p style="margin:6px 0">“${h(t.note)}”</p>` : ''}${termsTable(tr, prevT?.terms)}
       ${d.turn === 'brand' ? `<div class="ppActs mt">${btn('accept', 'Accept these terms', false)}${btn('counter', 'Counter with new terms')}</div>` : ''}
       <p class="meta mt"><button class="ppLink" data-pp="withdraw" data-id="${d.id}">Withdraw the offer</button></p>
-      ${d.turn === 'brand' ? '' : `<p class="meta">${kept(`Waiting for ${who(d)} to accept, counter, or pass.`)}</p>`}</div>` : ''}
+      ${d.turn === 'brand' ? '' : `<p class="meta">${kept(`Waiting for ${h(who(d))} to accept, counter, or pass.`)}</p>`}</div>` : ''}
   ${at ? `<div class="mt"><p class="meta"><b>Agreed terms</b> · ${day(d.agreed_at)}</p>${termsTable(at)}</div>` : ''}
   ${(() => { const w = at && rightsWindow(d); if (!w) return '';
     return `<p class="meta mt"><b>Ad rights</b> · ${w.end ? (w.left >= 0 ? `through ${day(w.end)} (${w.left} day${w.left === 1 ? '' : 's'} left)` : `ended ${day(w.end)}. Pause any ads using this content.`) : `${w.days} days, counting from the first live post`}${w.ext ? ` · includes ${w.ext} extra days` : ''}</p>
@@ -217,7 +217,7 @@ function dealView(d) {
         ${['approved', 'todo', 'changes'].includes(x.status) && d.status === 'agreed' ? btn('markLive', 'Add the live link', true, x.id) : ''}
         ${x.status === 'live' && !x.disclosure_ok ? btn('label', 'Paid label is on', true, x.id) : ''}
         ${x.status === 'live' ? btn('delDone', 'Mark done', false, x.id) : ''}</div></li>`; }).join('')}</ul></section>` : ''}
-  ${pays.length ? `<section class="panel mt"><h3 style="margin:0">Payments</h3><p class="meta">${kept(d.payout ? `${who(d)} gets paid by ${[d.payout.paypal && 'PayPal', d.payout.venmo && 'Venmo'].filter(Boolean).join(' or ')}. Tap to pay with the amount filled in, then mark it sent. They confirm when it arrives.` : `${who(d)} hasn't added PayPal or Venmo yet. Pay them the way you agreed, then mark it sent. They confirm when it arrives.`)}</p>
+  ${pays.length ? `<section class="panel mt"><h3 style="margin:0">Payments</h3><p class="meta">${kept(d.payout ? `${h(who(d))} gets paid by ${[d.payout.paypal && 'PayPal', d.payout.venmo && 'Venmo'].filter(Boolean).join(' or ')}. Tap to pay with the amount filled in, then mark it sent. They confirm when it arrives.` : `${h(who(d))} hasn't added PayPal or Venmo yet. Pay them the way you agreed, then mark it sent. They confirm when it arrives.`)}</p>
     <ul class="list mt">${pays.map(x => { const [l, tone] = PSTAT[x.status] || [x.status, ''];
       return `<li><div><div class="who">${x.milestone === 'upfront' ? 'Up front' : 'On completion'} · ${money(x.amount, x.currency)}</div>
         <div class="meta">${x.status === 'waiting' ? (d.payout ? 'Due once every post is done. The pay buttons show up here then.' : 'Due once every post is done') : x.due_on && ['due'].includes(x.status) ? 'Due ' + day(x.due_on) : ''}${x.paid_at ? 'Sent ' + day(x.paid_at) + (x.paid_note ? ' · ' + h(x.paid_note) : '') : ''}${x.confirmed_at ? ' · received ' + day(x.confirmed_at) : ''}</div></div>
