@@ -204,7 +204,7 @@ function vEdit() {
         <p class="meta mt" style="margin-bottom:0">${kept(d.test_sent_at ? `Test sent ${dt(d.test_sent_at)}. ` : '')}${kept('Replies go to ' + (E.kit?.reply_to || 'your sign-in email') + '.')} <button class="lnk meta" data-em="saveDesign">Save as a design</button></p></section>`}
     </div>
     <div class="emprev"><div class="row sp" style="margin-bottom:10px"><div class="chips" role="group" aria-label="Preview size">${[['desktop', 'Desktop'], ['phone', 'Phone']].map(([k, l]) => `<button type="button" class="chip" data-em="device" data-k="${k}" aria-pressed="${E.device === k}">${l}</button>`).join('')}</div>
-      <label style="margin:0;min-width:180px">Preview as<select data-emk="as">${opt([['sample', 'A sample rep (Maya)'], ...reps.slice(0, 200).map(id => [id, S.reps[id]?.first_name ? S.reps[id].first_name + (S.reps[id].last_initial ? ' ' + S.reps[id].last_initial + '.' : '') : 'Rep'])], E.as)}</select></label></div>
+      <label style="margin:0;min-width:180px">Preview as<select data-emk="as">${opt([['sample', 'A sample rep (Cami)'], ...reps.slice(0, 200).map(id => [id, S.reps[id]?.first_name ? S.reps[id].first_name + (S.reps[id].last_initial ? ' ' + S.reps[id].last_initial + '.' : '') : 'Rep'])], E.as)}</select></label></div>
       <div class="eminbox"><b>${h(K.mergeText(d.subject, varsFor(E.as)) || 'Subject line')}</b><span>${h(K.mergeText(d.preheader, varsFor(E.as)))}</span><span class="meta">From ${h((E.kit?.from_name || prog().name || 'Your brand') + ' via The Collabist')}</span></div>
       <div class="emframe ${E.device}"><iframe id="emPreview" title="Email preview" sandbox="allow-same-origin"></iframe></div></div>
   </div>`;

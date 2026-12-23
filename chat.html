@@ -33,7 +33,7 @@ h3{font:400 24px/1.1 "Instrument Serif",serif;color:var(--ink);margin:0 0 10px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:22px;box-shadow:var(--shadow)}
 .gate{max-width:460px;margin:6vh auto 40px}
 .meta{color:var(--mute);font-size:13px}.meta a,.lead a{color:var(--ink)}
-.eyebrow{font-size:12px;font-weight:600;letter-spacing:.06em;text-transform:uppercase;color:var(--mute)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:0;color:var(--mute)}
 .pill{display:inline-block;padding:2px 9px;border-radius:99px;font-size:11.5px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
 .pill.ok{background:var(--sage);color:var(--ok)}.pill.warn{background:var(--sand);color:var(--warn)}
 button.b{font:inherit;font-weight:600;font-size:14px;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;min-height:40px}
@@ -200,7 +200,7 @@ async function signInGate(msg) {
       ? `<span class="eyebrow">Small business chat</span><h2>This invitation has <em>ended</em></h2><p class="lead">${kept('Ask whoever sent it for a new link. Already a member? Sign in below.')}</p>`
       : `<span class="eyebrow">Small business chat</span><h2>Welcome <em>back</em></h2><p class="lead">${kept('Sign in to pick up the conversation.')}</p>`;
   showGate(`${intro}
-    <form id="f1"><label>Your work email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b wide">Email me a sign-in code</button></form>
+    <form id="f1"><label>Your work email<input id="em" type="email" autocomplete="email" required value="${h(email)}"></label><button class="b wide">Email a sign-in code</button></form>
     <form id="f2" class="mt" hidden><label>Code from the email<input id="code" inputmode="numeric" autocomplete="one-time-code" maxlength="8" required></label><button class="b wide">Sign in</button></form>
     <p class="meta mt" id="msg" role="status">${h(msg || '')}</p>
     <p class="meta mt">Hosted on The Collabist${tip()}</p>`);

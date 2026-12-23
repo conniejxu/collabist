@@ -52,9 +52,9 @@ const isColor = c => /^#[0-9a-f]{6}$/i.test(String(c || ''));
 const okUrl = u => { u = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) || /^mailto:[^\s"'<>]+$/i.test(u) ? u : ''; };
 const okImg = u => { u = String(u || '').trim(); return /^https:\/\/[^\s"'<>]+$/i.test(u) ? u : ''; };
 const MERGE = [
-  ['first_name', 'First name', 'Maya'], ['last_initial', 'Last initial', 'R'], ['brand', 'Brand name', 'Your brand'], ['code', 'Discount code', 'MAYA15'],
-  ['link', 'Referral link', 'https://shop.example.com/maya'], ['points', 'Points', '640'], ['tier', 'Tier', 'Insider'], ['dog_name', 'Dog name', 'Biscuit'],
-  ['handle', 'Their Instagram', '@maya.and.biscuit'], ['brand_handle', 'Brand Instagram', '@yourbrand'], ['app_link', 'App link', 'https://thecollabist.app/app'], ['email', 'Their email', 'maya@example.com'],
+  ['first_name', 'First name', 'Cami'], ['last_initial', 'Last initial', 'R'], ['brand', 'Brand name', 'Your brand'], ['code', 'Discount code', 'CAMI15'],
+  ['link', 'Referral link', 'https://shop.example.com/cami'], ['points', 'Points', '640'], ['tier', 'Tier', 'Insider'], ['dog_name', 'Dog name', 'Biscuit'],
+  ['handle', 'Their Instagram', '@cami.and.biscuit'], ['brand_handle', 'Brand Instagram', '@yourbrand'], ['app_link', 'App link', 'https://thecollabist.app/app'], ['email', 'Their email', 'cami@example.com'],
   ['email_link', 'Change-email link', 'https://thecollabist.app/invite.html?t=test&a=email'],
 ];
 const SAMPLE = Object.fromEntries(MERGE.map(m => [m[0], m[2]]));
@@ -187,7 +187,7 @@ const BLOCKS = {
     return row(`${head}<table role="presentation" width="100%" cellpadding="0" cellspacing="0">${items.map(li).join('')}</table>`, '24px 40px 0');
   }, (b, v) => [b.title && mergeText(b.title, v).toUpperCase(), ...(b.items || []).map((i, n) => `${n + 1}. ${plain(i.title, v)}${i.text ? ': ' + plain(i.text, v) : ''}`)].filter(Boolean).join('\n')],
 
-  rows: ['List with values', { title: '', items: [{ left: 'Maya R.', right: '640 pts' }, { left: 'Ana P.', right: '520 pts' }] }, (b, st, v) => {
+  rows: ['List with values', { title: '', items: [{ left: 'Cami R.', right: '640 pts' }, { left: 'Ana P.', right: '520 pts' }] }, (b, st, v) => {
     const items = (b.items || []).slice(0, 12);
     const head = b.title ? `<div style="margin:0 0 4px;font:600 11px/1.4 ${st.B};letter-spacing:.18em;text-transform:uppercase;color:${st.muted};text-align:${st.align}">${esc(mergeText(b.title, v))}</div>` : '';
     const tr = (i, n) => `<tr><td style="padding:12px 0;${n ? `border-top:1px solid ${st.line};` : ''}font:500 ${px(st, 15)}px/1.4 ${st.B};color:${st.text};text-align:left">${inline(i.left, st, v)}</td><td align="right" style="padding:12px 0;${n ? `border-top:1px solid ${st.line};` : ''}font:400 ${px(st, 15)}px/1.4 ${st.B};color:${st.muted};text-align:right;white-space:nowrap">${inline(i.right, st, v)}</td></tr>`;
@@ -334,7 +334,7 @@ const TEMPLATES = [
       { type: 'heading', eyebrow: 'This month', text: 'Look what *you* made happen', size: 'l' },
       { type: 'stats', items: [{ value: '48', label: 'Posts' }, { value: '126K', label: 'Reach' }, { value: '$3.2K', label: 'Sales' }] },
       { type: 'text', text: 'Every story, reel, and tag adds up. Thank you for showing up for us, {{first_name|friend}}. You have **{{points}} points** so far this season.' },
-      { type: 'rows', title: 'Top of the leaderboard', items: [{ left: 'Maya R.', right: '640 pts' }, { left: 'Ana P.', right: '520 pts' }, { left: 'Jules K.', right: '470 pts' }] },
+      { type: 'rows', title: 'Top of the leaderboard', items: [{ left: 'Cami R.', right: '640 pts' }, { left: 'Ana P.', right: '520 pts' }, { left: 'Jules K.', right: '470 pts' }] },
       { type: 'quote', text: 'The best part of every week is seeing your posts come in.', by: 'The {{brand}} team' },
       { type: 'button', label: 'See your standing', url: '{{app_link}}', look: 'outline' },
     ] },
