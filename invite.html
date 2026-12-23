@@ -37,7 +37,7 @@ footer{color:var(--mute);font-size:14px;border-top:1px solid var(--line);padding
 footer a{color:var(--mute);margin-right:16px}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:28px;margin:8vh 0 0;box-shadow:0 1px 2px rgb(78 10 14/.04),0 10px 30px rgb(78 10 14/.06)}
 .panel h1{font:400 clamp(34px,6vw,46px)/1.05 "Instrument Serif",serif;color:var(--ink);margin:0 0 10px}.panel h1 em{font-style:italic}
-.eyebrow{font-size:12px;font-weight:600;letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}
+.eyebrow{font-size:12px;font-weight:600;letter-spacing:0;color:var(--mute)}
 .lead{color:var(--mute);margin:0 0 22px}
 .b{white-space:nowrap;font:inherit;font-weight:600;font-size:15px;border-radius:999px;padding:12px 22px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;cursor:pointer;text-decoration:none;display:inline-block}.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}.b:disabled{opacity:.5}
 .row{display:flex;flex-wrap:wrap;gap:10px;align-items:center}
@@ -174,7 +174,7 @@ function showUndo() {
     if (r.error) return show(r);
     box.innerHTML = `<span class="eyebrow">${esc(r.brand)}</span><h1>Back to <em>${esc(r.email)}</em></h1><p class="lead">${keep(`Your invite uses ${esc(r.email)} again, and ${esc(r.brand)} knows.`)}</p>`; };
 }
-(async () => { if (x) return showUndo(); show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Maya', email: 'maya@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248',
+(async () => { if (x) return showUndo(); show(t && t !== 'test' ? await call({ action: 'invite_info', t }) : t === 'test' ? { brand: 'Your brand', first_name: 'Cami', email: 'cami@example.com', response: null, app_link: 'https://apps.apple.com/app/id6843147248',
     sisters: [{ program_id: 'test', brand: 'Your other brand', chosen: false, optin: { version: 'test', trial_days: 30, intro: 'Repping this brand means actively sharing it each month. Your perks, points, and partner-brand matches come from that work, so here’s what we ask:', title: 'What reps do', items: ['Post at least one reel or carousel each month.', 'Your first 30 days are a trial. Post once in that time to keep your spot.'], gives: [] } }] } : { error: 'This link is missing a piece.' }); })();
 </script>
 <script src="/tidy.js?v=1" defer></script>
