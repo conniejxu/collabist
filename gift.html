@@ -467,14 +467,85 @@ async function rvFile(f) {
   const mine = rw; if (!mine) return; mine.opening = true; rvCatch();
   try { const file = video ? f : await rvShrink(f); mine.opening = false; if (rw !== mine) return; if (!file) throw 0; Object.assign(rw, { file, kind: video ? 'video' : 'photo', url: video ? null : URL.createObjectURL(file), media: null }); redraw(); } catch { mine.opening = false; if (rw === mine) rvCatch(); toast("We couldn't open that photo. Try another one."); }
 }
+// ---- "Doesn't fit": for one thing from a gift that arrived, ask for another size, something else within the gift's total, or to send it back.
+// The brand answers before anything ships (Dec 23, 2026: the last two added).
+let xs = { can: [], list: [] }, ex = null;
+const exName = x => `${x.title}${x.variant && x.variant !== 'Default Title' ? ` in ${x.variant}` : ''}${x.pet ? ` for ${x.pet}` : ''}`;
+const exWant = x => x.want?.kind === 'return' ? 'sending it back' : x.want?.kind === 'swap' ? exName(x.want) : x.want?.variant;
+function exLines(g) {
+  const mine = xs.list.filter(x => x.gift_id === g.id && x.status !== 'canceled');
+  const sendBack = x => x.back_by === 'brand' ? `${g.brand} pays up to ${inCur(+x.back_max || 0, g.rules?.currency)} for the return, and will message you where to send it.` : `${g.brand} will message you where to send it.`;
+  return mine.map(x => { const r = x.want?.kind === 'return', s = x.want?.kind === 'swap';
+    return `<div class="meta" style="margin-top:8px">${h(kept(x.status === 'approved' ? (r ? `${g.brand} said yes to sending back ${exName(x.was)}. ${sendBack(x)}` : `Your ${s ? 'swap' : 'exchange'} for ${exWant(x)} was approved.${x.old !== 'back' ? '' : ` Please send the first one back. ${sendBack(x)}`}`)
+      : x.status === 'declined' ? `${g.brand} couldn't ${r ? 'take back' : s ? 'swap' : 'exchange'} ${exName(x.was)}: ${String(x.reason || '').replace(/[.\s]+$/, '')}.`
+      : r ? `You asked to send back ${exName(x.was)}. ${g.brand} will answer soon.` : `You asked to ${s ? 'swap' : 'exchange'} ${exName(x.was)} for ${exWant(x)}. ${g.brand} will answer soon.`))}</div>${x.status === 'asked' ? `<button type="button" class="link" data-exstop="${h(x.id)}">Never mind, I'll keep it</button>` : ''}`; }).join('')
+    + (xs.can.includes(g.id) && !mine.some(x => ['asked', 'sending'].includes(x.status)) ? `<button type="button" class="b ghost sm" style="margin-top:8px" data-exask="${h(g.id)}" aria-label="Something from ${h(g.brand)} doesn't fit">Doesn't fit?</button>` : '');
+}
+const exItem = () => ex?.items?.find(i => i.item === ex.at);
+function exView() {
+  const it = exItem(), head = `<section class="panel"><h2>Doesn't <em>fit?</em></h2>`, leave = `<button type="button" class="b ghost mt" id="exback" style="width:100%" ${busy ? 'disabled' : ''}>Go back</button>`;
+  if (!ex.items) return void ($('#view').innerHTML = `${head}<p class="lead">${h(kept(ex.err || 'Checking the store…'))}</p>${leave}</section>`);
+  if (!ex.items.length) return void ($('#view').innerHTML = `${head}<p class="lead">${h(kept(ex.note0 || "You've already asked about everything in this gift."))}</p>${leave}</section>`);
+  const vs = it?.variants || [], short = vs.length <= 8 && vs.every(v => v.title.length <= 4), v = vs.find(x => x.id === ex.variant), a = ex.address || {}, k = ex.kind, sw = exSwapPick();
+  const backBy = k === 'return' ? it?.back_any : it?.back_by;
+  const said = backBy ? (backBy === 'brand' ? `${ex.brand} would like this one back, and pays up to ${inCur(+it.back_max || 0, ex.currency)} for the return. They'll message you where to send it.` : `${ex.brand} would like this one back. Return shipping is on you, and they'll message you where to send it.`) : '';
+  const kinds = !it ? [] : [vs.length ? ['size', 'Another size', 'Same one, new size'] : null, it.room >= 1 ? ['swap', 'Something else', `Anything up to ${inCur(it.room, ex.currency)}`] : null, ['return', 'Send it back', 'Nothing new ships']].filter(Boolean);
+  const ready = k === 'return' ? !busy : k === 'size' ? !!v && !!(it.back_by || ex.old) && !busy : k === 'swap' ? !!sw && !!(it.back_by || ex.old) && !busy : false;
+  const go = busy ? 'Asking…' : k === 'size' ? (v ? `Ask for ${h(v.title)}` : 'Pick a size') : k === 'swap' ? (sw ? `Ask for ${h(kept(sw.p.title))}` : 'Pick something') : k === 'return' ? 'Ask to send it back' : 'Choose what would help';
+  $('#view').innerHTML = `${head}<p class="lead">${h(kept(`Tell ${ex.brand} what would help. They'll answer before anything ships, and anything new is free, shipping included.`))}</p>
+    ${ex.items.length > 1 ? '<h3>Which one?</h3>' : ''}<div class="picks">${ex.items.map(i => `<button type="button" class="pick" data-exitem="${i.item}" aria-pressed="${ex.at === i.item}">${img(i.image)}<span><span class="who">${h(kept(i.title))}</span><br><span class="meta">${h(i.variant && i.variant !== 'Default Title' ? i.variant : '')}${i.pet ? ` for ${h(i.pet)}` : ''}</span></span></button>`).join('')}</div>
+    ${!it ? '' : `<div class="sec"><h3>What would help?</h3><div class="picks">${kinds.map(([x, l, s]) => `<button type="button" class="pick" data-exkind="${x}" aria-pressed="${k === x}" style="min-height:64px"><span><span class="who">${l}</span><br><span class="meta">${h(s)}</span></span></button>`).join('')}</div></div>
+    ${k === 'size' ? `<div class="sec"><h3>Which size?</h3>${it.runs ? `<p class="hint" style="margin:10px 0 4px">${h(kept(`This one runs ${it.runs}.`))}</p>` : ''}${!vs.length ? `<p class="meta">${h(kept(`No other size is available right now. Message ${ex.brand} and they can help.`))}</p>`
+      : short ? `<div class="sizes" role="group" aria-label="New size">${vs.map(x => `<button type="button" class="opt" data-exv="${h(x.id)}" aria-pressed="${ex.variant === x.id}">${h(x.title)}</button>`).join('')}</div>` : `<label class="side">New one<select id="exsize"><option value="">Choose</option>${vs.map(x => `<option value="${h(x.id)}" ${ex.variant === x.id ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select></label>`}
+      ${it.has_chart ? `<button type="button" class="link" id="exchart" aria-expanded="${!!it.open}">${it.open ? 'Hide size chart' : 'Size chart'}</button>${it.open ? `<div class="chart">${it.chart ? it.chart.map(t => `<h3 style="margin:0 0 4px">${h(t.title)}</h3><div class="scroll"><table>${t.rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${h(c).replace(' / ', '<br>')}</td>` : `<th>${h(c)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('') : `<p class="meta" style="margin:0">${h(kept(it.cerr || 'Getting the size chart…'))}</p>`}</div>` : ''}` : ''}</div>` : ''}
+    ${k === 'swap' ? exSwapView(it) : ''}
+    ${k && k !== 'return' && (k === 'swap' || vs.length) ? `<div class="sec"><h3>The one you have</h3>${said ? `<p class="meta">${h(kept(said))}</p>` : `<div class="picks">${[['keep', 'Keep it', "It's yours"], ['pass', 'Pass it on', 'To a friend or a shelter']].map(([o, l, s]) => `<button type="button" class="pick" data-exold="${o}" aria-pressed="${ex.old === o}" style="min-height:64px"><span><span class="who">${l}</span><br><span class="meta">${s}</span></span></button>`).join('')}</div>`}</div>` : ''}
+    ${k === 'return' && said ? `<p class="meta mt">${h(kept(said))}</p>` : ''}
+    ${k ? `<label class="mt">How did it fit? (optional)<textarea id="exnote" rows="2" maxlength="300" placeholder="Snug in the arms, perfect in length">${h(ex.note)}</textarea></label>
+    ${k !== 'return' && a.address1 ? `<p class="meta">${h(kept(`It ships to ${[a.address1, a.address2, a.city, a.province, a.zip].filter(Boolean).join(', ')}. Moved? Message ${ex.brand} first.`))}</p>` : ''}
+    <button class="b mt" id="exgo" style="width:100%" ${ready ? '' : 'disabled'}>${go}</button>
+    <p class="meta" style="text-align:center;margin:8px 0 0">${h(kept(`You can ask until ${ex.until}.`))}</p>` : ''}`}${leave}</section>`;
+}
+/** "Something else": the store's products that fit in what's left of the gift's total. One list, searched on the page. */
+const exSwapPick = () => { const s = ex?.swap; if (!s?.pid) return null; const p = (s.list || []).find(x => x.id === s.pid), v = p?.variants.find(x => x.id === s.vid); return p && v ? { p, v } : null; };
+function exSwapView(it) {
+  const s = ex.swap || {}, q = (s.q || '').trim().toLowerCase(), list = (s.list || []).filter(p => !q || p.title.toLowerCase().includes(q)), p = list.find(x => x.id === s.pid) || (s.list || []).find(x => x.id === s.pid);
+  if (!s.list) return `<div class="sec"><p class="meta">${h(kept(s.err || 'Finding what fits in your gift…'))}</p></div>`;
+  return `<div class="sec"><h3>Pick something else</h3><p class="meta" style="margin:0 0 8px">${h(kept(`Your gift stays within ${inCur(ex.cap, ex.currency)}, so anything up to ${inCur(it.room, ex.currency)} works.`))}</p>
+    <label>Search<input id="exq" type="search" value="${h(s.q || '')}" placeholder="Walk set, plush, hat" autocomplete="off"></label>
+    ${!list.length ? `<p class="meta">${h(kept(s.list.length ? 'Nothing matches that. Try another word.' : `Nothing fits in what's left right now. Message ${ex.brand} and they can help.`))}</p>` : `<div class="wlist">${list.map(x => `<button type="button" class="pick" data-exsp="${h(x.id)}" aria-pressed="${s.pid === x.id}">${img(x.image)}<span><span class="who">${h(kept(x.title))}</span><br><span class="meta">${inCur(Math.min(...x.variants.map(v => +v.price || 0)), ex.currency)}</span></span></button>`).join('')}</div>`}
+    ${p && p.variants.length > 1 ? `<label class="side mt">Which one<select id="exsv"><option value="">Choose</option>${p.variants.map(v => `<option value="${h(v.id)}" ${s.vid === v.id ? 'selected' : ''}>${h(v.title)}</option>`).join('')}</select></label>` : ''}</div>`;
+}
+const exCall = async body => { const r = await sb.functions.invoke('collabist-gifts', { body }); if (!r.error) return r.data || {}; let b = {}; try { b = await r.error.context.json(); } catch {} return { ...b, error: b.error || "We couldn't reach the store. Try again in a minute." }; };
+const exPick = i => { const it = ex.items.find(x => x.item === i); ex.at = i; ex.kind = null; ex.swap = null; ex.variant = it?.variants.length === 1 ? it.variants[0].id : null; ex.old = it?.back_by ? 'back' : null; };
+async function exSwaps() { const at = ex, it = exItem(); ex.swap = { q: '' }; redraw(); const r = await exCall({ action: 'exchange_swaps', gift_id: ex.id, item: ex.at, all: true }); if (ex !== at || exItem() !== it) return; ex.swap = r.error ? { err: r.error } : { q: '', list: r.products || [] }; redraw(); }
+async function exClick(e) {
+  const d = s => e.target.closest(`[data-${s}]`)?.dataset[s], open = d('exask'), stop = d('exstop');
+  if (open) { const at = ex = { id: open, note: '' }; redraw(); scrollTo(0, 0); const r = await exCall({ action: 'exchange_view', gift_id: open }); if (ex !== at) return true;
+    if (r.error) ex.err = r.error; else { Object.assign(ex, { brand: r.brand, until: r.until, items: r.items, note0: r.note, currency: r.currency, address: r.address, cap: r.cap }); if (r.items.length === 1) exPick(r.items[0].item); } redraw(); return true; }
+  if (stop) { if (busy) return true; busy = true; const r = await exCall({ action: 'exchange_cancel', id: stop }); busy = false; if (!r.error) await load(); toast(r.error || 'Okay, nothing will change.'); return true; }
+  if (!ex) return false;
+  if (e.target.id === 'exback') { ex = null; redraw(); scrollTo(0, 0); return true; }
+  if (d('exitem')) { exPick(+d('exitem')); redraw(); return true; }
+  if (d('exkind')) { ex.kind = d('exkind'); if (ex.kind === 'swap' && !ex.swap?.list) await exSwaps(); else redraw(); return true; }
+  if (d('exsp')) { const p = ex.swap.list.find(x => x.id === d('exsp')); ex.swap.pid = p.id; ex.swap.vid = p.variants.length === 1 ? p.variants[0].id : null; redraw(); return true; }
+  if (d('exv')) { ex.variant = d('exv'); redraw(); return true; }
+  if (d('exold')) { ex.old = d('exold'); redraw(); return true; }
+  if (e.target.id === 'exchart') { const it = exItem(), at = ex; it.open = !it.open; redraw(); if (it.open && !it.chart) { const r = await exCall({ action: 'size_chart', gift_id: ex.id, product_id: it.product_id }); if (r.charts?.length) it.chart = r.charts; else it.cerr = `We couldn't open the size chart. Message ${ex.brand} if you're not sure.`; if (ex === at) redraw(); } return true; }
+  if (e.target.id === 'exgo' && !busy) { busy = true; redraw(); const r = await exCall({ action: 'exchange_ask', gift_id: ex.id, item: ex.at, kind: ex.kind, variant_id: ex.kind === 'swap' ? ex.swap.vid : ex.kind === 'size' ? ex.variant : null, old: ex.kind === 'return' ? 'back' : ex.old, note: ex.note }); busy = false;
+    if (r.error) { if (r.sold_out) { if (ex.kind === 'swap') { ex.swap.list = ex.swap.list.map(p => ({ ...p, variants: p.variants.filter(v => v.id !== r.sold_out) })).filter(p => p.variants.length); ex.swap.vid = null; } else { const it = exItem(); it.variants = it.variants.filter(v => v.id !== r.sold_out); ex.variant = null; } } redraw(); toast(r.error); return true; }
+    const b = ex.brand; ex = null; await load(); $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>You <em>asked</em></h2><p>${h(kept(`${b} has your request. We'll let you know when they answer.`))}</p></section>`); scrollTo(0, 0); return true; }
+  return true;
+}
 function status(g) {
   const what = (g.chosen?.length ? g.chosen.map(c => [c.title, c.variant && c.variant !== 'Default Title' ? c.variant : '', c.pet ? 'for ' + c.pet : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
   const s = g.status === 'shipped' ? ['Shipped', 'ok'] : g.status === 'chosen' ? ['Waiting on ' + g.brand, ''] : ['Packing now', 'warn'];
   const asked = g.status === 'chosen' && g.details?.extras?.length ? `<br>You asked for: ${h(g.details.extras.map(x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : '', 'for ' + x.pet].filter(Boolean).join(' · ')).join(', '))}` : '';
   const track = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? ` <a href="${h(g.tracking_url)}" target="_blank" rel="noopener">Track it</a>` : '';
-  return `<li><div><div class="who">From ${h(g.brand)}</div><div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}${asked}</div>${g.can_change ? `<button type="button" class="link" data-change="${h(g.id)}" aria-label="Change my picks from ${h(g.brand)}">Change my picks</button>` : g.can_change === false && g.status === 'ordered' ? `<div class="meta">${h(kept(`Changes are closed. Message ${g.brand} if something's wrong.`))}</div>` : ''}</div><span class="pill ${s[1]}">${s[0]}</span></li>`;
+  return `<li><div><div class="who">From ${h(g.brand)}</div>${g.rules?.exchange ? `<div class="meta"><b>Exchange${g.rules.exchange.order ? ' for order ' + h(g.rules.exchange.order) : ''}</b></div>` : ''}<div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}${asked}</div>${g.can_change ? `<button type="button" class="link" data-change="${h(g.id)}" aria-label="Change my picks from ${h(g.brand)}">Change my picks</button>` : g.can_change === false && g.status === 'ordered' ? `<div class="meta">${h(kept(`Changes are closed. Message ${g.brand} if something's wrong.`))}</div>` : ''}${exLines(g)}</div><span class="pill ${s[1]}">${s[0]}</span></li>`;
 }
 function render() {
+  if (ex) return exView();
   if (rw) return rvView();
   const sent = preview || change ? [] : gifts.filter(g => ['chosen', 'ordered', 'shipped'].includes(g.status));
   const done = sent.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${sent.map(status).join('')}</ul></section>` : '';
@@ -510,6 +581,7 @@ function use(g) { gift = g; wish = null; stock = {}; loadStock(); for (const o o
 
 document.addEventListener('click', async e => {
   if (await rvClick(e)) return;
+  if (await exClick(e)) return;
   const c = e.target.closest('[data-choose]'); if (c) { if (c.disabled) return; const was = chose[c.dataset.g]; chose[c.dataset.g] = c.dataset.choose; if (was !== c.dataset.choose) delete extra[c.dataset.g]; fit(gift.items.find(i => i.id === c.dataset.choose)); return changed(); }
   const z = e.target.closest('[data-opt]'); if (z) { const w = wishAt(z.dataset.w); setOpt(w ? w.item : gift.items.find(i => i.id === z.dataset.opt), z.dataset.n, z.dataset.val, w); return w ? redraw() : changed(); }
   const ch = e.target.closest('[data-chart]'); if (ch) return toggleChart(ch.dataset.chart, ch.dataset.at);
@@ -543,6 +615,8 @@ document.addEventListener('click', async e => {
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'wfind') return; e.preventDefault(); wish.q = $('#wq').value.trim(); wish.shown = 24; if (wish.part) loadWish(wish.q); else redraw(); $('#wq').blur(); });
 document.addEventListener('change', e => { const t = e.target, d = t.dataset;
+  if (t.id === 'exsize') { ex.variant = t.value; return redraw(); }
+  if (t.id === 'exsv') { ex.swap.vid = t.value || null; return redraw(); }
   if (t.id === 'rvfile') return rvFile(t.files?.[0]);
   if ('country' in d) { if (addr.country !== t.value) addr.province = ''; addr.country = t.value; return redraw(); }
   if (t.tagName === 'SELECT' && d.a) { addr[d.a] = t.value; return redraw(); }
@@ -565,6 +639,8 @@ document.addEventListener('change', e => { const t = e.target, d = t.dataset;
 let later;   // pet names show up in other places, so those catch up a moment after typing stops
 document.addEventListener('keydown', e => { const n = +e.target.dataset?.rvstar; if (!rw || !n) return; const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); rw.stars = Math.min(5, Math.max(1, (rw.stars || n) + k)); redraw(); $('#rvstar' + rw.stars)?.focus(); });
 document.addEventListener('input', e => { const t = e.target, d = t.dataset;
+  if (t.id === 'exnote') { ex.note = t.value; return; }
+  if (t.id === 'exq') { ex.swap.q = t.value; const at = t.selectionStart; redraw(); const n = $('#exq'); if (n) { n.focus(); n.setSelectionRange(at, at); } return; }
   if (rw && (t.id === 'rvbody' || t.id === 'rvpriv')) { rw[t.id === 'rvbody' ? 'body' : 'priv'] = t.value; return rvCatch(); }
   if (d.pet && t.tagName === 'INPUT') { pets[d.pet][d.k] = t.value; if (d.k === 'name' && gift) { clearTimeout(later); later = setTimeout(changed, 250); } return; }
   if (t.id === 'wq') { wish.q = t.value; clearTimeout(later); later = setTimeout(() => { wish.shown = 24; redraw(); }, 200); return; }
@@ -613,6 +689,7 @@ async function load() {
   if (addr.country === 'US') addr.province = stateOf(addr.province);
   if (!preview && gifts.some(x => x.status === 'offered' || x.can_change)) { const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'ship_to' } }); places = r.data?.ship_to || {}; }
   await rvLoad();
+  if (!preview && gifts.some(x => x.status === 'shipped')) { const r = await sb.functions.invoke('collabist-gifts', { body: { action: 'exchanges' } }); xs = { can: r.data?.can || [], list: r.data?.exchanges || [] }; }
   // A saved address that already works doesn't need asking about.
   whereOk = !!a.address1 && !addressNeeds2();
   email = email || a.email || p.data?.email || user.email || '';
