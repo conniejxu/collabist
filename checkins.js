@@ -12,7 +12,7 @@ const MOMENT = { mid: 'Halfway', end: 'End of season', app: 'About the app' };
 const stars = n => `<span role="img" aria-label="${n} of 5 stars" style="color:var(--ink);letter-spacing:2px;white-space:nowrap">${'★'.repeat(Math.round(n))}<span style="color:var(--line)">${'★'.repeat(5 - Math.round(n))}</span></span>`;
 /* Rep ratings on brand pages (Dec 24, 2026). Server: backend/drafts/brand-ratings-20261224/1_up.sql.
    The average of each rep's latest halfway or end check-in from the past year, shown once 3 reps have rated. Brands can't hide it. */
-const RATINGS_ON = false;   // flip after brand-ratings 1_up.sql is live: the sheet then asks the three extra ratings
+const RATINGS_ON = true;    // flip after brand-ratings 1_up.sql is live: the sheet then asks the three extra ratings
 const PARTS = [['overall', 'stars', 'The program overall'], ['easy', 'easy', 'Easy to work with'], ['clear', 'clear', 'Clear about what they want'], ['rewards', 'rewards', 'Gifts and rewards']];
 const TIP = "How reps on the team rate the program in their halfway and end of season check-ins. We count each rep's latest rating from the past year and show the average once 3 reps have rated. Names and written answers stay private, and reps earn the same points for any rating.";
 const tip = `<details class="tip"><summary aria-label="What are rep ratings?">i</summary><p>${h(TIP)}</p></details>`;
