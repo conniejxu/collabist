@@ -477,14 +477,16 @@ async function rvFile(f) {
 // The brand answers before anything ships (Dec 23, 2026: the last two added).
 let xs = { can: [], list: [] }, ex = null;
 const exName = x => `${x.title}${x.variant && x.variant !== 'Default Title' ? ` in ${x.variant}` : ''}${x.pet ? ` for ${x.pet}` : ''}`;
-const exWant = x => x.want?.kind === 'return' ? 'sending it back' : x.want?.kind === 'swap' ? exName(x.want) : x.want?.variant;
+const exAnd = a => a.length < 3 ? a.join(' and ') : `${a.slice(0, -1).join(', ')}, and ${a[a.length - 1]}`;
+const exWant = x => (x.want?.kind === 'return' ? 'sending it back' : x.want?.kind === 'swap' ? exName(x.want) : x.want?.variant) + (x.want?.adds?.length ? `, plus ${exAnd(x.want.adds.map(exName))}` : '');
+const exAlso = x => x.want?.also?.length ? ` You're also sending back ${exAnd(x.want.also.map(exName))}, unused and in new condition.` : '';
 function exLines(g) {
   const mine = xs.list.filter(x => x.gift_id === g.id && x.status !== 'canceled');
   const sendBack = x => x.back_by === 'brand' ? `${g.brand} pays up to ${inCur(+x.back_max || 0, g.rules?.currency)} for the return, and will message you where to send it.` : `${g.brand} will message you where to send it.`;
   return mine.map(x => { const r = x.want?.kind === 'return', s = x.want?.kind === 'swap';
-    return `<div class="meta" style="margin-top:8px">${h(kept(x.status === 'approved' ? (r ? `${g.brand} said yes to sending back ${exName(x.was)}. ${sendBack(x)}` : `Your ${s ? 'swap' : 'exchange'} for ${exWant(x)} was approved.${x.old !== 'back' ? '' : ` Please send the first one back. ${sendBack(x)}`}`)
+    return `<div class="meta" style="margin-top:8px">${h(kept(x.status === 'approved' ? (r ? `${g.brand} said yes to sending back ${exName(x.was)}. ${sendBack(x)}` : `Your ${s ? 'swap' : 'exchange'} for ${exWant(x)} was approved.${x.want?.also?.length ? ` Please send back ${exAnd([...(x.old === 'back' ? [exName(x.was)] : []), ...x.want.also.map(exName)])}, unused and in new condition. ${sendBack(x)}` : x.old !== 'back' ? '' : ` Please send the first one back. ${sendBack(x)}`}`)
       : x.status === 'declined' ? `${g.brand} couldn't ${r ? 'take back' : s ? 'swap' : 'exchange'} ${exName(x.was)}: ${String(x.reason || '').replace(/[.\s]+$/, '')}.`
-      : r ? `You asked to send back ${exName(x.was)}. ${g.brand} will answer soon.` : `You asked to ${s ? 'swap' : 'exchange'} ${exName(x.was)} for ${exWant(x)}. ${g.brand} will answer soon.`))}</div>${x.status === 'asked' ? `<button type="button" class="link" data-exstop="${h(x.id)}">Never mind, I'll keep it</button>` : ''}`; }).join('')
+      : r ? `You asked to send back ${exName(x.was)}. ${g.brand} will answer soon.` : `You asked to ${s ? 'swap' : 'exchange'} ${exName(x.was)} for ${exWant(x)}.${exAlso(x)} ${g.brand} will answer soon.`))}</div>${x.status === 'asked' ? `<button type="button" class="link" data-exstop="${h(x.id)}">Never mind, I'll keep it</button>` : ''}`; }).join('')
     + (xs.can.includes(g.id) && !mine.some(x => ['asked', 'sending'].includes(x.status)) ? `<button type="button" class="b ghost sm" style="margin-top:8px" data-exask="${h(g.id)}" aria-label="Something from ${h(g.brand)} doesn't fit">Doesn't fit?</button>` : '');
 }
 const exItem = () => ex?.items?.find(i => i.item === ex.at);
@@ -493,11 +495,12 @@ function exView() {
   if (!ex.items) return void ($('#view').innerHTML = `${head}<p class="lead">${h(kept(ex.err || 'Checking the store…'))}</p>${leave}</section>`);
   if (!ex.items.length) return void ($('#view').innerHTML = `${head}<p class="lead">${h(kept(ex.note0 || "You've already asked about everything in this gift."))}</p>${leave}</section>`);
   const vs = it?.variants || [], short = vs.length <= 8 && vs.every(v => v.title.length <= 4), v = vs.find(x => x.id === ex.variant), a = ex.address || {}, k = ex.kind, sw = exSwapPick();
-  const backBy = k === 'return' ? it?.back_any : it?.back_by;
+  const backBy = k === 'return' ? it?.back_any : it?.back_by, m = exMoney();
   const said = backBy ? (backBy === 'brand' ? `${ex.brand} would like this one back, and pays up to ${inCur(+it.back_max || 0, ex.currency)} for the return. They'll message you where to send it.` : `${ex.brand} would like this one back. Return shipping is on you, and they'll message you where to send it.`) : '';
-  const kinds = !it ? [] : [vs.length ? ['size', 'Another size', 'Same one, new size'] : null, it.room >= 1 ? ['swap', 'Something else', `Anything up to ${inCur(it.room, ex.currency)}`] : null, ['return', 'Send it back', 'Nothing new ships']].filter(Boolean);
-  const ready = k === 'return' ? !busy : k === 'size' ? !!v && !!(it.back_by || ex.old) && !busy : k === 'swap' ? !!sw && !!(it.back_by || ex.old) && !busy : false;
-  const go = busy ? 'Asking…' : k === 'size' ? (v ? `Ask for ${h(v.title)}` : 'Pick a size') : k === 'swap' ? (sw ? `Ask for ${h(kept(sw.p.title))}` : 'Pick something') : k === 'return' ? 'Ask to send it back' : 'Choose what would help';
+  const kinds = !it ? [] : [vs.length ? ['size', 'Another size', 'Same one, new size'] : null, it.room >= 1 ? ['swap', 'Something else', `Anything up to ${inCur(m.room - m.adds, ex.currency)}`] : null, ['return', 'Send it back', 'Nothing new ships']].filter(Boolean);
+  const ready = (k === 'return' ? !busy : k === 'size' ? !!v && !!(it.back_by || ex.old) && !busy : k === 'swap' ? !!sw && !!(it.back_by || ex.old) && !busy : false) && (k === 'return' || !(ex.also?.length || ex.adds?.length) || m.left >= -0.004);
+  const more = (ex.adds || []).length ? ` and ${ex.adds.length} more` : '';
+  const go = busy ? 'Asking…' : k === 'size' ? (v ? `Ask for ${h(v.title)}${more}` : 'Pick a size') : k === 'swap' ? (sw ? `Ask for ${h(kept(sw.p.title))}${more}` : 'Pick something') : k === 'return' ? 'Ask to send it back' : 'Choose what would help';
   $('#view').innerHTML = `${head}<p class="lead">${h(kept(`Tell ${ex.brand} what would help. They'll answer before anything ships, and anything new is free, shipping included.`))}</p>
     ${ex.items.length > 1 ? '<h3>Which one?</h3>' : ''}<div class="picks">${ex.items.map(i => `<button type="button" class="pick" data-exitem="${i.item}" aria-pressed="${ex.at === i.item}">${img(i.image)}<span><span class="who">${h(kept(i.title))}</span><br><span class="meta">${h(i.variant && i.variant !== 'Default Title' ? i.variant : '')}${i.pet ? ` for ${h(i.pet)}` : ''}</span></span></button>`).join('')}</div>
     ${!it ? '' : `<div class="sec"><h3>What would help?</h3><div class="picks">${kinds.map(([x, l, s]) => `<button type="button" class="pick" data-exkind="${x}" aria-pressed="${k === x}" style="min-height:64px"><span><span class="who">${l}</span><br><span class="meta">${h(s)}</span></span></button>`).join('')}</div></div>
@@ -505,6 +508,7 @@ function exView() {
       : short ? `<div class="sizes" role="group" aria-label="New size">${vs.map(x => `<button type="button" class="opt" data-exv="${h(x.id)}" aria-pressed="${ex.variant === x.id}">${h(x.title)}</button>`).join('')}</div>` : `<label class="side">New one<select id="exsize"><option value="">Choose</option>${vs.map(x => `<option value="${h(x.id)}" ${ex.variant === x.id ? 'selected' : ''}>${h(x.title)}</option>`).join('')}</select></label>`}
       ${it.has_chart ? `<button type="button" class="link" id="exchart" aria-expanded="${!!it.open}">${it.open ? 'Hide size chart' : 'Size chart'}</button>${it.open ? `<div class="chart">${it.chart ? it.chart.map(t => `<h3 style="margin:0 0 4px">${h(t.title)}</h3><div class="scroll"><table>${t.rows.map((r, i) => `<tr>${r.map(c => i ? `<td>${h(c).replace(' / ', '<br>')}</td>` : `<th>${h(c)}</th>`).join('')}</tr>`).join('')}</table></div>`).join('') : `<p class="meta" style="margin:0">${h(kept(it.cerr || 'Getting the size chart…'))}</p>`}</div>` : ''}` : ''}</div>` : ''}
     ${k === 'swap' ? exSwapView(it) : ''}
+    ${k === 'size' || k === 'swap' ? exMoreView(it, m) : ''}
     ${k && k !== 'return' && (k === 'swap' || vs.length) ? `<div class="sec"><h3>The one you have</h3>${said ? `<p class="meta">${h(kept(said))}</p>` : `<div class="picks">${[['keep', 'Keep it', "It's yours"], ['pass', 'Pass it on', 'To a friend or a shelter']].map(([o, l, s]) => `<button type="button" class="pick" data-exold="${o}" aria-pressed="${ex.old === o}" style="min-height:64px"><span><span class="who">${l}</span><br><span class="meta">${s}</span></span></button>`).join('')}</div>`}</div>` : ''}
     ${k === 'return' && said ? `<p class="meta mt">${h(kept(said))}</p>` : ''}
     ${k ? `<label class="mt">How did it fit? (optional)<textarea id="exnote" rows="2" maxlength="300" placeholder="Snug in the arms, perfect in length">${h(ex.note)}</textarea></label>
@@ -515,16 +519,38 @@ function exView() {
 /** "Something else": the store's products that fit in what's left of the gift's total. One list, searched on the page. */
 const exSwapPick = () => { const s = ex?.swap; if (!s?.pid) return null; const p = (s.list || []).find(x => x.id === s.pid), v = p?.variants.find(x => x.id === s.vid); return p && v ? { p, v } : null; };
 function exSwapView(it) {
-  const s = ex.swap || {}, q = (s.q || '').trim().toLowerCase(), list = (s.list || []).filter(p => !q || p.title.toLowerCase().includes(q)), p = list.find(x => x.id === s.pid) || (s.list || []).find(x => x.id === s.pid);
+  const s = ex.swap || {}, q = (s.q || '').trim().toLowerCase(), cap0 = exMoney().room - exMoney().adds + 0.004, list = (s.list || []).filter(p => !q || p.title.toLowerCase().includes(q)).map(p => ({ ...p, variants: p.variants.filter(v => (+v.price || 0) <= cap0) })).filter(p => p.variants.length), p = list.find(x => x.id === s.pid) || (s.list || []).find(x => x.id === s.pid);
   if (!s.list) return `<div class="sec"><p class="meta">${h(kept(s.err || 'Finding what fits in your gift…'))}</p></div>`;
-  return `<div class="sec"><h3>Pick something else</h3><p class="meta" style="margin:0 0 8px">${h(kept(`Your gift stays within ${inCur(ex.cap, ex.currency)}, so anything up to ${inCur(it.room, ex.currency)} works.`))}</p>
+  return `<div class="sec"><h3>Pick something else</h3><p class="meta" style="margin:0 0 8px">${h(kept(`Your gift stays within ${inCur(ex.cap, ex.currency)}, so anything up to ${inCur(exMoney().room - exMoney().adds, ex.currency)} works.`))}</p>
     <label>Search<input id="exq" type="search" value="${h(s.q || '')}" placeholder="Walk set, plush, hat" autocomplete="off"></label>
     ${!list.length ? `<p class="meta">${h(kept(s.list.length ? 'Nothing matches that. Try another word.' : `Nothing fits in what's left right now. Message ${ex.brand} and they can help.`))}</p>` : `<div class="wlist">${list.map(x => `<button type="button" class="pick" data-exsp="${h(x.id)}" aria-pressed="${s.pid === x.id}">${img(x.image)}<span><span class="who">${h(kept(x.title))}</span><br><span class="meta">${inCur(Math.min(...x.variants.map(v => +v.price || 0)), ex.currency)}</span></span></button>`).join('')}</div>`}
     ${p && p.variants.length > 1 ? `<label class="side mt">Which one<select id="exsv"><option value="">Choose</option>${p.variants.map(v => `<option value="${h(v.id)}" ${s.vid === v.id ? 'selected' : ''}>${h(v.title)}</option>`).join('')}</select></label>` : ''}</div>`;
 }
+/** Changing more of the box: other things from this gift can go back (unused, in new condition), and what they cost goes toward more. */
+const exPrice = (x, cur) => inCur(+x.price || 0, cur);
+function exMoney() {
+  const it = exItem() || {}, sw = exSwapPick(), back = (ex.also || []).reduce((t, i) => t + (+(ex.items.find(z => z.item === i)?.price) || 0), 0);
+  const v = (it.variants || []).find(x => x.id === ex.variant), main = ex.kind === 'swap' ? (sw ? +sw.v.price || 0 : 0) : ex.kind === 'size' ? (v ? +v.price || +it.price || 0 : +it.price || 0) : 0;
+  const room = (+it.room || 0) + back, adds = (ex.adds || []).reduce((t, a) => t + (+a.price || 0), 0);
+  return { room, adds, main, left: Math.round((room - main - adds) * 100) / 100 };
+}
+function exMoreView(it, m) {
+  const others = ex.items.filter(i => i.item !== it.item), s = ex.more || {}, q = (s.q || '').trim().toLowerCase();
+  const list = (s.list || []).filter(p => !q || p.title.toLowerCase().includes(q)).map(p => ({ ...p, variants: p.variants.filter(v => (+v.price || 0) <= m.left + 0.004 && !(ex.adds || []).some(a => a.variant_id === v.id)) })).filter(p => p.variants.length), p = (s.list || []).find(x => x.id === s.pid);
+  return `<div class="sec"><h3>Change more of your box?</h3><p class="meta" style="margin:0 0 8px">${h(kept(`Optional. Send back other things from this gift and what they cost goes toward something new. Anything you send back needs to be unused and in new condition, with tags on if it came with them.`))}</p>
+    ${others.length ? `<div class="picks">${others.map(i => `<button type="button" class="pick" data-exalso="${i.item}" aria-pressed="${(ex.also || []).includes(i.item)}">${img(i.image)}<span><span class="who">${h(kept(i.title))}</span><br><span class="meta">${h(i.variant && i.variant !== 'Default Title' ? i.variant + ' · ' : '')}${exPrice(i, ex.currency)}</span></span><span class="end meta">${(ex.also || []).includes(i.item) ? 'Sending back' : 'Send back'}</span></button>`).join('')}</div>` : ''}
+    ${(ex.adds || []).length ? `<h3 class="mt">Adding</h3>${ex.adds.map((a, n) => `<div class="item" style="margin:6px 0">${img(a.image)}<span><span class="who">${h(kept(a.title))}</span><br><span class="meta">${h(a.variant ? a.variant + ' · ' : '')}${exPrice(a, ex.currency)}</span></span><button type="button" class="link" style="margin-left:auto" data-exdrop="${n}" aria-label="Remove ${h(a.title)}">Remove</button></div>`).join('')}` : ''}
+    <p class="left ${m.left < -0.004 ? 'over' : ''}">Left to spend <b>${inCur(Math.max(0, m.left), ex.currency)}</b>${m.left < -0.004 ? ` · ${h(kept(`That's ${inCur(-m.left, ex.currency)} over. Remove something, or send something else back.`))}` : ''}</p>
+    ${!s.open ? (m.left >= 1 ? `<button type="button" class="b ghost sm" id="exaddopen">Add something</button>` : '') : !s.list ? `<p class="meta">${h(kept(s.err || 'Finding what fits…'))}</p>` : `<label>Search<input id="exmq" type="search" value="${h(s.q || '')}" placeholder="Walk set, plush, hat" autocomplete="off"></label>
+      ${!list.length ? `<p class="meta">${h(kept(s.list.length ? 'Nothing fits in what\'s left. Send something else back to add more.' : 'Nothing matches that. Try another word.'))}</p>` : `<div class="wlist">${list.map(x => `<button type="button" class="pick" data-exadd="${h(x.id)}" aria-pressed="${s.pid === x.id}">${img(x.image)}<span><span class="who">${h(kept(x.title))}</span><br><span class="meta">${inCur(Math.min(...x.variants.map(v => +v.price || 0)), ex.currency)}</span></span></button>`).join('')}</div>`}
+      ${p && p.variants.length > 1 ? `<label class="side mt">Which one<select id="exav"><option value="">Choose</option>${p.variants.filter(v => (+v.price || 0) <= m.left + 0.004).map(v => `<option value="${h(v.id)}">${h(v.title)} · ${inCur(+v.price || 0, ex.currency)}</option>`).join('')}</select></label>` : ''}
+      <button type="button" class="link" id="exaddclose">Done adding</button>`}</div>`;
+}
+const exAdd = (p, v) => { ex.adds = [...(ex.adds || []), { variant_id: v.id, title: p.title, variant: v.title === 'Default Title' ? null : v.title, price: +v.price || 0, image: p.image || null }]; ex.more.pid = null; };
+async function exMore() { const at = ex; ex.more = { ...(ex.more || {}), open: true, list: null, err: null }; redraw(); const r = await exCall({ action: 'exchange_swaps', gift_id: ex.id, item: ex.at, all: true, also: ex.also || [] }); if (ex !== at) return; ex.more = { ...ex.more, ...(r.error ? { err: r.error } : { list: r.products || [] }) }; redraw(); }
 const exCall = async body => { const r = await sb.functions.invoke('collabist-gifts', { body }); if (!r.error) return r.data || {}; let b = {}; try { b = await r.error.context.json(); } catch {} return { ...b, error: b.error || "We couldn't reach the store. Try again in a minute." }; };
-const exPick = i => { const it = ex.items.find(x => x.item === i); ex.at = i; ex.kind = null; ex.swap = null; ex.variant = it?.variants.length === 1 ? it.variants[0].id : null; ex.old = it?.back_by ? 'back' : null; };
-async function exSwaps() { const at = ex, it = exItem(); ex.swap = { q: '' }; redraw(); const r = await exCall({ action: 'exchange_swaps', gift_id: ex.id, item: ex.at, all: true }); if (ex !== at || exItem() !== it) return; ex.swap = r.error ? { err: r.error } : { q: '', list: r.products || [] }; redraw(); }
+const exPick = i => { const it = ex.items.find(x => x.item === i); ex.at = i; ex.kind = null; ex.swap = null; ex.also = []; ex.adds = []; ex.more = null; ex.variant = it?.variants.length === 1 ? it.variants[0].id : null; ex.old = it?.back_by ? 'back' : null; };
+async function exSwaps() { const at = ex, it = exItem(); const keep = ex.swap?.pid ? { pid: ex.swap.pid, vid: ex.swap.vid } : {}; ex.swap = { q: '' }; redraw(); const r = await exCall({ action: 'exchange_swaps', gift_id: ex.id, item: ex.at, all: true, also: ex.also || [] }); if (ex !== at || exItem() !== it) return; ex.swap = r.error ? { err: r.error } : { q: '', list: r.products || [], ...(keep.pid && (r.products || []).some(p => p.id === keep.pid) ? keep : {}) }; redraw(); }
 async function exClick(e) {
   const d = s => e.target.closest(`[data-${s}]`)?.dataset[s], open = d('exask'), stop = d('exstop');
   if (open) { const at = ex = { id: open, note: '' }; redraw(); scrollTo(0, 0); const r = await exCall({ action: 'exchange_view', gift_id: open }); if (ex !== at) return true;
@@ -536,10 +562,15 @@ async function exClick(e) {
   if (d('exkind')) { ex.kind = d('exkind'); if (ex.kind === 'swap' && !ex.swap?.list) await exSwaps(); else redraw(); return true; }
   if (d('exsp')) { const p = ex.swap.list.find(x => x.id === d('exsp')); ex.swap.pid = p.id; ex.swap.vid = p.variants.length === 1 ? p.variants[0].id : null; redraw(); return true; }
   if (d('exv')) { ex.variant = d('exv'); redraw(); return true; }
+  if (d('exalso')) { const i = +d('exalso'); ex.also = (ex.also || []).includes(i) ? ex.also.filter(z => z !== i) : [...(ex.also || []), i]; if (ex.kind === 'swap') await exSwaps(); if (ex.more?.open) await exMore(); else redraw(); return true; }
+  if (d('exdrop')) { ex.adds.splice(+d('exdrop'), 1); redraw(); return true; }
+  if (d('exadd')) { const p = ex.more.list.find(x => x.id === d('exadd')), ok = p.variants.filter(v => (+v.price || 0) <= exMoney().left + 0.004 && !(ex.adds || []).some(a => a.variant_id === v.id)); if (p.variants.length === 1 && ok.length) exAdd(p, ok[0]); else ex.more.pid = p.id; redraw(); return true; }
+  if (e.target.id === 'exaddopen') { await exMore(); return true; }
+  if (e.target.id === 'exaddclose') { ex.more.open = false; redraw(); return true; }
   if (d('exold')) { ex.old = d('exold'); redraw(); return true; }
   if (e.target.id === 'exchart') { const it = exItem(), at = ex; it.open = !it.open; redraw(); if (it.open && !it.chart) { const r = await exCall({ action: 'size_chart', gift_id: ex.id, product_id: it.product_id }); if (r.charts?.length) it.chart = r.charts; else it.cerr = `We couldn't open the size chart. Message ${ex.brand} if you're not sure.`; if (ex === at) redraw(); } return true; }
-  if (e.target.id === 'exgo' && !busy) { busy = true; redraw(); const r = await exCall({ action: 'exchange_ask', gift_id: ex.id, item: ex.at, kind: ex.kind, variant_id: ex.kind === 'swap' ? ex.swap.vid : ex.kind === 'size' ? ex.variant : null, old: ex.kind === 'return' ? 'back' : ex.old, note: ex.note }); busy = false;
-    if (r.error) { if (r.sold_out) { if (ex.kind === 'swap') { ex.swap.list = ex.swap.list.map(p => ({ ...p, variants: p.variants.filter(v => v.id !== r.sold_out) })).filter(p => p.variants.length); ex.swap.vid = null; } else { const it = exItem(); it.variants = it.variants.filter(v => v.id !== r.sold_out); ex.variant = null; } } redraw(); toast(r.error); return true; }
+  if (e.target.id === 'exgo' && !busy) { busy = true; redraw(); const r = await exCall({ action: 'exchange_ask', gift_id: ex.id, item: ex.at, kind: ex.kind, variant_id: ex.kind === 'swap' ? ex.swap.vid : ex.kind === 'size' ? ex.variant : null, old: ex.kind === 'return' ? 'back' : ex.old, note: ex.note, ...(ex.kind !== 'return' && ex.also?.length ? { also: ex.also } : {}), ...(ex.kind !== 'return' && ex.adds?.length ? { adds: ex.adds.map(a => a.variant_id) } : {}) }); busy = false;
+    if (r.error) { if (r.sold_out) { if (ex.adds?.some(a => a.variant_id === r.sold_out)) { ex.adds = ex.adds.filter(a => a.variant_id !== r.sold_out); if (ex.more?.list) ex.more.list = ex.more.list.map(p => ({ ...p, variants: p.variants.filter(v => v.id !== r.sold_out) })).filter(p => p.variants.length); } else if (ex.kind === 'swap') { ex.swap.list = ex.swap.list.map(p => ({ ...p, variants: p.variants.filter(v => v.id !== r.sold_out) })).filter(p => p.variants.length); ex.swap.vid = null; } else { const it = exItem(); it.variants = it.variants.filter(v => v.id !== r.sold_out); ex.variant = null; } } redraw(); toast(r.error); return true; }
     const b = ex.brand; ex = null; await load(); $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>You <em>asked</em></h2><p>${h(kept(`${b} has your request. We'll let you know when they answer.`))}</p></section>`); scrollTo(0, 0); return true; }
   return true;
 }
@@ -622,6 +653,7 @@ document.addEventListener('click', async e => {
 document.addEventListener('submit', e => { if (e.target.id !== 'wfind') return; e.preventDefault(); wish.q = $('#wq').value.trim(); wish.shown = 24; if (wish.part) loadWish(wish.q); else redraw(); $('#wq').blur(); });
 document.addEventListener('change', e => { const t = e.target, d = t.dataset;
   if (t.id === 'exsize') { ex.variant = t.value; return redraw(); }
+  if (t.id === 'exav') { const p = ex.more.list.find(x => x.id === ex.more.pid), v = p?.variants.find(z => z.id === t.value); if (v) exAdd(p, v); return redraw(); }
   if (t.id === 'exsv') { ex.swap.vid = t.value || null; return redraw(); }
   if (t.id === 'rvfile') return rvFile(t.files?.[0]);
   if ('country' in d) { if (addr.country !== t.value) addr.province = ''; addr.country = t.value; return redraw(); }
@@ -646,6 +678,7 @@ let later;   // pet names show up in other places, so those catch up a moment af
 document.addEventListener('keydown', e => { const n = +e.target.dataset?.rvstar; if (!rw || !n) return; const k = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key]; if (!k) return; e.preventDefault(); rw.stars = Math.min(5, Math.max(1, (rw.stars || n) + k)); redraw(); $('#rvstar' + rw.stars)?.focus(); });
 document.addEventListener('input', e => { const t = e.target, d = t.dataset;
   if (t.id === 'exnote') { ex.note = t.value; return; }
+  if (t.id === 'exmq') { ex.more.q = t.value; const at = t.selectionStart; redraw(); const n = $('#exmq'); if (n) { n.focus(); n.setSelectionRange(at, at); } return; }
   if (t.id === 'exq') { ex.swap.q = t.value; const at = t.selectionStart; redraw(); const n = $('#exq'); if (n) { n.focus(); n.setSelectionRange(at, at); } return; }
   if (rw && (t.id === 'rvbody' || t.id === 'rvpriv' || t.id === 'rvwhy')) { rw[{ rvbody: 'body', rvpriv: 'priv', rvwhy: 'why' }[t.id]] = t.value; return rvCatch(); }
   if (d.pet && t.tagName === 'INPUT') { pets[d.pet][d.k] = t.value; if (d.k === 'name' && gift) { clearTimeout(later); later = setTimeout(changed, 250); } return; }
