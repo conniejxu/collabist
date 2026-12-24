@@ -168,6 +168,7 @@ details summary{cursor:pointer;list-style:none}details summary::-webkit-details-
 .inv>h3.mt:first-child{margin-top:0}a.b{display:inline-flex;align-items:center;box-sizing:border-box;font-weight:600;font-size:14px;text-decoration:none;border-radius:999px;padding:9px 18px;border:1px solid var(--ink);background:var(--ink);color:#fffdfb;min-height:40px}a.b.ghost{background:var(--card);color:var(--ink);border-color:var(--line)}a.b.sm{padding:5px 12px;min-height:32px;font-size:13px}
 .plantable{width:100%;border-collapse:collapse;font-size:14px}.plantable th,.plantable td{padding:9px 10px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}.plantable td.c,.plantable thead th{text-align:center}.plantable .grp{padding-top:18px;color:var(--ink);font:400 20px/1.1 "Instrument Serif",serif;border-bottom:0}.plantable .feat{background:var(--blush)}.plantable thead th{font-weight:600;color:var(--text);font-size:15px}.plantable thead .feat{color:var(--ink)}.tablewrap{overflow-x:auto}@media (max-width:560px){.plantable tr{display:grid;grid-template-columns:repeat(3,1fr)}.plantable tr>:first-child{grid-column:1/-1;border-bottom:0;padding-bottom:2px}.plantable thead tr>:first-child{display:none}.plantable tr.blurb{display:none}.plantable .grp{grid-column:1/-1}.plantable td.c{padding-top:2px}}
 </style>
+<style>.tip{display:inline-block;position:relative;vertical-align:middle;margin-left:4px}.tip summary{width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:italic 12px "Instrument Serif",serif;color:var(--mute);background:var(--card)}.tip p{position:absolute;z-index:6;left:50%;top:28px;transform:translateX(-50%);width:min(260px,70vw);margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:var(--shadow);font-size:13px;font-weight:400;color:var(--text)}.tip summary{cursor:pointer;list-style:none}.tip summary::-webkit-details-marker{display:none}</style>
 <style>.sgbrands{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px;margin:0 0 14px}.sgbrands button{all:unset;box-sizing:border-box;cursor:pointer;min-height:64px;padding:11px 14px;border:1px solid var(--line);border-radius:16px;background:var(--card);display:flex;flex-direction:column;align-items:flex-start;justify-content:center;gap:5px}.sgbrands button[aria-pressed=true]{border:2px solid var(--ink);padding:10px 13px}.sgbrands button:focus-visible{outline:2px solid var(--ink);outline-offset:2px}</style></head>
 <body>
 <header class="band"><div class="wrap">
@@ -2283,7 +2284,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="email.js?v=5"></script>
 <script src="updates.js?v=3"></script>
 <script src="apps.js?v=1"></script>
-<script src="checkins.js?v=1"></script>
+<script src="checkins.js?v=2"></script>
 <script src="help.js?v=1"></script>
 <script src="/tidy.js?v=1" defer></script>
 </body>
