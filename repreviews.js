@@ -6,8 +6,8 @@
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, toast, fmt } = CB;
 const kept = CB.kept || (s => String(s ?? ''));
-const REVIEWS_ON = false;   // flip after rep-reviews 1_up.sql is live
-const REMOVAL_ON = false;   // flip after brand-ratings 3_removal_up.sql is live
+const REVIEWS_ON = true;    // rep-reviews 1_up.sql is live (Dec 24, 2026)
+const REMOVAL_ON = true;    // 3_removal_up.sql is live (Dec 24, 2026)
 const PARTS = [['overall', 'Overall'], ['comms', 'Communication'], ['brief', 'Followed the brief'], ['on_time', 'Posted on time']];
 const FIELDS = [['stars', 'Overall'], ['comms', 'Communication'], ['brief', 'Followed the brief'], ['on_time', 'Posted on time']];
 const say = (e, d) => e?.code === 'P0001' || /\.$/.test(e?.message || '') ? e.message : d;
