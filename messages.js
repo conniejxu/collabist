@@ -7,6 +7,7 @@ const { sb, S, h, kept, toast } = CB;
 const REP = !!CB.rep; // the rep's own page (rep.html): their team chat, and one private chat with each brand
 const M = S.msg = { pid: null, threads: [], open: 'team', rows: [], names: {}, loaded: false, biz: null, sending: false, key: '', x: null, menu: null, edit: null, photo: null, out: [], urls: {}, md: null, people: null, gif: null };
 const CK = window.ChatKit; // GIFs and @tags (chatkit.js). Missing script or old server: the chat works as before.
+const TY = window.ChatTyping; // "Mabel is typing…" (typing.js). Missing script, or the server not allowing it yet: nothing shows.
 const NOTE = 'Sent a photo. Update the app to see it.', QUICK = ['👍', '❤️', '😂', '🙌', '🎉', '🙏'];
 let EMOJI = /\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?(?:\u200D\p{Extended_Pictographic}(?:\uFE0F|\p{Emoji_Modifier})?)*/u; try { EMOJI = new RegExp('\\p{RGI_Emoji}', 'v'); } catch {} // older Safari keeps the simpler one
 const caption = b => String(b || '').split(NOTE).join('').trim();
@@ -65,7 +66,8 @@ async function loadRows(markRead = true) {
     if (pid !== pidNow() || t !== M.open) return;
     (u.data || []).forEach(i => { if (i.signedUrl) M.urls[i.path] = { url: i.signedUrl, until: Date.now() + 50 * 60000 }; });
   }
-  M.error = null; M.rows = (r.data || []).reverse(); M.loaded = true;
+  M.error = null; const had = new Set(M.rows.map(m => m.id)); M.rows = (r.data || []).reverse();
+  if (M.loaded) M.rows.forEach(m => { if (!had.has(m.id)) M.typing?.arrived(m.sender); }); M.loaded = true;
   M.out = M.out.filter(o => !M.rows.some(m => m.id === o.id));
   if (markRead && M.rows.length) await sb.rpc('collabist_mark_read', { p: pid, t });
 }
@@ -74,7 +76,7 @@ async function refresh(full) {
   if (!S.user || !S.programs.length) return;
   settle();
   const key = pidNow() + '|' + M.open;
-  if (key !== M.key) { M.key = key; M.rows = []; M.loaded = false; M.x = null; M.menu = null; M.edit = null; M.photo = null; M.out = []; M.md = null; M.people = null; M.gif = null; }
+  if (key !== M.key) { typingFor(pidNow(), M.open); M.key = key; M.rows = []; M.loaded = false; M.x = null; M.menu = null; M.edit = null; M.photo = null; M.out = []; M.md = null; M.people = null; M.gif = null; }
   await loadRows(on());
   await loadThreads();
   if (!on()) return;
@@ -94,7 +96,26 @@ function paint() {
   const extra = $('#msgExtra'); if (extra) extra.innerHTML = extraHtml(); const add = $('#msgAdd'); if (add) add.hidden = !M.x || !!M.edit; const gb = $('#msgGif'); if (gb) gb.hidden = gifHidden(); tagUp();
   if (stick || was !== String(M.rows.length)) log.scrollTop = log.scrollHeight;
   const head = $('#msgHead'); if (head) head.textContent = titleOf(M.open);
+  M.typing?.paint();
   tabs();
+}
+
+/* Typing line. One channel for the open chat: the team chat or a private chat, never the small business chat frame
+   (chat.html runs its own) and never with nothing open. */
+let myIds = null;
+function typingFor(pid, t) {
+  M.typing?.close(); M.typing = null;
+  if (!TY || !pid || !t || t === BIZ || !S.user) return;
+  if (!myIds) { myIds = new Set([S.user.id]); sb.rpc('collabist_my_ids').then(r => (r.data || []).forEach(i => myIds.add(String(i).toLowerCase()))).catch(() => {}); }
+  M.typing = TY.open(sb, TY.msgTopic(pid, t), {
+    me: S.user.id,
+    myName: () => REP ? (repName(S.user.id) || '') : brandName(),
+    // Names as this chat shows them: reps by first name and initial, owners as the brand.
+    nameOf: id => repName(id) || M.people?.find(p => p.id === id)?.name || (REP ? brandName() : null),
+    hidden: () => myIds,
+    slot: () => $('#msgTyping'),
+    onShow: on => { const log = $('#msgLog'); if (on && log && log.scrollHeight - log.scrollTop - log.clientHeight < 60) log.scrollTop = log.scrollHeight; }
+  });
 }
 
 const gifHidden = () => !CK?.gifsOn || !M.md || !!M.edit;
@@ -240,7 +261,7 @@ function view() {
   if (!S.programs.length) return `<p class="lead">Loading…</p>`;
   const pid = pidNow();
   const pl = REP ? S.programs : withTeam(), pick = S.brand === 'all' && pl.length > 1 ? `<label style="display:block;max-width:320px;margin:0 0 14px">Brand<select data-msg="brand">${pl.map(x => `<option value="${h(x.id)}"${x.id === pid ? ' selected' : ''}>${h(x.name)}</option>`).join('')}</select></label>` : '';
-  setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; tagUp(); }, 0);
+  setTimeout(() => { const log = $('#msgLog'); if (log) log.scrollTop = log.scrollHeight; tagUp(); M.typing?.paint(); }, 0);
   return `<style>
   .mwrap{display:grid;grid-template-columns:minmax(240px,320px) 1fr;gap:16px;align-items:start}@media(max-width:900px){.mwrap{grid-template-columns:1fr}}
   .mwrap.team{grid-template-columns:minmax(220px,280px) 1fr 250px}.mppl{padding:12px;max-height:min(72vh,680px);overflow-y:auto}.mpbtn{display:none}
@@ -272,6 +293,7 @@ function view() {
   <section class="panel"><div class="row sp" style="align-items:center;margin:0 0 10px"><h3 id="msgHead" style="margin:0">${h(titleOf(M.open))}</h3>${M.open === 'team' ? `<button type="button" class="b sm ghost mpbtn" data-msg="people" aria-expanded="${!!M.showPeople}">${peopleOf().length + 1} people</button>` : ''}</div>
   ${M.open === 'team' && M.showPeople ? `<div class="mppl drop" id="msgPplDrop">${peopleHtml()}</div>` : ''}
   <div class="mlog" id="msgLog" data-n="${M.rows.length}" aria-live="polite">${logHtml()}</div>
+  <div id="msgTyping" class="cktype"></div>
   <p class="meta" id="msgTo" style="margin:10px 4px 6px">${h(kept(M.open === 'team' ? `Posting to ${prog()?.name || 'your'} team chat` : `Only you and ${titleOf(M.open)} see this`))}</p>
   <div id="msgExtra">${extraHtml()}</div>
   <form id="msgForm" class="msend"><label class="madd" id="msgAdd" title="Add a photo"${!M.x || M.edit ? ' hidden' : ''}><input type="file" id="msgFile" accept="image/*" aria-label="Add a photo"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true"><rect x="3" y="5" width="18" height="14" rx="3"/><circle cx="9" cy="10.5" r="1.6"/><path d="M4 18l5.5-5 4 3.5L16.5 13l4 4"/></svg></label><button type="button" class="ckbtn" id="msgGif" data-msg="gif" aria-label="Add a GIF"${gifHidden() ? ' hidden' : ''}>GIF</button><textarea id="msgText" rows="1" maxlength="2000" placeholder="${REP ? 'Message' : M.open === 'team' ? 'Message the team' : 'Message ' + h(titleOf(M.open))}" aria-label="Message"></textarea><button class="b">Send</button></form></section>${M.open === 'team' ? `<aside class="panel mppl" id="msgPpl" aria-label="People in this chat">${peopleHtml()}</aside>` : ''}</div>`}`;
@@ -342,10 +364,12 @@ document.addEventListener('click', e => {
 document.addEventListener('change', e => { const t = e.target.closest('select[data-msg="brand"]'); if (t && t.value) { M.pid = t.value; M.open = 'team'; M.threads = []; refresh(true); } });
 document.addEventListener('change', e => { if (e.target.id === 'msgFile' && e.target.files[0]) { pickPhoto(e.target.files[0]); e.target.value = ''; } });
 document.addEventListener('input', e => { const id = e.target.dataset?.emoji; if (!id) return; const m = e.target.value.match(EMOJI); if (m) react(id, m[0]); else if (e.target.value) e.target.value = ''; });
+document.addEventListener('input', e => { if (e.target.id === 'msgText' && !M.edit) M.typing?.draft(e.target.value); });
 document.addEventListener('keydown', e => { if (e.target.id === 'msgText' && e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); $('#msgForm')?.requestSubmit(); } });
 document.addEventListener('submit', async e => {
   if (e.target.id !== 'msgForm') return; e.preventDefault();
   const box = $('#msgText'), text = (box.value || '').trim(), pid = pidNow(); if (!pid || M.sending) return;
+  M.typing?.sent();
   if (M.edit) { const id = M.edit; if (!text && !photoOf(id)) return; M.sending = true; const r = await sb.rpc('collabist_edit_message', { m: id, b: text }); M.sending = false;
     if (r.error) return toast(r.error.message || "That edit didn't save. Try again."); M.edit = null; box.value = ''; await refresh(false); return box.focus(); }
   if (M.gif) { const o = { id: crypto.randomUUID(), gif: M.gif, pid, thread: M.open, caption: text, tags: tagsNow() }; M.out.push(o); M.gif = null; box.value = ''; tagger?.reset(); push(o); return box.focus(); }

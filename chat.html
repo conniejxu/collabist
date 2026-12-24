@@ -2,7 +2,7 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://bkrhwgffmqufqlpgsssj.supabase.co https://*.klipy.com; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' data: blob: https://bkrhwgffmqufqlpgsssj.supabase.co https://*.klipy.com; connect-src 'self' https://bkrhwgffmqufqlpgsssj.supabase.co wss://bkrhwgffmqufqlpgsssj.supabase.co https://api.klipy.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
 <meta name="robots" content="noindex">
 <meta name="referrer" content="no-referrer">
@@ -114,7 +114,7 @@ dialog::backdrop{background:rgb(58 30 30/.35)}
 <main>
   <div id="gate" class="band"><div class="wrap"><p class="lead">Loading…</p></div></div>
   <div id="chat" hidden>
-    <div id="scroll" class="band"><div class="wrap"><div id="list" aria-live="polite"></div></div></div>
+    <div id="scroll" class="band"><div class="wrap"><div id="list" aria-live="polite"></div><div id="typing" class="cktype"></div></div></div>
     <div id="composer" class="band"><div class="wrap">
       <div id="replying" hidden><span id="replyingTo"></span><button class="act" id="replyX" type="button">Cancel</button></div>
       <div id="attach" hidden></div>
@@ -134,6 +134,7 @@ dialog::backdrop{background:rgb(58 30 30/.35)}
 
 <script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
 <script src="chatkit.js?v=3"></script>
+<script src="typing.js?v=1"></script>
 <script>
 (() => {
 const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
@@ -269,8 +270,22 @@ async function route() {
 /* ---------- the chat ---------- */
 function showChat() {
   $('#gate').hidden = true; $('#chat').hidden = false;
-  renderTop(); loadFeed(true); startPolling();
+  renderTop(); loadFeed(true); startPolling(); typingOn();
 }
+/* "Ava is typing…" (typing.js). Never shown for me, my other sign-ins (messages marked mine), or people I blocked. */
+const TY = window.ChatTyping;
+function typingOn() {
+  const room = S.home?.room?.id; if (!TY || !room || S.typing?.room === room) return;
+  S.typing?.close(); S.typingNames = {}; S.typingHide = new Set([S.user.id]);
+  S.typing = TY.open(sb, TY.bizTopic(room), { me: S.user.id, myName: () => S.home?.me?.name || '',
+    nameOf: id => S.typingNames[id], hidden: () => S.typingHide, slot: () => $('#typing'),
+    onShow: on => { const sc = $('#scroll'); if (on && sc.scrollHeight - sc.scrollTop - sc.clientHeight < 120) sc.scrollTop = sc.scrollHeight; } });
+  S.typing.room = room; typingPeople();
+}
+function typingPeople() { if (!S.typing) return; rpc('biz_roster', { r: S.typing.room }).then(rows => { S.typingNames = {};
+  const hide = new Set([S.user.id, ...S.feed.filter(m => m.mine).map(m => m.sender)]);
+  (rows || []).forEach(r => { S.typingNames[r.user_id] = r.name; if (r.me || r.blocked) hide.add(r.user_id); }); S.typingHide = hide; }).catch(() => {}); }
+function typingOff() { S.typing?.close(); S.typing = null; }
 function renderTop() {
   const { room, me, pending, reports } = S.home; const host = me.role === 'host';
   $('#sub').textContent = `${room.members} ${room.members === 1 ? 'member' : 'members'} · on The Collabist`;
@@ -310,7 +325,8 @@ async function loadFeed(stick) {
     const [feed, md] = await Promise.all([rpc('biz_feed', { r: S.home.room.id }), rpc('biz_feed_media', { r: S.home.room.id }).catch(() => null)]);
     S.md = md; await signPhotos((md?.photos || []).map(x => x.path)); toolsUp();
     const key = JSON.stringify(feed) + JSON.stringify(md) + Object.keys(S.urls).length;
-    if (key !== S.feedKey) { const grew = feed.length && feed[feed.length - 1].id !== S.feed[S.feed.length - 1]?.id; S.feed = feed; S.feedKey = key; renderFeed(stick); if (grew || stick) rpc('biz_read', { r: S.home.room.id }).catch(() => {}); }
+    if (key !== S.feedKey) { const grew = feed.length && feed[feed.length - 1].id !== S.feed[S.feed.length - 1]?.id; const had = new Set(S.feed.map(m => m.id));
+      feed.forEach(m => { if (had.size && !had.has(m.id)) { if (m.mine) S.typingHide?.add(m.sender); else S.typing?.arrived(m.sender); } }); S.feed = feed; S.feedKey = key; renderFeed(stick); if (grew || stick) rpc('biz_read', { r: S.home.room.id }).catch(() => {}); }
   } catch (e) { if (/aren't in this chat/.test(e.message || '')) return route(); }
 }
 async function signPhotos(paths) {
@@ -320,12 +336,13 @@ async function signPhotos(paths) {
 }
 let tick = 0;
 function startPolling() { stopPolling(); S.timer = setInterval(async () => { if (document.hidden || dlg.open) return; await loadFeed(); if (++tick % 6 === 0) { try { S.home = await rpc('biz_home'); if (S.home.me?.status !== 'active') return route(); renderTop(); } catch {} } }, 5000); }
-function stopPolling() { clearInterval(S.timer); S.timer = null; }
+function stopPolling() { clearInterval(S.timer); S.timer = null; typingOff(); }
 document.addEventListener('visibilitychange', () => { if (!document.hidden && S.timer) loadFeed(); });
 
 const draft = $('#draft');
 const fit = () => { draft.style.height = 'auto'; draft.style.height = Math.min(draft.scrollHeight, 160) + 'px'; $('#go').disabled = !draft.value.trim() && !S.photo && !S.gif; $('#count').textContent = draft.value.length > 1800 ? `${2000 - draft.value.length} characters left` : ''; };
 draft.addEventListener('input', fit);
+draft.addEventListener('input', () => S.typing?.draft(draft.value));
 draft.addEventListener('keydown', e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing && matchMedia('(hover:hover)').matches) { e.preventDefault(); $('#sendForm').requestSubmit(); } });
 $('#ask').onclick = () => { S.question = !S.question; $('#ask').setAttribute('aria-pressed', S.question); draft.placeholder = S.question ? 'Ask the group a question' : 'Message the group'; draft.focus(); };
 $('#replyX').onclick = () => setReply(null);
@@ -351,7 +368,7 @@ $('#photoFile').addEventListener('change', async e => { const file = e.target.fi
   if (!blob || blob.size >= 4900000) return toast('That photo is too big. Try another one.');
   S.gif = null; S.photo = { id: crypto.randomUUID(), blob, w: c.width, h: c.height, url: URL.createObjectURL(blob) }; attachUi(); draft.focus(); });
 $('#addGif').onclick = e => CK?.pickGif(g => { S.photo = null; S.gif = g; attachUi(); draft.focus(); }, e.currentTarget);
-$('#sendForm').onsubmit = async e => { e.preventDefault(); const txt = draft.value.trim(); if (!txt && !S.photo && !S.gif) return; $('#go').disabled = true; $('#err').textContent = '';
+$('#sendForm').onsubmit = async e => { e.preventDefault(); const txt = draft.value.trim(); if (!txt && !S.photo && !S.gif) return; $('#go').disabled = true; $('#err').textContent = ''; S.typing?.sent();
   const r = S.home.room.id, tags = tagger ? tagger.tags() : [];
   try {
     if (S.photo || S.gif || tags.length) {
@@ -392,7 +409,7 @@ function moreDlg(m) {
     if (a === 'delete') confirmDlg('Delete this ', 'message?', 'It disappears for everyone.', 'Delete', async () => { await rpc('biz_delete', { msg: m.id }); dropPhoto(); toast('Deleted'); });
     if (a === 'remove') confirmDlg('Remove this ', 'message?', `It disappears for everyone. ${m.name} isn't told.`, 'Remove', async () => { await rpc('biz_delete', { msg: m.id }); dropPhoto(); toast('Removed'); });
     if (a === 'report') reportDlg(m);
-    if (a === 'block') confirmDlg(`Block `, `${h(m.name)}?`, 'You won’t see their messages here. They aren’t told. You can undo this under Members.', 'Block', async () => { await rpc('collabist_block', { u: m.sender, on_off: true }); toast('Blocked'); });
+    if (a === 'block') confirmDlg(`Block `, `${h(m.name)}?`, 'You won’t see their messages here. They aren’t told. You can undo this under Members.', 'Block', async () => { await rpc('collabist_block', { u: m.sender, on_off: true }); S.typingHide?.add(m.sender); typingPeople(); toast('Blocked'); });
   });
 }
 function confirmDlg(plain, italic, text, label, run) {
@@ -421,7 +438,7 @@ async function membersDlg() {
   const act1 = (sel, fn) => dlg.querySelectorAll(sel).forEach(b => b.onclick = async () => { b.disabled = true; try { await fn(b); S.home = await rpc('biz_home'); renderTop(); membersDlg(); } catch (x) { $('#dmsg').textContent = say(x); b.disabled = false; } });
   act1('[data-ok]', b => rpc('biz_decide', { r: S.home.room.id, u: b.dataset.ok, approve: true }));
   act1('[data-no]', b => rpc('biz_decide', { r: S.home.room.id, u: b.dataset.no, approve: false }));
-  act1('[data-unblock]', async b => { await rpc('collabist_block', { u: b.dataset.unblock, on_off: false }); S.feedKey = ''; loadFeed(); });
+  act1('[data-unblock]', async b => { await rpc('collabist_block', { u: b.dataset.unblock, on_off: false }); typingPeople(); S.feedKey = ''; loadFeed(); });
   act1('[data-host]', b => rpc('biz_set_host', { r: S.home.room.id, u: b.dataset.host, on_off: true }));
   dlg.querySelectorAll('[data-kick]').forEach(b => b.onclick = () => {
     openDlg(`${dlgHead('Remove ', `${b.dataset.name}?`)}<p>${kept('They lose access right away and can’t rejoin. They aren’t told.')}</p><label class="check"><input type="checkbox" id="hideAll"><span>Also hide everything they posted</span></label><p class="meta" id="dmsg" role="alert"></p><div class="row mt"><button class="b" id="yes">Remove</button><button class="b ghost" id="back">Back</button></div>`);
