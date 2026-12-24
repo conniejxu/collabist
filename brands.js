@@ -59,6 +59,7 @@ function page(x) {
     <div class="row mt" style="gap:14px;align-items:center">${badge(x, 56)}<div><h2 style="margin:0">${h(x.name)}</h2>${handle(x) ? `<a class="meta" href="https://instagram.com/${h(handle(x).slice(1))}" target="_blank" rel="noopener">${h(handle(x))}</a>` : ''}</div></div>
     ${c.tagline ? `<p class="lead">${h(kept(c.tagline))}</p>` : ''}
     <div class="grid2">${lines.length ? `<section class="panel">${lines.map(([k, v]) => `<p class="meta" style="margin:0 0 10px"><b style="color:var(--text)">${h(k)}</b><br>${h(kept(String(v)))}</p>`).join('')}</section>` : ''}
+    ${CB.repRatings ? CB.repRatings(x.ratings, x.name) : ''}
     <section class="panel"><h3>Join the <em>team</em></h3>${join}${collab ? `<h3 class="mt">One-time <em>collab</em></h3>${collab}` : ''}</section></div>`;
 }
 
@@ -66,7 +67,7 @@ CB.views.brands = () => {
   if (B.open) { const x = (B.hits || []).find(y => y.id === B.open); if (x) return page(x); B.open = null; }
   if (!B.hits && !B.err) search().then(redraw);
   const list = B.err ? `<div class="empty"><p>${h(B.err)}</p><button class="b" data-bs="again">Try again</button></div>` : !B.hits ? '<p class="lead">Loading…</p>'
-    : B.hits.length ? `<p class="meta">${B.hits.length} ${B.hits.length === 1 ? 'brand' : 'brands'}</p><ul class="list">${B.hits.map(x => { const s = status(x); return `<li><button type="button" data-bs="open" data-id="${h(x.id)}" style="all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%">${badge(x)}<span style="flex:1"><span class="who">${h(x.name)}</span><br><span class="meta">${h(kept(x.card?.tagline || handle(x)))}</span>${s ? ` <span class="pill ${s[1]}">${s[0]}</span>` : ''}</span><span aria-hidden="true">›</span></button></li>`; }).join('')}</ul>`
+    : B.hits.length ? `<p class="meta">${B.hits.length} ${B.hits.length === 1 ? 'brand' : 'brands'}</p><ul class="list">${B.hits.map(x => { const s = status(x); return `<li><button type="button" data-bs="open" data-id="${h(x.id)}" style="all:unset;cursor:pointer;display:flex;gap:12px;align-items:center;width:100%">${badge(x)}<span style="flex:1"><span class="who">${h(x.name)}</span><br><span class="meta">${h(kept(x.card?.tagline || handle(x)))}</span>${CB.repRatingLine ? CB.repRatingLine(x.ratings) : ''}${s ? ` <span class="pill ${s[1]}">${s[0]}</span>` : ''}</span><span aria-hidden="true">›</span></button></li>`; }).join('')}</ul>`
     : `<div class="empty"><h2>No ${B.q.trim() ? 'match' : 'brands'} <em>yet</em></h2><p>${kept(B.q.trim() ? 'Try a shorter name, or their Instagram handle.' : 'As more brands join The Collabist, they show up here.')}</p></div>`;
   return `<h2>Find <em>brands</em></h2><p class="lead">${kept('Every brand on The Collabist that chose to be found. Apply, ask to join, or pitch a gifted collab.')}</p>
     <label class="panel" style="display:block;margin-bottom:16px">Search<input id="bsQ" type="search" value="${h(B.q)}" placeholder="Brand name, handle, or what they make" autocomplete="off"></label>${list}`;

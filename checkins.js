@@ -10,6 +10,21 @@ const kept = CB.kept || (s => String(s ?? ''));
 const APP_STORE = 'https://apps.apple.com/app/id6843147248?action=write-review';
 const MOMENT = { mid: 'Halfway', end: 'End of season', app: 'About the app' };
 const stars = n => `<span role="img" aria-label="${n} of 5 stars" style="color:var(--ink);letter-spacing:2px;white-space:nowrap">${'★'.repeat(Math.round(n))}<span style="color:var(--line)">${'★'.repeat(5 - Math.round(n))}</span></span>`;
+/* Rep ratings on brand pages (Dec 24, 2026). Server: backend/drafts/brand-ratings-20261224/1_up.sql.
+   The average of each rep's latest halfway or end check-in from the past year, shown once 3 reps have rated. Brands can't hide it. */
+const RATINGS_ON = true;    // flip after brand-ratings 1_up.sql is live: the sheet then asks the three extra ratings
+const PARTS = [['overall', 'stars', 'The program overall'], ['easy', 'easy', 'Easy to work with'], ['clear', 'clear', 'Clear about what they want'], ['rewards', 'rewards', 'Gifts and rewards']];
+const TIP = "How reps on the team rate the program in their halfway and end of season check-ins. We count each rep's latest rating from the past year and show the average once 3 reps have rated. Names and written answers stay private, and reps earn the same points for any rating.";
+const tip = `<details class="tip"><summary aria-label="What are rep ratings?">i</summary><p>${h(TIP)}</p></details>`;
+CB.repRatings = (r, name, owner) => {
+  if (!r) return '';
+  const rows = r.state === 'shown' ? `<ul class="list">${PARTS.filter(([k]) => r[k] != null).map(([k, , l]) => `<li><span>${l}</span><b class="who" aria-label="${Number(r[k]).toFixed(1)} of 5">★ ${Number(r[k]).toFixed(1)}</b></li>`).join('')}</ul>
+      <p class="meta">${h(kept(owner ? `Reps see this when they find you in brand search. From ${r.reps} reps in the past year.` : `From ${r.reps} reps in the past year. Reps earn the same points for any rating.`))}</p>`
+    : `<p class="meta">${h(kept(owner ? (r.state === 'off' ? "Turn check-ins on below so reps can rate your program. Until then, your brand page says you don't ask reps for ratings." : `Your rep ratings show on your brand page once ${r.needed || 3} reps have rated. ${r.rated || 0} of ${r.needed || 3} so far.`)
+        : r.state === 'off' ? `${name} doesn't ask its reps for ratings yet.` : 'Not enough rep ratings yet. They show once 3 reps have rated.'))}</p>`;
+  return `<section class="panel${owner ? ' mt' : ''}"><h3>${owner ? 'On your brand <em>page</em>' : 'Rep <em>ratings</em>'} ${tip}</h3>${rows}</section>`;
+};
+CB.repRatingLine = r => r?.state === 'shown' && r.overall != null ? `<br><span class="meta">★ ${Number(r.overall).toFixed(1)} from ${r.reps} reps</span>` : '';
 const say = (e, d) => e?.code === 'P0001' || /\.$/.test(e?.message || '') ? e.message : d;
 
 /* ---------- rep page ---------- */
@@ -43,7 +58,8 @@ if (CB.rep) {
     const form = () => `<form id="ckForm"><h3 id="ckT">${app ? 'Rate The <em>Collabist</em>' : `${moment === 'mid' ? 'Halfway' : 'Season'} <em>check-in</em>`}</h3>
       <p class="meta">${h(kept(app ? "What's working in the app, and what would make it better? We read every note." : `${season ? season + ': ' : ''}how is the ${name} program going for you? ${name} reads every answer.`))}</p>
       ${pts ? `<p class="meta"><b>${h(kept(app ? `Earn ${pts} points when you add a few words. Once a season.` : `Earn ${pts} points. The points are the same for one star as for five.`))}</b></p>` : ''}
-      <fieldset style="border:0;padding:0;margin:8px 0"><legend class="meta">Your rating</legend><div class="row" role="radiogroup">${[1, 2, 3, 4, 5].map(n => `<label style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;margin:0"><input type="radio" name="stars" value="${n}" class="sr" required><span aria-hidden="true" data-star="${n}" style="color:var(--line)">★</span><span class="sr">${n} star${n > 1 ? 's' : ''}</span></label>`).join('')}</div></fieldset>
+      ${(app || !RATINGS_ON ? [['stars', 'Your rating']] : PARTS.map(([, f, l]) => [f, l])).map(([f, l]) => `<fieldset style="border:0;padding:0;margin:8px 0"><legend class="meta">${l}</legend><div class="row" role="radiogroup">${[1, 2, 3, 4, 5].map(n => `<label style="min-width:44px;min-height:44px;display:inline-flex;align-items:center;justify-content:center;cursor:pointer;font-size:28px;margin:0"><input type="radio" name="${f}" value="${n}" class="sr" required><span aria-hidden="true" data-star="${n}" data-f="${f}" style="color:var(--line)">★</span><span class="sr">${n} star${n > 1 ? 's' : ''}</span></label>`).join('')}</div></fieldset>`).join('')}
+      ${app || !RATINGS_ON ? '' : `<p class="meta">${h(kept(`Your stars count toward the average on ${name}'s page once 3 reps have rated. Your name and words stay with ${name}.`))}</p>`}
       <label>What's working${app ? ' (optional)' : ''}<textarea name="l" rows="3" maxlength="1000" placeholder="${app ? 'What you like about the app' : 'Challenges, gifts, the team, anything'}"></textarea></label>
       <label>What would you change (optional)<textarea name="c" rows="3" maxlength="1000" placeholder="${app ? "What's missing or hard to find" : 'What would make the program better'}"></textarea></label>
       <p class="meta perr" role="alert"></p><div class="row end"><button type="button" class="b ghost" data-ck="close">Close</button><button class="b">Send</button></div></form>`;
@@ -53,13 +69,13 @@ if (CB.rep) {
     d.innerHTML = form(); document.body.appendChild(d); d.showModal();
     d.addEventListener('close', () => d.remove());
     d.addEventListener('click', e => { if (e.target.closest('[data-ck="close"]')) d.close(); });
-    d.addEventListener('change', e => { if (e.target.name !== 'stars') return; const v = +e.target.value; d.querySelectorAll('[data-star]').forEach(s => s.style.color = +s.dataset.star <= v ? 'var(--ink)' : 'var(--line)'); });
+    d.addEventListener('change', e => { const f = e.target.name; if (!['stars', 'easy', 'clear', 'rewards'].includes(f)) return; const v = +e.target.value; d.querySelectorAll(`[data-f="${f}"]`).forEach(s => s.style.color = +s.dataset.star <= v ? 'var(--ink)' : 'var(--line)'); });
     d.addEventListener('submit', async e => { e.preventDefault(); const f = e.target, err = f.querySelector('.perr'), b = f.querySelector('button.b:not(.ghost)');
-      const st = +(f.stars.value || 0), l = f.l.value.trim(), c = f.c.value.trim();
-      if (!st) { err.textContent = 'Pick your stars to send.'; return; }
+      const st = +(f.stars.value || 0), l = f.l.value.trim(), c = f.c.value.trim(), plain = app || !RATINGS_ON, x = k => plain ? undefined : +(f[k].value || 0);
+      if (!st || (!plain && !(x('easy') && x('clear') && x('rewards')))) { err.textContent = 'Pick your stars to send.'; return; }
       if (!app && (l + c).length < 10) { err.textContent = "Add a sentence about what's working or what to change."; return; }
       b.disabled = true; b.textContent = 'Sending…';
-      const r = await sb.rpc('collabist_checkin_save', { p: pid, p_moment: moment, p_stars: st, p_liked: l, p_change: c });
+      const r = await sb.rpc('collabist_checkin_save', Object.assign({ p: pid, p_moment: moment, p_stars: st, p_liked: l, p_change: c }, plain ? {} : { p_easy: x('easy'), p_clear: x('clear'), p_rewards: x('rewards') }));
       if (r.error) { b.disabled = false; b.textContent = 'Send'; err.textContent = say(r.error, "We couldn't send that. Try again in a minute."); return; }
       d.innerHTML = thanks(r.data?.points || 0); await load(pid); if (S.tab === 'home' || S.tab === 'account') CB.render(); });
   }
@@ -71,8 +87,9 @@ if (!CB.rep) {
   const K = { pid: null, d: null, err: '', show: 'program', busy: false };
   async function load() {
     const want = S.brand !== 'all' && S.programs.some(p => p.id === S.brand) ? S.brand : S.programs.some(p => p.id === K.pid) ? K.pid : (S.programs.find(p => p.settings?.checkins?.on) || S.programs[0])?.id;
-    if (!want) return; if (want !== K.pid) Object.assign(K, { pid: want, d: null });
-    const r = await sb.rpc('collabist_brand_checkins', { p: want }); if (K.pid !== want) return;
+    if (!want) return; if (want !== K.pid) Object.assign(K, { pid: want, d: null, ratings: null });
+    const [r, g] = await Promise.all([sb.rpc('collabist_brand_checkins', { p: want }), sb.rpc('collabist_my_brand_ratings', { p: want })]); if (K.pid !== want) return;
+    K.ratings = g.error ? null : g.data;
     K.err = r.error ? "We couldn't load check-ins. Try again in a minute." : ''; if (r.data) K.d = r.data;
   }
   const draw = () => { if (S.tab === 'checkins') { const y = scrollY; CB.render(); scrollTo(0, y); } };
@@ -88,8 +105,9 @@ if (!CB.rep) {
     const e = K.d.rules || {};
     return head + `${S.programs.length > 1 ? `<p class="meta">Showing ${h(p?.name || '')}. Pick a brand at the top to switch.</p>` : ''}
       <div class="chips" role="group" aria-label="Show"><button class="chip" data-cka="show" data-v="program" aria-pressed="${!app}">Your program</button><button class="chip" data-cka="show" data-v="app" aria-pressed="${app}">The app</button></div>
+      ${!app ? CB.repRatings(K.ratings, p?.name, true) : ''}
       ${sums.length ? `<section class="panel mt"><h3>Averages</h3><ul class="list">${sums.map(s => `<li><span>${h(s.season)} · ${MOMENT[s.moment]}</span><b class="who">${Number(s.stars).toFixed(1)} from ${s.n}</b></li>`).join('')}</ul></section>` : ''}
-      ${rows.length ? `<section class="panel mt"><ul class="list">${rows.map(a => `<li style="align-items:flex-start"><div class="grow"><div class="who">${h(a.rep_name)} ${stars(a.stars)}</div><div class="meta">${h([a.season, MOMENT[a.moment]].filter(Boolean).join(' · '))}</div>
+      ${rows.length ? `<section class="panel mt"><ul class="list">${rows.map(a => `<li style="align-items:flex-start"><div class="grow"><div class="who">${h(a.rep_name)} ${a.stars != null ? stars(a.stars) : ''}</div><div class="meta">${h([a.season, MOMENT[a.moment]].filter(Boolean).join(' · '))}</div>
           ${a.liked ? `<p style="margin:6px 0 0"><b>Working:</b> ${h(kept(a.liked))}</p>` : ''}${a.change ? `<p style="margin:6px 0 0"><b>Change:</b> ${h(kept(a.change))}</p>` : ''}</div></li>`).join('')}</ul></section>`
         : `<section class="panel mt"><p class="meta">${h(kept(e.on ? 'No answers yet. Reps get a note the day each check-in opens and a reminder 3 days before it closes.' : 'Turn check-ins on below to ask reps halfway through and at the end of each season.'))}</p></section>`}
       <section class="panel mt"><h3>Check-in <em>settings</em></h3><form id="ckSet">
