@@ -414,6 +414,9 @@ function startChange(g) {
 }
 // ---- Product reviews: rate what arrived. Points are the same for any honest review.
 let rv = { todo: [], done: [], rules: {} }, rw = null;
+// Under 5 stars, ask what would make it 5. Only the brand sees the answer. Turn on once five-star-why 1_up.sql is live.
+const FIVE_WHY = true, WHY = [['fit', 'Fit'], ['size', 'Size'], ['quality', 'Quality'], ['color', 'Color'], ['comfort', 'Comfort'], ['other', 'Other']];
+const rvWhy = () => FIVE_WHY && rw && rw.stars > 0 && rw.stars < 5;
 const REVIEWS = 'review-media', starRow = n => `<span role="img" aria-label="${n} of 5 stars" style="color:var(--ink);letter-spacing:2px">${'★'.repeat(n)}<span style="color:var(--line)">${'★'.repeat(5 - n)}</span></span>`;
 const rvName = x => `${x.title}${x.variant ? `, ${x.variant}` : ''}`;
 function rvPanel() {
@@ -421,7 +424,7 @@ function rvPanel() {
   const t = rv.todo, u = rv.rules[t[0]?.program_id] || {}, same = new Set(t.map(x => x.program_id)).size === 1;
   return `<section class="panel" style="margin-bottom:18px" id="rvbox">${t.length ? `<h2>How's <em>everything?</em></h2><p class="lead">${h(kept(`Tell ${same ? t[0].brand : 'the brand'} what you think, good or bad.${same && u.points ? ` You earn ${u.points} points for each one${u.photo ? `, and ${u.photo} more with a photo or video` : ''}, up to ${u.gift_max} for a gift.` : ''}`))}</p>
     <ul class="list">${t.map((x, i) => `<li style="flex-wrap:nowrap"><div class="item" style="flex:1">${img(x.image)}<div><div class="who">${h(kept(x.title))}</div><div class="meta">${h([x.variant, x.pet && 'for ' + x.pet, same ? '' : x.brand].filter(Boolean).join(' · '))}</div></div></div><button type="button" class="b sm" style="min-height:44px;padding-inline:18px" data-rvnew="${i}" aria-label="Review ${h(x.title)}">Review</button></li>`).join('')}</ul>` : ''}
-    ${rv.done.length ? `${t.length ? '<h3 class="mt">' : '<h3>'}Your reviews</h3><ul class="list">${rv.done.map((x, i) => `<li><div style="flex:1 1 240px"><div class="who">${h(kept(x.title))}</div>${starRow(x.stars)}<div class="meta">${h(kept(x.body))}</div>${x.reply ? `<p class="hint" style="margin:8px 0 0"><b>${h(x.brand)} wrote back</b><br>${h(kept(x.reply))}</p>` : ''}${x.can_edit ? `<button type="button" class="link" data-rvedit="${i}" aria-label="Change my review of ${h(x.title)}">Change it</button>` : ''}</div></li>`).join('')}</ul>` : ''}</section>`;
+    ${rv.done.length ? `${t.length ? '<h3 class="mt">' : '<h3>'}Your reviews</h3><ul class="list">${rv.done.map((x, i) => `<li><div style="flex:1 1 240px"><div class="who">${h(kept(x.title))}</div>${starRow(x.stars)}<div class="meta">${h(kept(x.body))}</div>${FIVE_WHY && x.improve ? `<p class="meta" style="margin:6px 0 0"><b>What would make it 5 stars</b><br>${h(kept([WHY.filter(([k]) => x.improve_tags?.includes(k)).map(([, l]) => l).join(', '), x.improve].filter(Boolean).join('. ')))}</p>` : ''}${x.reply ? `<p class="hint" style="margin:8px 0 0"><b>${h(x.brand)} wrote back</b><br>${h(kept(x.reply))}</p>` : ''}${x.can_edit ? `<button type="button" class="link" data-rvedit="${i}" aria-label="${FIVE_WHY && x.stars < 5 && !x.improve ? `Tell ${h(x.brand)} what would make ${h(x.title)} 5 stars` : `Change my review of ${h(x.title)}`}">${FIVE_WHY && x.stars < 5 && !x.improve ? 'Tell them what would make it 5 stars' : 'Change it'}</button>` : ''}</div></li>`).join('')}</ul>` : ''}</section>`;
 }
 function rvView() {
   const x = rw.of, u = rv.rules[x.program_id] || {}, seg = [['small', 'Runs small'], ['true', 'True to size'], ['large', 'Runs large']], who = `${rv.first || 'your first name'}${x.pet ? ` and ${x.pet}` : ''}`;
@@ -430,6 +433,8 @@ function rvView() {
     <div class="sec"><h3 id="rvs">Your rating</h3><div role="radiogroup" aria-labelledby="rvs" style="display:flex;gap:2px;margin-left:-8px">${[1, 2, 3, 4, 5].map(n => `<button type="button" id="rvstar${n}" role="radio" aria-checked="${rw.stars === n}" tabindex="${rw.stars === n || (!rw.stars && n === 1) ? 0 : -1}" aria-label="${n} star${n === 1 ? '' : 's'}" data-rvstar="${n}" style="all:unset;cursor:pointer;width:48px;height:48px;display:grid;place-items:center;font-size:34px;line-height:1;color:${n <= rw.stars ? 'var(--ink)' : 'var(--line)'}">★</button>`).join('')}</div></div>
     <label class="mt">Your review<textarea id="rvbody" rows="4" maxlength="1000" placeholder="What you and your pet liked, and what could be better">${h(rw.body)}</textarea></label>
     ${x.sized ? `<div class="sec"><h3>How does it fit?</h3><div class="sizes" role="group" aria-label="How does it fit?" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${seg.map(([k, l]) => `<button type="button" class="opt" data-rvfit="${k}" aria-pressed="${rw.fit === k}" style="box-sizing:border-box;text-align:center;padding:10px 4px;border-radius:14px;min-height:48px;display:grid;place-items:center">${l}</button>`).join('')}</div>${x.pet_size ? `<p class="meta" style="margin:8px 0 0">${h(kept(`${x.pet || 'Your pet'} usually wears ${x.pet_size}.`))}</p>` : ''}</div>` : ''}
+    ${rvWhy() ? `<div class="sec"><h3 id="rvwhyh">What would make it 5 stars?</h3><div class="sizes" role="group" aria-labelledby="rvwhyh" style="display:grid;grid-template-columns:repeat(3,1fr);gap:6px">${WHY.map(([k, l]) => `<button type="button" class="opt" data-rvtag="${k}" aria-pressed="${rw.tags.includes(k)}" style="box-sizing:border-box;text-align:center;padding:10px 4px;border-radius:14px;min-height:48px;display:grid;place-items:center">${l}</button>`).join('')}</div>
+      <textarea id="rvwhy" class="mt" rows="3" maxlength="1000" aria-labelledby="rvwhyh" placeholder="What would you change?">${h(rw.why)}</textarea><p class="meta" style="margin:-4px 0 0">${h(kept(`Only ${x.brand} sees this, and your points are the same for any rating.`))}</p></div>` : ''}
     <div class="sec"><h3>Photo or video <span style="font-weight:400">(optional${u.photo && !rw.id ? `, ${u.photo} more points` : ''})</span></h3>${rw.media || rw.file ? `<div class="item">${rw.url && rw.kind === 'photo' ? `<img src="${h(rw.url)}" alt="Your photo">` : ''}<div><div class="who">${rw.kind === 'video' ? 'Video added' : 'Photo added'}</div><button type="button" class="link" id="rvdrop">Remove it</button></div></div>` : `<label class="b ghost" style="display:inline-flex;align-items:center;min-height:44px;padding:0 18px;border:1px solid var(--line);border-radius:999px;color:var(--ink);font-weight:600;cursor:pointer;margin:0">Add one<input type="file" id="rvfile" accept="image/*,video/mp4,video/quicktime" style="position:absolute;width:1px;height:1px;opacity:0;padding:0;border:0"></label>`}</div>
     <div class="sec"><label>Just for ${h(x.brand)} (optional)<textarea id="rvpriv" rows="2" maxlength="1000" placeholder="Anything you'd rather tell them privately">${h(rw.priv)}</textarea></label><p class="meta" style="margin:-4px 0 0">${h(kept(`This part is never shown to anyone else.`))}</p></div>
     <p class="hint mt">${h(kept(rv.featured ? `If ${x.brand} puts your review on their website, it shows ${who}. It always says you're a rep who got it free and earned points.` : `Only ${x.brand} will see your review, since you asked not to be featured.`))}</p>
@@ -437,25 +442,26 @@ function rvView() {
     <p class="meta" id="rvneed" style="text-align:center;margin:8px 0 0">${h(kept(rvNeed() || 'You can change it for 14 days.'))}</p>
     <button type="button" class="b ghost mt" id="rvback" style="width:100%" ${busy ? 'disabled' : ''}>Go back</button></section>`;
 }
-const rvNeed = () => rw.opening ? 'Adding your photo…' : !rw.stars ? 'Pick your stars to send.' : rw.body.trim().length < 10 ? 'Add a sentence about it.' : '';
+const rvNeed = () => rw.opening ? 'Adding your photo…' : !rw.stars ? 'Pick your stars to send.' : rw.body.trim().length < 10 ? 'Add a sentence about it.' : rvWhy() && rw.why.trim().length < 10 ? 'Tell them what would make it 5 stars.' : '';
 const rvCatch = () => { const n = rvNeed(); if ($('#rvgo')) $('#rvgo').disabled = !!n || busy; if ($('#rvneed')) $('#rvneed').textContent = kept(n || 'You can change it for 14 days.'); };
 async function rvLoad() { if (preview || swap) return; const [r, me] = await Promise.all([sb.rpc('collabist_my_reviews'), sb.from('reps').select('first_name,last_initial').eq('id', user.id).maybeSingle()]); if (r.error || !r.data) return; rv = r.data; rv.first = me.data?.first_name ? me.data.first_name + (me.data.last_initial ? ` ${me.data.last_initial}.` : '') : ''; }
 /** Redrawing the photo drops where and when it was taken. */
 async function rvShrink(f) { const u = URL.createObjectURL(f), i = new Image(); try { i.src = u; await i.decode(); const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); } finally { URL.revokeObjectURL(u); } }
 async function rvClick(e) {
   const d = s => e.target.closest(`[data-${s}]`)?.dataset[s], n = d('rvnew'), c = d('rvedit'), go = o => { rw = o; redraw(); scrollTo(0, 0); return true; };
-  if (n) return go({ of: rv.todo[+n], stars: 0, body: '', fit: null, priv: '', media: null, kind: null });
-  if (c) { const x = rv.done[+c]; return go({ of: x, id: x.id, stars: x.stars, body: x.body, fit: x.fit, priv: x.private_note || '', media: x.media, kind: x.media_kind }); }
+  if (n) return go({ of: rv.todo[+n], stars: 0, body: '', fit: null, priv: '', media: null, kind: null, why: '', tags: [] });
+  if (c) { const x = rv.done[+c]; return go({ of: x, id: x.id, stars: x.stars, body: x.body, fit: x.fit, priv: x.private_note || '', media: x.media, kind: x.media_kind, why: x.improve || '', tags: [...(x.improve_tags || [])] }); }
   if (!rw) return false;
   if (busy) return true;
   if (e.target.id === 'rvback') { rw = null; redraw(); scrollTo(0, 0); }
   else if (d('rvstar')) { rw.stars = +d('rvstar'); redraw(); }
+  else if (d('rvtag')) { const k = d('rvtag'); rw.tags = rw.tags.includes(k) ? rw.tags.filter(t => t !== k) : [...rw.tags, k]; redraw(); }
   else if (d('rvfit')) { rw.fit = rw.fit === d('rvfit') ? null : d('rvfit'); redraw(); }
   else if (e.target.id === 'rvdrop') { rw.file = rw.media = rw.kind = rw.url = null; redraw(); }
   else if (e.target.id === 'rvgo' && !rvNeed()) {
     busy = true; redraw(); const x = rw.of; let media = rw.media, err = '';
     if (rw.file) { media = `${x.program_id}/${user.id}/${crypto.randomUUID()}.${rw.kind === 'photo' ? 'jpg' : rw.file.type === 'video/quicktime' ? 'mov' : 'mp4'}`; const up = await sb.storage.from(REVIEWS).upload(media, rw.file, { contentType: rw.file.type }); if (up.error) err = `We couldn't add your ${rw.kind}. Try again, or send it without one.`; else { rw.media = media; rw.file = null; } }
-    const r = err ? {} : await sb.rpc('collabist_review_save', { p_gift: x.gift_id, p_item: x.item ?? null, p_stars: rw.stars, p_body: rw.body, p_fit: rw.fit, p_private: rw.priv, p_media: media, p_media_kind: media ? rw.kind : null, p_id: rw.id ?? null });
+    const r = err ? {} : await sb.rpc('collabist_review_save', { p_gift: x.gift_id, p_item: x.item ?? null, p_stars: rw.stars, p_body: rw.body, p_fit: rw.fit, p_private: rw.priv, p_media: media, p_media_kind: media ? rw.kind : null, p_id: rw.id ?? null, ...(FIVE_WHY ? { p_improve: rw.stars < 5 ? rw.why : '', p_tags: rw.stars < 5 ? rw.tags : [] } : {}) });
     busy = false; if (err || r.error) { redraw(); toast(err || (/[.]$/.test(r.error.message) ? r.error.message : "We couldn't save that. Try again in a minute.")); return true; }
     const was = rw.id; rw = null; await rvLoad(); redraw(); scrollTo(0, 0); toast(was ? 'Saved.' : r.data?.points ? `Thank you! You earned ${r.data.points} points.` : 'Thank you! They have your review.');
   }
@@ -641,7 +647,7 @@ document.addEventListener('keydown', e => { const n = +e.target.dataset?.rvstar;
 document.addEventListener('input', e => { const t = e.target, d = t.dataset;
   if (t.id === 'exnote') { ex.note = t.value; return; }
   if (t.id === 'exq') { ex.swap.q = t.value; const at = t.selectionStart; redraw(); const n = $('#exq'); if (n) { n.focus(); n.setSelectionRange(at, at); } return; }
-  if (rw && (t.id === 'rvbody' || t.id === 'rvpriv')) { rw[t.id === 'rvbody' ? 'body' : 'priv'] = t.value; return rvCatch(); }
+  if (rw && (t.id === 'rvbody' || t.id === 'rvpriv' || t.id === 'rvwhy')) { rw[{ rvbody: 'body', rvpriv: 'priv', rvwhy: 'why' }[t.id]] = t.value; return rvCatch(); }
   if (d.pet && t.tagName === 'INPUT') { pets[d.pet][d.k] = t.value; if (d.k === 'name' && gift) { clearTimeout(later); later = setTimeout(changed, 250); } return; }
   if (t.id === 'wq') { wish.q = t.value; clearTimeout(later); later = setTimeout(() => { wish.shown = 24; redraw(); }, 200); return; }
   if (t.id === 'colors') { colors = t.value; return; }

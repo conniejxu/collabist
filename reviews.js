@@ -8,6 +8,9 @@ const FIT = { small: 'Runs small', true: 'True to size', large: 'Runs large' }, 
 const stars = n => `<span role="img" aria-label="${n} of 5 stars" style="color:var(--ink);letter-spacing:2px;white-space:nowrap">${'★'.repeat(Math.round(n))}<span style="color:var(--line)">${'★'.repeat(5 - Math.round(n))}</span></span>`;
 const info = (label, text) => `<details style="display:inline-block;vertical-align:middle;max-width:100%"><summary aria-label="${label}" style="list-style:none;cursor:pointer;display:inline-flex;width:44px;height:44px;align-items:center;justify-content:flex-start"><span aria-hidden="true" style="width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font:italic 600 13px/1 Georgia,serif">i</span></summary><p class="meta" style="margin:0 0 10px;max-width:60ch">${h(kept(text))}</p></details>`;
 const prog = () => S.programs.find(p => p.id === R.pid);
+// What a rep said would make it 5 stars. Only the brand sees it. Turn on once five-star-why 1_up.sql is live.
+const FIVE_WHY_ON = true, WHY = { fit: 'Fit', size: 'Size', quality: 'Quality', color: 'Color', comfort: 'Comfort', other: 'Other' };
+const why = r => !FIVE_WHY_ON || !r.improve ? '' : `<p class="hint" style="margin:10px 0 0;background:var(--card2);border-radius:12px;padding:10px 12px"><b>What would make it 5 stars</b>${r.improve_tags?.length ? `<br><span class="meta">${h(r.improve_tags.map(t => WHY[t]).filter(Boolean).join(', '))}</span>` : ''}<br>${h(kept(r.improve))}</p>`;
 async function load() {
   const want = S.brand !== 'all' && S.programs.some(p => p.id === S.brand) ? S.brand : S.programs.some(p => p.id === R.pid) ? R.pid : (S.programs.find(p => p.settings?.reviews?.on) || S.programs.find(p => p.settings?.shop_domain) || S.programs[0])?.id;
   if (!want) return; if (want !== R.pid) Object.assign(R, { pid: want, d: null, prod: '', no: null, reply: null, draft: null, open: false });
@@ -22,6 +25,7 @@ function card(r) {
   return `<li style="align-items:flex-start"><div style="flex:1 1 320px"><div class="who">${h(r.rep_name)}</div><div class="meta">${h(kept(r.title))}${size ? `<br>${h(kept(size))}` : ''}</div>
     <div style="margin:8px 0 2px">${stars(r.stars)}${r.fit ? ` <span class="pill">${FIT[r.fit]}</span>` : ''}</div><p style="margin:4px 0 8px">${h(kept(r.body))}</p>
     ${r.media ? `<button class="b sm ghost" data-rva="media" data-id="${h(r.id)}">${r.media_kind === 'video' ? 'Watch the video' : 'See the photo'}</button>` : ''}
+    ${why(r)}
     ${r.private_note ? `<p class="hint" style="margin:10px 0 0;background:var(--card2);border-radius:12px;padding:10px 12px"><b>Just for you</b><br>${h(kept(r.private_note))}</p>` : ''}
     ${r.reply && R.reply !== r.id ? `<p class="meta" style="margin:10px 0 0"><b>You wrote back</b><br>${h(kept(r.reply))}</p>` : ''}
     ${r.status === 'off' ? `<p class="meta" style="margin:8px 0 0">${h(kept(`Kept off your website: ${GOT[r.off_why]}.`))}</p>` : ''}
