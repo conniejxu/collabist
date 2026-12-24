@@ -22,7 +22,8 @@ CB.repRatings = (r, name, owner) => {
       <p class="meta">${h(kept(owner ? `Reps see this when they find you in brand search. From ${r.reps} reps in the past year.` : `From ${r.reps} reps in the past year. Reps earn the same points for any rating.`))}</p>`
     : `<p class="meta">${h(kept(owner ? (r.state === 'off' ? "Turn check-ins on below so reps can rate your program. Until then, your brand page says you don't ask reps for ratings." : `Your rep ratings show on your brand page once ${r.needed || 3} reps have rated. ${r.rated || 0} of ${r.needed || 3} so far.`)
         : r.state === 'off' ? `${name} doesn't ask its reps for ratings yet.` : 'Not enough rep ratings yet. They show once 3 reps have rated.'))}</p>`;
-  return `<section class="panel${owner ? ' mt' : ''}"><h3>${owner ? 'On your brand <em>page</em>' : 'Rep <em>ratings</em>'} ${tip}</h3>${rows}</section>`;
+  const gone = r.removed ? `<p class="meta">${h(kept('1 rating removed by the brand.'))}</p>` : '';
+  return `<section class="panel${owner ? ' mt' : ''}"><h3>${owner ? 'On your brand <em>page</em>' : 'Rep <em>ratings</em>'} ${tip}</h3>${rows}${owner ? '' : gone}</section>`;
 };
 CB.repRatingLine = r => r?.state === 'shown' && r.overall != null ? `<br><span class="meta">★ ${Number(r.overall).toFixed(1)} from ${r.reps} reps</span>` : '';
 const say = (e, d) => e?.code === 'P0001' || /\.$/.test(e?.message || '') ? e.message : d;
@@ -95,6 +96,7 @@ if (!CB.rep) {
   const draw = () => { if (S.tab === 'checkins') { const y = scrollY; CB.render(); scrollTo(0, y); } };
   const reload = async () => { await load(); draw(); };
   CB.loaders.push(async () => { if (S.tab === 'checkins') await load(); });
+  CB.checkinsPid = () => K.pid; CB.checkinsReload = reload;
   CB.views.checkins = () => {
     if (S.programs.length && (!K.d || (S.brand !== 'all' && S.brand !== K.pid)) && !K.loading) { K.loading = true; load().finally(() => { K.loading = false; draw(); }); }
     const p = S.programs.find(x => x.id === K.pid);
@@ -105,10 +107,11 @@ if (!CB.rep) {
     const e = K.d.rules || {};
     return head + `${S.programs.length > 1 ? `<p class="meta">Showing ${h(p?.name || '')}. Pick a brand at the top to switch.</p>` : ''}
       <div class="chips" role="group" aria-label="Show"><button class="chip" data-cka="show" data-v="program" aria-pressed="${!app}">Your program</button><button class="chip" data-cka="show" data-v="app" aria-pressed="${app}">The app</button></div>
-      ${!app ? CB.repRatings(K.ratings, p?.name, true) : ''}
+      ${!app ? CB.repRatings(K.ratings, p?.name, true) + (CB.removedRatingNote ? CB.removedRatingNote(K.ratings) : '') : ''}
+      ${!app && CB.reviewsPanel ? CB.reviewsPanel(K.pid) : ''}
       ${sums.length ? `<section class="panel mt"><h3>Averages</h3><ul class="list">${sums.map(s => `<li><span>${h(s.season)} · ${MOMENT[s.moment]}</span><b class="who">${Number(s.stars).toFixed(1)} from ${s.n}</b></li>`).join('')}</ul></section>` : ''}
       ${rows.length ? `<section class="panel mt"><ul class="list">${rows.map(a => `<li style="align-items:flex-start"><div class="grow"><div class="who">${h(a.rep_name)} ${a.stars != null ? stars(a.stars) : ''}</div><div class="meta">${h([a.season, MOMENT[a.moment]].filter(Boolean).join(' · '))}</div>
-          ${a.liked ? `<p style="margin:6px 0 0"><b>Working:</b> ${h(kept(a.liked))}</p>` : ''}${a.change ? `<p style="margin:6px 0 0"><b>Change:</b> ${h(kept(a.change))}</p>` : ''}</div></li>`).join('')}</ul></section>`
+          ${a.liked ? `<p style="margin:6px 0 0"><b>Working:</b> ${h(kept(a.liked))}</p>` : ''}${a.change ? `<p style="margin:6px 0 0"><b>Change:</b> ${h(kept(a.change))}</p>` : ''}${CB.removeRatingBtn ? CB.removeRatingBtn(a, K.ratings) : ''}</div></li>`).join('')}</ul></section>`
         : `<section class="panel mt"><p class="meta">${h(kept(e.on ? 'No answers yet. Reps get a note the day each check-in opens and a reminder 3 days before it closes.' : 'Turn check-ins on below to ask reps halfway through and at the end of each season.'))}</p></section>`}
       <section class="panel mt"><h3>Check-in <em>settings</em></h3><form id="ckSet">
         <label style="display:flex;gap:10px;align-items:center;color:var(--text);min-height:44px"><input type="checkbox" name="on" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${e.on ? 'checked' : ''}>Ask reps halfway through and at the end of each season</label>

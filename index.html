@@ -1430,7 +1430,8 @@ async function trOpen(rid, pid) {
   dlg.innerHTML = shell('<p class="lead">Loading…</p>'); if (!dlg.open) dlg.showModal();
   const args = { r: rid }; if (pid) args.p = pid;
   const r = await sb.rpc('collabist_track_record', args).then(x => x, () => null);
-  dlg.innerHTML = shell(!r || r.error ? `<p class="meta">${h(kept(/private/i.test(r?.error?.message || '') ? "This rep's record is private." : /find the function|does not exist|schema cache/i.test(r?.error?.message || '') ? "Track records aren't turned on yet." : "Couldn't load this record. Try again."))}</p>` : trView(r.data || {}));
+  dlg.innerHTML = shell(!r || r.error ? `<p class="meta">${h(kept(/private/i.test(r?.error?.message || '') ? "This rep's record is private." : /find the function|does not exist|schema cache/i.test(r?.error?.message || '') ? "Track records aren't turned on yet." : "Couldn't load this record. Try again."))}</p>` : trView(r.data || {}) + '<div id="trRv"></div>');
+  if (CB.trReviews) CB.trReviews(rid, $('#trRv'));
 }
 /* ---------- rep profile: who they are and the pets they dress, one tap from any rep's name ---------- */
 const rpName = (rid, pid, name) => rid && S.reps[rid] ? `<button type="button" class="rplink" data-act="repPage" data-id="${h(rid)}" data-p="${h(pid || '')}" aria-label="Open ${h(name || 'this rep')}'s profile">${h(name || 'Rep')}</button>` : h(name || 'Rep');
@@ -2339,7 +2340,8 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 <script src="email.js?v=5"></script>
 <script src="updates.js?v=3"></script>
 <script src="apps.js?v=1"></script>
-<script src="checkins.js?v=2"></script>
+<script src="checkins.js?v=3"></script>
+<script src="repreviews.js?v=1"></script>
 <script src="help.js?v=1"></script>
 <script src="/tidy.js?v=1" defer></script>
 </body>
