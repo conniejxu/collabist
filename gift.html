@@ -441,11 +441,11 @@ function rvView() {
     <div class="sec"><label>Just for ${h(x.brand)} (optional)<textarea id="rvpriv" rows="2" maxlength="1000" placeholder="Anything you'd rather tell them privately">${h(rw.priv)}</textarea></label><p class="meta" style="margin:-4px 0 0">${h(kept(`This part is never shown to anyone else.`))}</p></div>
     <p class="hint mt">${h(kept(rv.featured ? `If ${x.brand} puts your review on their website, it shows ${who}. It always says you're a rep who got it free and earned points.` : `Only ${x.brand} will see your review, since you asked not to be featured.`))}</p>
     <button class="b mt" id="rvgo" style="width:100%" ${rvNeed() || busy ? 'disabled' : ''}>${busy ? 'Saving…' : rw.id ? 'Save my changes' : 'Send my review'}</button>
-    <p class="meta" id="rvneed" style="text-align:center;margin:8px 0 0">${h(kept(rvNeed() || 'You can change it for 14 days.'))}</p>
+    <p class="meta" id="rvneed" style="text-align:center;margin:8px 0 0">${h(kept(rvNeed() || 'You can change it until the season ends.'))}</p>
     <button type="button" class="b ghost mt" id="rvback" style="width:100%" ${busy ? 'disabled' : ''}>Go back</button></section>`;
 }
 const rvNeed = () => rw.opening ? 'Adding your photo…' : !rw.stars ? 'Pick your stars to send.' : rw.body.trim().length < 10 ? 'Add a sentence about it.' : rvWhy() && rw.why.trim().length < 10 ? 'Tell them what would make it 5 stars.' : '';
-const rvCatch = () => { const n = rvNeed(); if ($('#rvgo')) $('#rvgo').disabled = !!n || busy; if ($('#rvneed')) $('#rvneed').textContent = kept(n || 'You can change it for 14 days.'); };
+const rvCatch = () => { const n = rvNeed(); if ($('#rvgo')) $('#rvgo').disabled = !!n || busy; if ($('#rvneed')) $('#rvneed').textContent = kept(n || 'You can change it until the season ends.'); };
 async function rvLoad() { if (preview || swap) return; const [r, me] = await Promise.all([sb.rpc('collabist_my_reviews'), sb.from('reps').select('first_name,last_initial').eq('id', user.id).maybeSingle()]); if (r.error || !r.data) return; rv = r.data; rv.first = me.data?.first_name ? me.data.first_name + (me.data.last_initial ? ` ${me.data.last_initial}.` : '') : ''; }
 /** Redrawing the photo drops where and when it was taken. */
 async function rvShrink(f) { const u = URL.createObjectURL(f), i = new Image(); try { i.src = u; await i.decode(); const k = Math.min(1, 1600 / Math.max(i.naturalWidth, i.naturalHeight)), c = document.createElement('canvas'); c.width = Math.round(i.naturalWidth * k); c.height = Math.round(i.naturalHeight * k); c.getContext('2d').drawImage(i, 0, 0, c.width, c.height); return await new Promise(r => c.toBlob(r, 'image/jpeg', .85)); } finally { URL.revokeObjectURL(u); } }
