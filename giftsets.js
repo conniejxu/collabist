@@ -66,7 +66,7 @@ function setCard(s) {
   return `<div class="gsCard">${s.image_url ? `<img src="${h(s.image_url)}" alt="" loading="lazy">` : ''}
     <div class="row sp"><b>${h(s.title)}</b><span class="pill ${cls}">${h(lbl)}</span></div>
     <div class="meta" style="margin:0">${h([s.season, `edition of ${ed}`, S.programs.length > 1 ? progName(s.program_id) : ''].filter(Boolean).join(' · '))}</div>
-    <div class="meta" style="margin:0">${inn} ${inn === 1 ? 'brand' : 'brands'} in${wait ? ` · <b>${wait} waiting on you</b>` : ''}${['selling', 'sold_out', 'closed'].includes(s.status) ? ` · ${s.sold} sold` : ''}</div>
+    <div class="meta" style="margin:0">${inn} ${inn === 1 ? 'brand' : 'brands'} in${wait ? ` · <b>${wait} waiting on you</b>` : ''}${s.listing_version && ['draft', 'inviting'].includes(s.status) ? ` · ${approvedCount(s)} of ${inn} approved` : ''}${['selling', 'sold_out', 'closed'].includes(s.status) ? ` · ${s.sold} sold` : ''}</div>
     <button class="b sm ghost" data-gs="open" data-id="${s.id}" style="align-self:flex-start;margin-top:4px">Open</button></div>`;
 }
 function mineBlock() {
@@ -74,8 +74,8 @@ function mineBlock() {
   return `<section class="panel mt"><h3 style="margin:0 0 4px">Sets you're in</h3><p class="meta">${kept('Gift sets other brands are hosting with your product in them.')}</p>
     <ul class="list">${G.mine.map(m => { const [l, c] = PSTAT[m.status] || [m.status, ''];
       return `<li><div><div class="who">${h(m.set.title)} <span class="meta">· hosted by ${h(m.set.host)}</span></div>
-        <div class="meta">${h([m.product_title, m.payout != null ? money(m.payout) + ' per set' : '', S.programs.length > 1 ? progName(m.program_id) : ''].filter(Boolean).join(' · '))}${m.to_ship ? ` · <b>${m.to_ship} to ship</b>` : ''}</div></div>
-        <div class="row"><span class="pill ${c}">${h(l)}</span><a class="b sm ghost" href="${h(m.link)}" target="_blank" rel="noopener">Open your page</a></div></li>`; }).join('')}</ul></section>`;
+        <div class="meta">${h([m.product_title, m.payout != null ? money(m.payout) + ' per set' : '', S.programs.length > 1 ? progName(m.program_id) : ''].filter(Boolean).join(' · '))}${m.to_ship ? ` · <b>${m.to_ship} to ship</b>` : ''}${m.approval === 'waiting' ? ' · <b>listing needs your OK</b>' : m.approval === 'changes' ? ' · you asked for changes' : ''}</div></div>
+        <div class="row"><span class="pill ${c}">${h(l)}</span><a class="b sm ${m.approval === 'waiting' ? '' : 'ghost'}" href="${h(m.link)}" target="_blank" rel="noopener">${m.approval === 'waiting' ? 'Review and approve' : 'Open your page'}</a></div></li>`; }).join('')}</ul></section>`;
 }
 function callsBlock() {
   const pid = S.brand !== 'all' ? S.brand : S.programs[0]?.id;
@@ -179,6 +179,95 @@ function ordersBlock(s) {
           return `<td><span class="pill ${c}">${h(l)}</span>${x.tracking_url ? ` <a class="meta" href="${h(x.tracking_url)}" target="_blank" rel="noopener">Track</a>` : x.tracking_number ? `<div class="meta" style="margin:0">${h(x.tracking_number)}</div>` : ''}${x.paid_at ? '<div class="meta" style="margin:0">Paid</div>' : ''}</td>`; }).join('')}</tr>`).join('')}
     </tbody></table></div>`}</section>`;
 }
+/* ---------- listing approval (like collab giveaways): the host writes it, every brand approves, nudges for the rest ---------- */
+const approvalOf = (p, s) => !s.listing_version || p.status !== 'accepted' ? 'none' : p.approved_version === s.listing_version ? 'approved' : p.change_note ? 'changes' : 'waiting';
+const approvedCount = s => accepted(s.id).filter(p => approvalOf(p, s) === 'approved').length;
+const allOk = s => !!s.listing_version && accepted(s.id).length > 0 && approvedCount(s) === accepted(s.id).length;
+const ASTAT = { approved: ['Approved', 'ok'], waiting: ['Waiting', ''], changes: ['Asked for changes', 'warn'] };
+const imgsOf = s => Array.isArray(s.listing_images) ? s.listing_images.filter(u => /^https:\/\//.test(u)) : [];
+/** Has the host changed the listing since the version brands are approving? */
+function unsent(s) {
+  const L = s.listing_sent; if (!L) return false;
+  const ps = accepted(s.id);
+  if ((s.listing_title || s.title) !== L.title || (s.listing_body || '').trim() !== L.body || JSON.stringify(imgsOf(s)) !== JSON.stringify(L.images)) return true;
+  if (ps.length !== (L.pieces || []).length) return true;
+  return ps.some((p, i) => (p.piece_blurb || '').trim() !== (L.pieces[i]?.blurb || ''));
+}
+const when = v => v ? new Date(v).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }) : '';
+function approvalRow(s, p) {
+  const st = approvalOf(p, s), [l, c] = ASTAT[st] || ['Not sent', ''];
+  const sentIn = (s.listing_sent?.pieces || []).some(x => x.name === p.name);
+  const why = st === 'approved' ? `Approved ${when(p.approved_at)}` : st === 'changes' ? `“${h(p.change_note)}”` : !sentIn ? kept('Joined after you sent it. Describe their piece and send the listing again.')
+    : p.nudge_count ? `Reminded ${p.nudge_count} ${p.nudge_count === 1 ? 'time' : 'times'}, last ${when(p.nudged_at)}` : kept('Not reminded yet');
+  const last = p.nudged_at || s.listing_sent_at, soon = last && Date.now() - new Date(last).getTime() < 12 * 3600e3;
+  const reach = p.contact_email || p.partner_program_id;
+  return `<li><div style="flex:1 1 240px"><div class="who">${h(p.name)}</div><div class="meta">${why}</div></div>
+    <div class="row"><span class="pill ${c}">${h(l)}</span>${st === 'waiting' && sentIn ? (reach ? `<button class="b sm ghost" data-gs="nudge" data-id="${s.id}" data-p="${p.id}" ${soon ? `disabled title="${p.nudged_at ? 'Reminded' : 'Sent'} in the last 12 hours"` : ''}>${soon ? (p.nudged_at ? 'Reminded' : 'Just sent') : 'Nudge'}</button>` : `<button class="b sm ghost" data-gs="copyLink" data-id="${p.id}">Copy link</button>`) : ''}</div></li>`;
+}
+function listingPanel(s) {
+  const ps = accepted(s.id), imgs = imgsOf(s), sent = !!s.listing_version, dirty = unsent(s), busy = G.busy === 'listing';
+  const waiting = ps.filter(p => approvalOf(p, s) === 'waiting').length;
+  const v = k => h(s[k] ?? '');
+  return `<section class="panel mt" id="gsListingPanel"><div class="row sp"><h3 style="margin:0">The listing${infoBtnL()}</h3>${sent ? `<span class="pill ${allOk(s) ? 'ok' : ''}">${approvedCount(s)} of ${ps.length} approved</span>` : ''}</div>
+    ${G.infoL ? `<p class="meta" style="max-width:62ch">${kept('The listing is how the set looks in your store: its photos, its description, and a line about each brand\'s piece. Every brand in the set approves it before it goes on sale, so no one is surprised by how their product is shown.')}</p>` : ''}
+    <p class="meta">${kept(sent ? `Version ${s.listing_version}, sent ${when(s.listing_sent_at)}. Brands approve exactly what you sent.` : 'Write it once and send it. Each brand presses Approve or asks for changes, the same way partners approve giveaway drafts.')}</p>
+    ${dirty ? `<p class="meta"><span class="pill warn">Not sent</span> ${kept('You changed the listing since you sent it. Send it again so every brand approves the new version.')}</p>` : ''}
+    ${sent ? `<ul class="list">${ps.map(p => approvalRow(s, p)).join('')}</ul>
+      <div class="row mt">${waiting > 1 ? `<button class="b sm ghost" data-gs="nudge" data-id="${s.id}">Nudge everyone waiting (${waiting})</button>` : ''}
+      <label class="meta" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" data-gsauto="${s.id}" ${s.nudges_on ? 'checked' : ''} style="width:auto">${kept('Remind brands for me every 2 days, up to 3 times')}</label></div>` : ''}
+    ${sent ? `<details class="mt" ${dirty || G.lEdit === s.id ? 'open' : ''} data-gsdet="${s.id}"><summary class="meta" style="cursor:pointer">Edit the listing</summary>` : ''}
+    <form id="gsListing" data-set="${s.id}" class="mt">
+      <label>Product name in your store<input name="listing_title" value="${h(s.listing_title || s.title)}" maxlength="120" required></label>
+      <div class="row sp"><b style="font-size:14px">Photos</b>${s.host_product_id ? `<button type="button" class="b sm ghost" data-gs="fromStore" data-id="${s.id}" ${G.busy === 'store' ? 'disabled' : ''}>${G.busy === 'store' ? 'Getting them…' : 'Use photos and text from your store product'}</button>` : ''}</div>
+      ${imgs.length ? `<div class="gsGrid mt" style="grid-template-columns:repeat(auto-fill,minmax(110px,1fr))">${imgs.map((u, i) => `<figure style="margin:0"><img class="gsImg" src="${h(u)}" alt="Photo ${i + 1}${i === 0 ? ', the main photo' : ''}" style="aspect-ratio:1"><button type="button" class="b sm ghost" data-gs="imgOut" data-id="${s.id}" data-i="${i}" aria-label="Remove photo ${i + 1}">Remove</button></figure>`).join('')}</div>` : `<p class="meta">${kept('No photos yet. The first one is the main photo.')}</p>`}
+      <div class="row mt"><button type="button" class="b sm ghost" data-gs="pickImgs" data-id="${s.id}" ${imgs.length >= 10 || G.busy === 'upload' ? 'disabled' : ''}>${G.busy === 'upload' ? 'Uploading…' : imgs.length >= 10 ? '10 photos is the most' : 'Upload photos'}</button><input type="file" accept="image/*" multiple data-gsup="${s.id}" id="gsUp-${s.id}" hidden aria-label="Upload photos"></div>
+      <label class="mt">Set description<textarea name="listing_body" maxlength="4000" rows="6" placeholder="${h('What the set is, who it is for, and what makes it special.')}">${v('listing_body')}</textarea></label>
+      <b style="font-size:14px;display:block;margin-top:12px">Each brand's piece</b>
+      <p class="meta">${kept('A line or two about each product. Each brand approves how its own piece is described.')}</p>
+      ${ps.map(p => `<div class="gsTwo"><label>${h(p.name)}${p.product_title ? ': ' + h(p.product_title) : ''}<textarea name="blurb:${p.id}" maxlength="600" rows="2">${h(p.piece_blurb || '')}</textarea></label>
+        <label>Photo link (optional)<input name="pimg:${p.id}" type="url" value="${h(p.piece_image || '')}" placeholder="${p.image_url ? 'Uses the photo from their offer' : 'https://'}"></label></div>`).join('')}
+      <label style="max-width:240px">Brands approve by (optional)<input name="approve_by" type="date" value="${v('approve_by')}"></label>
+      <div class="row mt"><button class="b" name="go" value="send" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : sent ? 'Send the new version for approval' : 'Send for approval'}</button><button class="b ghost" name="go" value="save" ${busy ? 'disabled' : ''}>Save for now</button></div>
+      ${sent ? `<p class="meta">${kept('Sending a new version asks every brand to approve again.')}</p>` : ''}
+    </form>${sent ? '</details>' : ''}</section>`;
+}
+const infoBtnL = () => `<button class="gsInfo" data-gs="infoL" aria-expanded="${!!G.infoL}" aria-label="What is the listing?">i</button>`;
+async function saveListing(fm) {
+  const sid = fm.dataset.set, d = new FormData(fm), ps = accepted(sid);
+  const row = { listing_title: String(d.get('listing_title') || '').trim() || null, listing_body: String(d.get('listing_body') || '').trim() || null, approve_by: d.get('approve_by') || null };
+  const r = await sb.from('gift_sets').update(row).eq('id', sid); if (r.error) return "The listing didn't save. Try again.";
+  for (const p of ps) {
+    const blurb = String(d.get('blurb:' + p.id) || '').trim() || null, img = String(d.get('pimg:' + p.id) || '').trim();
+    const piece_image = /^https:\/\//.test(img) ? img : null;
+    if (blurb !== (p.piece_blurb || null) || piece_image !== (p.piece_image || null)) { const x = await sb.from('gift_set_partners').update({ piece_blurb: blurb, piece_image }).eq('id', p.id); if (x.error) return `${p.name}'s piece didn't save. Try again.`; }
+  }
+  return null;
+}
+async function setImages(sid, list) {
+  const r = await sb.from('gift_sets').update({ listing_images: list.slice(0, 10) }).eq('id', sid);
+  if (r.error) { toast("The photos didn't save. Try again."); return false; }
+  return true;
+}
+document.addEventListener('toggle', e => { const d = e.target.closest?.('[data-gsdet]'); if (d) G.lEdit = d.open ? d.dataset.gsdet : null; }, true);
+document.addEventListener('change', async e => {
+  const up = e.target.closest('[data-gsup]');
+  if (up) {
+    const sid = up.dataset.gsup, s = setOf(sid), files = [...up.files].slice(0, 10 - imgsOf(s).length); if (!files.length) return;
+    G.busy = 'upload'; redraw(); const add = []; let bad = '';
+    for (const f of files) {
+      if (!/^image\//.test(f.type)) { bad = `${f.name} isn't a photo.`; continue; }
+      if (f.size > 10 * 1024 * 1024) { bad = `${f.name} is over 10 MB.`; continue; }
+      const path = `${sid}/${Date.now()}-${Math.random().toString(36).slice(2, 7)}-${f.name.replace(/[^a-z0-9.]+/gi, '-').slice(-60)}`;
+      const r = await sb.storage.from('gift-set-images').upload(path, f, { contentType: f.type, cacheControl: '31536000' });
+      if (r.error) { bad = `${f.name}: ${r.error.message}`; continue; }
+      add.push(sb.storage.from('gift-set-images').getPublicUrl(path).data.publicUrl);
+    }
+    if (add.length) await setImages(sid, [...imgsOf(s), ...add]);
+    G.busy = null; await load(); toast(bad ? (add.length ? `${add.length} added. ` : '') + bad : `${add.length} ${add.length === 1 ? 'photo' : 'photos'} added`); return redraw();
+  }
+  const an = e.target.closest('[data-gsauto]');
+  if (an) { const r = await sb.from('gift_sets').update({ nudges_on: an.checked }).eq('id', an.dataset.gsauto); if (r.error) { an.checked = !an.checked; return toast("That didn't save. Try again."); } toast(an.checked ? 'We will remind brands every 2 days' : 'Automatic reminders off. You can still nudge by hand.'); await load(); return redraw(); }
+});
 function setView(s) {
   const [lbl, cls] = SSTAT[s.status] || [s.status, ''], ps = partnersOf(s.id), ed = edition(s), inn = accepted(s.id);
   const btn = (act, txt, ghost = true) => `<button class="b sm ${ghost ? 'ghost' : ''}" data-gs="${act}" data-id="${s.id}">${txt}</button>`;
@@ -187,6 +276,7 @@ function setView(s) {
     ['Invite brands or open the call', ps.length > 0 || s.open_call, 'Add brands below, or turn on the open call so other brands on The Collabist can ask to join.'],
     ['Accept at least one brand', inn.length > 0, inn.length ? `${inn.length} in. Edition is ${ed}${ed < s.edition_size ? ` (the fewest units a brand committed)` : ''}.` : 'Their offers show up here to accept or decline.'],
     ['Make the set a product in your store', !!s.host_product_id, s.host_product_id ? `Linked: ${s.host_product_title || 'your product'}.` : 'Create it in Shopify like any product (one photo, the price, and what is inside), then link it here.'],
+    ['Write the listing and get every brand\'s OK', allOk(s), !inn.length ? 'Once brands are in, write the listing below and send it to them.' : !s.listing_version ? 'Add photos, the set description, and a line about each brand\'s piece, then send it. Each brand presses Approve.' : allOk(s) ? `All ${inn.length} approved.` : `${approvedCount(s)} of ${inn.length} approved so far.`],
     ['Set its stock to the edition size', false, `In Shopify, set the set's stock to ${ed} so it can't oversell. We can't change your stock for you.`],
   ];
   return `<section class="panel"><div class="row sp"><div><button class="b sm ghost" data-gs="back">← All gift sets</button>
@@ -197,7 +287,8 @@ function setView(s) {
   </section>
   ${!selling ? `<section class="panel mt"><h3 style="margin:0 0 6px">Before it goes on sale</h3><ul class="gsSteps">${steps.map(([t, ok, why], i) => `<li><span class="ck ${ok ? 'on' : ''}" aria-hidden="true">${ok ? '✓' : i + 1}</span><div><div class="who">${h(t)}</div><div class="meta">${kept(why)}</div>
       ${i === 2 ? (G.pick?.id === s.id ? productPicker(s) : `<button class="b sm ghost mt" data-gs="pickToggle" data-id="${s.id}">${s.host_product_id ? 'Change product' : 'Link the product'}</button>`) : ''}</div></li>`).join('')}</ul>
-    <div class="row mt">${s.host_product_id && inn.length ? btn('start', 'Put it on sale', false) : `<span class="meta">${kept('Put it on sale once a brand is in and the product is linked.')}</span>`}</div></section>` : ''}
+    <div class="row mt">${s.host_product_id && inn.length && allOk(s) ? btn('start', 'Put it on sale', false) : `<span class="meta">${kept('Put it on sale once the product is linked and every brand in the set has approved the listing.')}</span>`}</div></section>
+  ${inn.length ? listingPanel(s) : ''}` : ''}
   <section class="panel mt"><div class="row sp"><h3 style="margin:0">Brands</h3>${['draft', 'inviting'].includes(s.status) ? btn('inviteToggle', G.inviting === s.id ? 'Close' : 'Invite a brand') : ''}</div>
     <p class="meta">${kept(`${inn.length} of ${s.max_partners} spots taken. Each brand ships its own piece to every buyer.`)}</p>
     ${G.inviting === s.id ? inviteForm(s) : ''}
@@ -233,6 +324,27 @@ document.addEventListener('click', async e => {
   if (a === 'join') { G.join = id ? { id } : null; return redraw(); }
   if (a === 'inviteToggle') { G.inviting = G.inviting === id ? null : id; return redraw(); }
   if (a === 'pickToggle') { G.pick = G.pick?.id === id ? null : { id, q: '' }; G.found = null; return redraw(); }
+  if (a === 'infoL') { G.infoL = !G.infoL; return redraw(); }
+  if (a === 'pickImgs') return document.getElementById('gsUp-' + id)?.click();
+  if (a === 'imgOut') { const s = setOf(id), list = imgsOf(s); list.splice(+t.dataset.i, 1); if (await setImages(id, list)) { await load(); toast('Photo removed'); } return redraw(); }
+  if (a === 'fromStore') {
+    const fm = document.getElementById('gsListing'); if (fm) { const err = await saveListing(fm); if (err) return toast(err); await load(); }
+    G.busy = 'store'; redraw(); const r = await fn({ action: 'host_product', set_id: id }); G.busy = null;
+    if (r.error) { toast(r.error); return redraw(); }
+    const cur = setOf(id), up = { listing_images: [...new Set([...imgsOf(cur), ...(r.images || [])])].slice(0, 10) };
+    if (!cur.listing_title || cur.listing_title === cur.title) up.listing_title = r.title || cur.title;
+    if (r.body && (!cur.listing_body || confirm('Replace your set description with the one from your store?'))) up.listing_body = r.body;
+    const x = await sb.from('gift_sets').update(up).eq('id', id); if (x.error) { toast("That didn't save. Try again."); return redraw(); }
+    await load(); toast('Added from your store. Look it over, then send it.'); return redraw();
+  }
+  if (a === 'nudge') {
+    t.disabled = true; const r = await fn({ action: 'nudge', set_id: id, partner_id: t.dataset.p || undefined }); t.disabled = false;
+    if (r.error) return toast(r.error);
+    const bits = [r.sent ? `Reminder sent to ${r.sent} ${r.sent === 1 ? 'brand' : 'brands'}` : 'No reminder sent'];
+    if (r.too_soon?.length) bits.push(`${r.too_soon.join(', ')} heard from you in the last 12 hours`);
+    if (r.no_way?.length) bits.push(`copy ${r.no_way.join(', ')}'s link and DM it`);
+    toast(bits.join('. ') + '.'); await load(); return redraw();
+  }
   const p = G.partners.find(x => x.id === id);
   if (a === 'copyLink' && p) return copy(pageLink(p), `Link copied. Send it to ${p.name}.`);
   const run = async (body, ok, after) => { t.disabled = true; const r = await fn(body); t.disabled = false; if (r.error) return toast(r.error); if (ok) toast(typeof ok === 'function' ? ok(r) : ok); await load(); after?.(r); redraw(); };
@@ -276,6 +388,19 @@ document.addEventListener('submit', async e => {
     if (r.error) { toast("That didn't save. Try again."); return redraw(); }
     if (ed.id && row.open_call) await sb.from('gift_sets').update({ status: 'inviting' }).eq('id', ed.id).eq('status', 'draft');
     G.edit = null; G.open = r.data.id; G.inviting = ed.id ? null : r.data.id; await load(); toast(ed.id ? 'Saved' : 'Saved. Now invite brands.'); return redraw();
+  }
+  if (fm.id === 'gsListing') {
+    e.preventDefault(); const go = e.submitter?.value || 'save', sid = fm.dataset.set;
+    G.busy = 'listing'; redraw();
+    const err = await saveListing(fm); if (err) { G.busy = null; toast(err); return redraw(); }
+    if (go === 'send') {
+      const s = setOf(sid);
+      if (s.listing_version && !confirm('Send this new version? Every brand will be asked to approve again.')) { G.busy = null; await load(); return redraw(); }
+      const r = await fn({ action: 'send_listing', set_id: sid }); G.busy = null;
+      if (r.error) { toast(r.error); await load(); return redraw(); }
+      await load(); toast(`Sent to ${r.sent_to} ${r.sent_to === 1 ? 'brand' : 'brands'} for approval. We will tell you as they answer.`); return redraw();
+    }
+    G.busy = null; await load(); toast('Saved. Send it when it is ready.'); return redraw();
   }
   if (fm.id === 'gsInvite') {
     e.preventDefault(); const d = Object.fromEntries(new FormData(fm)); const sid = fm.dataset.set;

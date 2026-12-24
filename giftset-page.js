@@ -15,7 +15,7 @@ const safeUrl = u => /^https:\/\//i.test(String(u || '')) ? String(u) : '';
 const igLink = hd => { const u = String(hd || '').replace(/^@/, ''); return /^[a-z0-9._]{1,30}$/i.test(u) ? `<a href="https://instagram.com/${h(u)}" target="_blank" rel="noopener">@${h(u)}</a>` : ''; };
 const key = new URLSearchParams(location.search).get('k') || '';
 const XSTAT = { to_ship: ['To ship', 'warn'], ordered: ['In your store', ''], shipped: ['Shipped', 'ok'], cancelled: ['Cancelled', ''] };
-let D = null, editing = false, found = null, shipFor = null, busy = false, showShipped = false;
+let D = null, editing = false, found = null, shipFor = null, busy = false, showShipped = false, asking = false, photo = 0;
 
 async function call(body) {
   const r = await sb.functions.invoke('gift-sets', { body: { key, ...body } });
@@ -41,6 +41,23 @@ function setBlock(s) {
     ${s.brands.length ? `<h3 style="margin-top:20px;font:600 15px/1.3 inherit">Also in the set</h3><div class="brands">${s.brands.map(b => `<div class="brandc">${safeUrl(b.image) ? `<img src="${h(b.image)}" alt="" loading="lazy">` : ''}<b>${h(b.name)}</b>${b.product ? `<div class="meta" style="margin:0">${kept(h(b.product))}</div>` : ''}</div>`).join('')}</div>` : ''}
   </section>`;
 }
+/** The listing the host wrote (photos, description, each brand's piece). Every brand approves it before the set sells. */
+function listingBlock(d) {
+  const L = d.listing, me = d.me, s = d.set;
+  if (!L) return `<section class="offer"><h2>The listing <em>comes next</em></h2><p class="meta">${kept(`${s.host} is writing the listing: the photos, the set description, and a line about your piece. We'll email you to look it over and approve it before the set goes on sale.`)}</p></section>`;
+  const st = me.approval, imgs = (L.images || []).filter(safeUrl), i = Math.min(photo, Math.max(0, imgs.length - 1));
+  const pill = { approved: ['You approved', 'ok'], changes: ['You asked for changes', 'warn'], waiting: ['Needs your OK', 'warn'] }[st] || ['', ''];
+  return `<section class="offer" id="listing"><div class="row" style="justify-content:space-between"><h2>Your OK on the listing</h2>${pill[0] ? `<span class="pill ${pill[1]}">${h(pill[0])}</span>` : ''}</div>
+    <p class="meta">${kept(`This is how ${s.host} will show the set in their store. Check how your piece is described${L.approve_by ? ', and answer by ' + day(L.approve_by) : ''}.`)}</p>
+    <div class="listing">${imgs.length ? `<div class="gal"><img src="${h(imgs[i])}" alt="Photo ${i + 1} of ${imgs.length} of the set">${imgs.length > 1 ? `<div class="thumbs" role="group" aria-label="Photos">${imgs.map((u, j) => `<button data-act="photo" data-i="${j}" aria-label="Photo ${j + 1}" aria-pressed="${j === i}"><img src="${h(u)}" alt=""></button>`).join('')}</div>` : ''}</div>` : ''}
+      <div><h3 class="lt">${h(L.title)}</h3><p style="white-space:pre-wrap">${h(L.body)}</p>
+      <h4>What's inside</h4><ul class="pieces">${(L.pieces || []).map(x => `<li class="${x.name === me.name ? 'mine' : ''}">${safeUrl(x.image) ? `<img src="${h(x.image)}" alt="" loading="lazy">` : ''}<div><b>${h(x.name)}</b>${x.name === me.name ? ' <span class="meta">· your piece</span>' : ''}${x.product ? `<div class="meta" style="margin:0">${h(x.product)}</div>` : ''}<div>${h(x.blurb)}</div></div></li>`).join('')}</ul></div></div>
+    ${st === 'approved' ? `<p class="meta" style="margin-top:14px">${kept(`You approved this on ${day(me.approved_at)}. ${s.host} will put the set on sale once every brand approves.`)}</p>${asking ? changesForm() : '<p class="meta"><button class="link" data-act="ask">Something wrong? Ask for changes</button></p>'}`
+      : `${st === 'changes' ? `<p style="margin-top:14px"><b>Your note to ${h(s.host)}:</b> “${h(me.change_note)}”</p><p class="meta">${kept(`${s.host} will send an updated version for your OK. If it's fine as it is after all, you can still approve it.`)}</p>` : ''}
+      <div class="row" style="margin-top:14px"><button class="b" data-act="approve" ${busy ? 'disabled' : ''}>${st === 'changes' ? 'Approve it as it is' : 'Approve'}</button>${asking ? '' : `<button class="b ghost" data-act="ask">${st === 'changes' ? 'Ask for something else' : 'Ask for changes'}</button>`}</div>${asking ? changesForm() : ''}`}
+  </section>`;
+}
+const changesForm = () => `<form id="chg" style="margin-top:12px"><label>What should change?<textarea name="msg" maxlength="1000" required placeholder="${h('Please call it unscented, and use our product photo.')}"></textarea></label><div class="row"><button class="b" ${busy ? 'disabled' : ''}>Send to the host</button><button type="button" class="b ghost" data-act="askStop">Cancel</button></div></form>`;
 function offerForm(me, s) {
   const o = me.offer || {};
   const v = k => h(o[k] ?? '');
@@ -99,7 +116,7 @@ function render() {
     invited: `${s.host} would love one of your products in this limited edition set. ${s.host} sells it, and you ship your piece straight to each buyer.`,
     requested: `You asked to join. ${s.host} will accept or decline your offer, and we'll email you either way.`,
     offered: `Your offer is with ${s.host}. We'll email you when they decide.`,
-    accepted: ['selling', 'sold_out', 'closed'].includes(s.status) ? `You're in the set. Here's what to ship.` : `You're in! We'll email you when the set goes on sale and each time an order comes in.`,
+    accepted: ['selling', 'sold_out', 'closed'].includes(s.status) ? `You're in the set. Here's what to ship.` : me.approval === 'waiting' ? `${s.host} wrote the listing for the set. Please look it over and approve it, or ask for changes.` : me.approval === 'changes' ? `You asked for changes to the listing. ${s.host} will send an updated version for your OK.` : `You're in! We'll email you when the set goes on sale and each time an order comes in.`,
     declined: `This one didn't work out. You can still send an offer if ${s.host} is open to it.`,
     withdrawn: `You left this set.`,
   }[me.status] || '';
@@ -107,7 +124,7 @@ function render() {
   let body = '';
   const closed = ['closed', 'cancelled'].includes(s.status);
   if (me.status === 'accepted' && ['selling', 'sold_out', 'closed'].includes(s.status)) body = ordersBlock(d) + storeBlock(me) + setBlock(s);
-  else if (me.status === 'accepted') body = `<section class="offer"><h2>Your piece</h2><p>${h(me.offer.product_title || '')}${me.offer.units ? ` · ${me.offer.units} units` : ''}${me.offer.payout != null ? ` · ${money(me.offer.payout)} per set` : ''}</p>
+  else if (me.status === 'accepted') body = listingBlock(d) + `<section class="offer"><h2>Your piece</h2><p>${h(me.offer.product_title || '')}${me.offer.units ? ` · ${me.offer.units} units` : ''}${me.offer.payout != null ? ` · ${money(me.offer.payout)} per set` : ''}</p>
       ${me.host_note ? `<p class="meta">“${h(me.host_note)}”</p>` : ''}<p class="meta">${kept(`Please keep ${s.edition} ready to ship. If anything changes, message ${s.host}.`)}</p>
       ${['selling', 'sold_out'].includes(s.status) ? '' : '<p class="meta"><button class="link" data-act="decline">Leave the set</button></p>'}</section>` + storeBlock(me) + setBlock(s);
   else if (!closed && (editing || ['invited', 'declined', 'withdrawn'].includes(me.status) && !['selling', 'sold_out'].includes(s.status))) body = setBlock(s) + offerForm(me, s);
@@ -123,6 +140,14 @@ document.addEventListener('click', async e => {
   const t = e.target.closest('[data-act]'); if (!t) return;
   const a = t.dataset.act;
   if (a === 'edit') { editing = true; return render(); }
+  if (a === 'photo') { photo = +t.dataset.i; return render(); }
+  if (a === 'ask') { asking = true; render(); return document.querySelector('#chg textarea')?.focus(); }
+  if (a === 'askStop') { asking = false; return render(); }
+  if (a === 'approve') {
+    busy = true; render(); const r = await call({ action: 'approve', version: D.listing?.version }); busy = false;
+    if (r.error) { toast(r.error); return load(); }
+    D = r; asking = false; toast(`Approved. ${D.set.host} has been told.`); return render();
+  }
   if (a === 'stopEdit') { editing = false; return render(); }
   if (a === 'toggleShipped') { showShipped = !showShipped; return render(); }
   if (a === 'ship') { shipFor = t.dataset.id; return render(); }
@@ -144,6 +169,12 @@ document.addEventListener('submit', async e => {
     busy = true; render(); const r = await call({ action: 'offer', o }); busy = false;
     if (r.error) { toast(r.error); return render(); }
     D = r; editing = false; toast(`Sent. ${D.set.host} will be in touch.`); scrollTo(0, 0); return render();
+  }
+  if (fm.id === 'chg') {
+    const msg = String(new FormData(fm).get('msg') || '').trim(); if (!msg) return toast('Say what should change');
+    busy = true; render(); const r = await call({ action: 'changes', msg }); busy = false;
+    if (r.error) { toast(r.error); return render(); }
+    D = r; asking = false; toast(`Sent to ${D.set.host}`); return render();
   }
   if (fm.id === 'find') { const q = new FormData(fm).get('q') || ''; const r = await call({ action: 'products', q }); if (r.error) return toast(r.error); found = r.products || []; return render(); }
   if (fm.classList.contains('shipf')) {
