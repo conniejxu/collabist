@@ -77,6 +77,8 @@ const h = v => String(v ?? '').replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;'
 const kept = s => { s = String(s ?? ''); const i = s.lastIndexOf(' '); return i > 0 ? s.slice(0, i) + (s[i - 1] === '-' ? '\u2060' : '') + ' ' + s.slice(i + 1) : s; };
 const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3600); };
 let user = null, gifts = [], gift = null, busy = false;
+let holdTimer = 0;   // reloads when a held order's hour is up
+const atTime = t => new Date(t).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' });   // in the viewer's own time zone
 // ?preview=<saved gift id> lets a brand see this page for a gift it hasn't sent. Nothing can be sent or saved there.
 const preview = /^[0-9a-f-]{36}$/i.test(new URLSearchParams(location.search).get('preview') || '') ? new URLSearchParams(location.search).get('preview') : null;
 let pets = [], colors = '', email = '';
@@ -576,10 +578,11 @@ async function exClick(e) {
 }
 function status(g) {
   const what = (g.chosen?.length ? g.chosen.map(c => [c.title, c.variant && c.variant !== 'Default Title' ? c.variant : '', c.pet ? 'for ' + c.pet : ''].filter(Boolean).join(' · ')) : (g.items || []).map(x => x.title)).join(', ');
-  const s = g.status === 'shipped' ? ['Shipped', 'ok'] : g.status === 'chosen' ? ['Waiting on ' + g.brand, ''] : ['Packing now', 'warn'];
+  const held = g.status === 'ordered' && !g.order_name && g.hold_until;
+  const s = g.status === 'shipped' ? ['Shipped', 'ok'] : g.status === 'chosen' ? ['Waiting on ' + g.brand, ''] : held ? ['Goes in soon', 'warn'] : ['Packing now', 'warn'];
   const asked = g.status === 'chosen' && g.details?.extras?.length ? `<br>You asked for: ${h(g.details.extras.map(x => [x.title, x.variant && x.variant !== 'Default Title' ? x.variant : '', 'for ' + x.pet].filter(Boolean).join(' · ')).join(', '))}` : '';
   const track = g.tracking_url && /^https:\/\//.test(g.tracking_url) ? ` <a href="${h(g.tracking_url)}" target="_blank" rel="noopener">Track it</a>` : '';
-  return `<li><div><div class="who">From ${h(g.brand)}</div>${g.rules?.exchange ? `<div class="meta"><b>Exchange${g.rules.exchange.order ? ' for order ' + h(g.rules.exchange.order) : ''}</b></div>` : ''}<div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}${asked}</div>${g.can_change ? `<button type="button" class="link" data-change="${h(g.id)}" aria-label="Change my picks from ${h(g.brand)}">Change my picks</button>` : g.can_change === false && g.status === 'ordered' ? `<div class="meta">${h(kept(`Changes are closed. Message ${g.brand} if something's wrong.`))}</div>` : ''}${exLines(g)}</div><span class="pill ${s[1]}">${s[0]}</span></li>`;
+  return `<li><div><div class="who">From ${h(g.brand)}</div>${g.rules?.exchange ? `<div class="meta"><b>Exchange${g.rules.exchange.order ? ' for order ' + h(g.rules.exchange.order) : ''}</b></div>` : ''}<div class="meta">${h(what)}${g.order_name ? ' · order ' + h(g.order_name) : ''}${track}${asked}</div>${held ? `<div class="meta">${h(kept(`Your order goes in at ${atTime(g.hold_until)}. You can change your picks until then.`))}</div>` : ''}${g.can_change ? `<button type="button" class="link" data-change="${h(g.id)}" aria-label="Change my picks from ${h(g.brand)}">Change my picks</button>` : g.can_change === false && g.status === 'ordered' ? `<div class="meta">${h(kept(`Changes are closed. Message ${g.brand} if something's wrong.`))}</div>` : ''}${exLines(g)}</div><span class="pill ${s[1]}">${s[0]}</span></li>`;
 }
 function render() {
   if (ex) return exView();
@@ -605,7 +608,7 @@ function render() {
     ${shipView()}
     <button class="b mt" id="go" style="width:100%" ${ready() && !busy ? '' : 'disabled'}>${busy ? 'Sending…' : change ? (swap ? 'Save the swap' : 'Save my new picks') : ask ? 'Send my picks' : 'Send it to me'}</button>${change ? `<button type="button" class="b ghost mt" id="keep" style="width:100%" ${busy ? 'disabled' : ''}>${swap ? 'Go back without changing' : 'Keep my old picks'}</button>` : ''}
     <p class="meta" id="need" style="text-align:center;margin:8px 0 0">${h(kept(preview ? 'Reps finish here.' : need))}</p>
-    <p class="meta mt">${h(kept(change ? (swap ? `The old order stays in Shopify${gift.order_name ? ' as ' + gift.order_name : ''} until you cancel it.` : `It's free, shipping included. Once ${gift.brand} packs your gift, it can't be changed.`) : ask ? `It's free, shipping included. You asked for ${ask === 1 ? 'an extra' : ask + ' extras'}, so ${gift.brand} answers first, then your whole gift ships together.` : `It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`}`;
+    <p class="meta mt">${h(kept(change ? (swap ? `The old order stays in Shopify${gift.order_name ? ' as ' + gift.order_name : ''} until you cancel it.` : gift.hold_until ? `It's free, shipping included. You can change your picks until ${atTime(gift.hold_until)}.` : `It's free, shipping included. Once ${gift.brand} packs your gift, it can't be changed.`) : ask ? `It's free, shipping included. You asked for ${ask === 1 ? 'an extra' : ask + ' extras'}, so ${gift.brand} answers first, then your whole gift ships together.` : `It's free, shipping included. ${gift.brand} ships it like any other order, and your tracking shows up here and in the app.`))}</p></section>${done}`}`;
 }
 const redraw = () => { const y = scrollY, w = $('#wlist')?.scrollTop || 0, a = document.activeElement, f = a?.id, at = (() => { try { return a?.selectionStart; } catch { return null; } })(); render(); if ($('#wlist')) $('#wlist').scrollTop = w;
   const i = f && document.getElementById(f); if (i) { i.focus({ preventScroll: true }); if (at != null) try { i.setSelectionRange(at, at); } catch {} } scrollTo(0, y); };
@@ -643,11 +646,12 @@ document.addEventListener('click', async e => {
     if (b.sold_out) { stock = { ...stock, [b.sold_out]: b.left_count ?? 0 }; if (!b.left_count) for (const it of gift.items || []) if (pick[it.id] === b.sold_out) { delete pick[it.id]; delete part[it.id]; if (it.group && itGone(it)) delete chose[it.group]; }
       for (const e of [...Object.values(extra)]) for (const k of Object.keys(e)) if (!b.left_count && e[k]?.variant === b.sold_out) e[k].variant = ''; }
     if (b.sold_out && !b.left_count && wish) { wish.picks = wish.picks.filter(x => x.variant !== b.sold_out); for (const p of wish.list) p.variants = p.variants.filter(v => v.id !== b.sold_out); wish.list = wish.list.filter(p => p.variants.length); } } catch {} redraw(); return toast(m); }
+  const held = r.data?.held, goes = held ? `Your order goes in at ${atTime(held)}. You can change your picks until then.` : '';
   const order = r.data?.order, brand = gift.brand, waits = !!r.data?.waiting, old = r.data?.old_order || (waits && change ? gift.order_name : '');
   if (change && swap) { const n = gift.rep_name; $('#view').innerHTML = `<section class="empty"><h2>Swap <em>saved</em></h2><p>${h(kept(`${waits ? 'Your answer about the extras is next, in Gifting.' : `The new order is ${order}. We let ${n} know.`}`))}</p>${old ? `<p><b>${h(kept(`Don't pack ${old}. Cancel it in Shopify.`))}</b></p>` : ''}<a class="b" href="/?tab=gifting">Back to Gifting</a></section>`; return scrollTo(0, 0); }
-  if (change) { change = false; await load(); $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>Your new picks are <em>in</em></h2><p>${h(kept(waits ? `${brand} will answer about your extras, then send your whole gift together.` : `${brand} has your new order (${order}).${old ? ` It replaces ${old}.` : ''}`))}</p></section>`); return scrollTo(0, 0); }
+  if (change) { change = false; await load(); $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>Your new picks are <em>in</em></h2><p>${h(kept(waits ? `${brand} will answer about your extras, then send your whole gift together.` : held ? goes : `${brand} has your new order (${order}).${old ? ` It replaces ${old}.` : ''}`))}</p></section>`); return scrollTo(0, 0); }
   await load();
-  $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>${waits ? 'Your picks are <em>in</em>' : "It's <em>yours</em>"}</h2><p>${h(kept(waits ? `${brand} will answer about your extras, then send your whole gift together. We'll let you know.` : `${brand} has your order${order ? ' (' + order + ')' : ''}. You'll get tracking here and in the app when it ships.`))}</p></section>`);
+  $('#view').insertAdjacentHTML('afterbegin', `<section class="empty" style="margin-bottom:18px"><h2>${waits ? 'Your picks are <em>in</em>' : "It's <em>yours</em>"}</h2><p>${h(kept(waits ? `${brand} will answer about your extras, then send your whole gift together. We'll let you know.` : held ? `${brand} has your picks. ${goes}` : `${brand} has your order${order ? ' (' + order + ')' : ''}. You'll get tracking here and in the app when it ships.`))}</p></section>`);
   scrollTo(0, 0);
 });
 document.addEventListener('submit', e => { if (e.target.id !== 'wfind') return; e.preventDefault(); wish.q = $('#wq').value.trim(); wish.shown = 24; if (wish.part) loadWish(wish.q); else redraw(); $('#wq').blur(); });
@@ -717,6 +721,10 @@ async function load() {
   ]);
   if (g.error) return empty('Something went <em>wrong</em>', preview ? "We couldn't open this preview. Sign in with the email you use for your brand, then try again." : "We couldn't load your gifts. Refresh the page to try again.");
   gifts = preview ? (g.data?.boxes || []).map(b => ({ ...b, status: 'offered', options_left: {} })) : g.data || [];
+  const due = preview ? [] : gifts.filter(x => x.hold_until && Date.parse(x.hold_until) <= Date.now());
+  if (due.length) { await Promise.all(due.map(x => sb.functions.invoke('collabist-gifts', { body: { action: 'release', gift_id: x.id } }))); const again = await sb.rpc('collabist_my_gifts'); if (!again.error) gifts = again.data || []; }
+  clearTimeout(holdTimer); const soonest = Math.min(...gifts.filter(x => x.hold_until).map(x => Date.parse(x.hold_until)));
+  if (Number.isFinite(soonest)) holdTimer = setTimeout(() => { if (!change && !ex && !rw && !busy && !open().length) load(); }, Math.min(Math.max(0, soonest - Date.now()) + 5000, 2e9));
   pets = (d.data || []).map(x => ({ ...newPet(), ...Object.fromEntries(Object.entries(x).filter(([k, v]) => v != null && ['id', 'name', 'kind', 'sex', 'size', 'neck_in', 'chest_in', 'back_in'].includes(k))) })); if (!pets.length) pets = [newPet()];
   colors = colors || p.data?.gift_colors || '';
   let a = {}; try { a = JSON.parse(p.data?.address || '{}') || {}; } catch {}
