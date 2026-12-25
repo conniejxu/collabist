@@ -5,7 +5,7 @@
 const CB = window.CB; if (!CB) return;
 const { sb, S, h, kept, toast, render } = CB;
 const REP = !!CB.rep, TAB = REP ? 'takeover' : 'takeovers';
-const T = { pid: null, d: null, err: '', off: false, busy: '', pick: null, redo: null, note: null, edit: null, urls: {} };
+const T = { pid: null, d: null, err: '', off: false, busy: '', pick: null, redo: null, note: null, edit: null, urls: {}, plans: {}, ask: null };
 const info = (label, text) => `<details style="display:inline-block;vertical-align:middle;max-width:100%"><summary aria-label="${label}" style="list-style:none;cursor:pointer;display:inline-flex;width:44px;height:44px;align-items:center;justify-content:flex-start"><span aria-hidden="true" style="width:20px;height:20px;border-radius:50%;border:1.5px solid var(--ink);color:var(--ink);display:inline-flex;align-items:center;justify-content:center;font:italic 600 13px/1 Georgia,serif">i</span></summary><p class="meta" style="margin:0 0 10px;max-width:60ch">${h(kept(text))}</p></details>`;
 const TIP = "On the first Sunday of each month, one rep shares their day on the brand's Instagram Stories. The brand reviews every clip first and posts them from its own account, so no one shares a login.";
 const CTIP = 'The Contentist is our content planner. Takeover clips land in your plan there as drafts, and nothing posts until you OK each one.';
@@ -17,7 +17,7 @@ const brandName = () => S.programs.find(p => p.id === T.pid)?.name || 'the brand
 const pidNow = () => S.brand && S.brand !== 'all' && S.programs.some(p => p.id === S.brand) ? S.brand : S.programs.some(p => p.id === T.pid) ? T.pid : S.programs[0]?.id;
 
 async function load() {
-  const want = pidNow(); if (!want) return;
+  const want = pidNow(); if (!want) return; T.plans = {};
   if (want !== T.pid) Object.assign(T, { pid: want, d: null, pick: null, redo: null, note: null, edit: null });
   const r = await sb.rpc(REP ? 'collabist_takeovers_mine' : 'collabist_takeovers_brand', { p: want }); if (T.pid !== want) return;
   T.off = !!r.error && /function|does not exist|schema cache/i.test(r.error.message || '');
@@ -40,6 +40,21 @@ const stories = l => (l || []).filter(c => c.kind === 'story').sort((a, b) => a.
 const reelOf = l => (l || []).find(c => c.kind === 'reel');
 
 // ---------- Rep ----------
+
+// ---------- The rep checks the scheduled plan (draft, Dec 25, 2026; server: rep-check/1_up.sql) ----------
+// The plan is read live from the owner's Contentist plan. Until that SQL is live the call fails and nothing shows.
+const planFor = id => { if (!(id in T.plans)) { T.plans[id] = null; sb.rpc('collabist_takeover_plan', { tid: id }).then(r => { T.plans[id] = r.error ? false : r.data; draw(); }); } return T.plans[id]; };
+function planView(id, rep) {
+  const p = planFor(id); if (!p) return '';
+  const lab = i => i.format === 'reel' ? 'Collab Reel' : `Story ${i.part ?? ''}`.trim();
+  const items = p.items.map(i => `<li><div style="flex:1 1 240px"><div class="who">${h(lab(i))} · ${h(i.at ? when(i.at * 1000) : 'No time set')}</div><div class="meta">${h(kept(i.caption || 'No caption yet.'))}${i.format === 'reel' && !i.on_grid ? `<br>${h(kept('Shows in the Reels tab, kept off the grid.'))}` : ''}</div></div>${i.posted ? '<span class="pill ok">Posted</span>' : ''}</li>`).join('');
+  const who = rep ? 'You' : (p.rep_name || 'your rep');
+  const state = p.check === 'ok' ? `${who} said it looks good.` : p.check === 'change' ? `${who} asked for a change: “${p.note}”` : rep ? 'Does this look right? Tap Looks good, or ask for a change.' : `Waiting for ${who} to check the plan.`;
+  const asking = T.ask === id;
+  const btns = rep && p.can_answer ? (asking ? `<label class="mt">What should change?<textarea id="toAsk" rows="2" maxlength="1000" placeholder="Could the nap clip go up in the afternoon?"></textarea></label><div class="row"><button class="b sm" data-to="planSend" data-id="${h(id)}">Send to ${h(p.brand)}</button><button class="b sm ghost" data-to="back">Go back</button></div>`
+    : `<div class="row mt"><button class="b sm" data-to="planOk" data-id="${h(id)}" ${p.check === 'ok' ? 'disabled' : ''}>Looks good</button><button class="b sm ghost" data-to="planAsk" data-id="${h(id)}">Ask for a change</button></div>`) : '';
+  return `<h4 class="mt">The plan</h4><p class="meta">${h(kept(state))}</p>${items ? `<ul class="list">${items}</ul>` : `<p class="meta">${h(kept('No posts in the plan right now.'))}</p>`}${btns}`;
+}
 function vRep() {
   const head = `<h2>Sunday <em>Takeover</em> ${info('About Sunday Takeovers', TIP)}</h2>`;
   if (T.off) return `${head}<p class="lead">${kept('Almost here.')}</p>`;
@@ -51,6 +66,7 @@ function vRep() {
     const s = stories(m.clips), r = reelOf(m.clips), mine = m.status === 'picked';
     const line = mine ? (m.redo ? `${b} asked for a redo. Swap the clip marked Redo, then send again.` : `Upload ${st.clips_min} to ${st.clips_max} Story clips by ${when(m.due)}.`) : m.status === 'submitted' ? `Your clips are with ${b} for review.` : m.status === 'approved' ? `Every clip is approved. ${b} is setting them up.` : `Your clips are set for ${day(m.sunday)}.${r ? ' Accept the Collab invite for your Reel in Instagram.' : ''}`;
     out += `<section class="panel"><h3>Your takeover: ${h(day(m.sunday))}</h3><p class="meta">${h(kept(line))}</p>
+      ${['handed_off', 'ran'].includes(m.status) ? planView(m.id, true) : ''}
       ${m.brief ? `<p class="hint" style="background:var(--card2);border-radius:12px;padding:10px 12px"><b>From ${h(b)}</b><br>${h(kept(m.brief))}</p>` : ''}
       <p class="meta"><b>Before you film:</b> ${h(kept(`vertical, in good light, a ${b} piece in frame, no other brands, and no text, stickers, or music added. ${b} adds those.`))}</p>
       <h4 class="mt">Story clips (${s.length})</h4>${strip(s, c => mine ? `<span class="row" style="gap:6px;flex-wrap:nowrap"><button class="b sm ghost" data-to="cnote" data-id="${h(c.id)}">Note</button><button class="b sm ghost" data-to="crm" data-id="${h(c.id)}">Remove</button></span>` : '')}
@@ -106,6 +122,7 @@ function card(t) {
     if (r) body += `<label style="display:flex;gap:10px;align-items:center;color:var(--text);min-height:44px" class="mt"><input type="checkbox" data-grid="${h(t.id)}" style="width:20px;height:20px;flex:none;margin:0;accent-color:var(--ink)" ${t.on_grid ? 'checked' : ''}>Show the Reel on your grid</label><p class="meta">${h(kept('Off keeps it in your Reels tab only.'))}</p>`;
     body += `<div class="row mt">${t.status === 'submitted' ? `<button class="b sm ghost" data-to="okAll" data-id="${h(t.id)}" ${busy ? 'disabled' : ''}>Approve all</button>` : `<button class="b sm" data-to="hand" data-id="${h(t.id)}" ${busy ? 'disabled' : ''}>${busy ? 'Sending…' : 'Send to The Contentist'}</button>${info('About The Contentist', CTIP)}`}</div>`;
   }
+  if (t.status === 'handed_off') body += planView(t.id, false);
   if (t.status === 'skipped' && String(t.sunday) > today()) body += `<button class="b sm ghost" data-to="unskip" data-id="${h(t.id)}">Bring it back</button>`;
   return `<section class="panel mt"><div class="row" style="justify-content:space-between;align-items:flex-start"><div><h3 style="margin:0">${h(day(t.sunday))}</h3><p class="meta" style="margin:2px 0 0">${h(kept(sub))}</p></div>${pills[t.status] || ''}</div>${body}</section>`;
 }
@@ -138,14 +155,16 @@ async function upload(files, kind) {
 async function act(a, el) {
   const id = el.dataset.id, val = k => document.getElementById(k)?.value.trim() ?? '';
   if (a === 'again') return reload();
-  if (a === 'back') { T.pick = T.redo = T.note = T.edit = null; return draw(); }
+  if (a === 'back') { T.pick = T.redo = T.note = T.edit = T.ask = null; return draw(); }
+  if (a === 'planAsk') { T.ask = id; draw(); return document.getElementById('toAsk')?.focus({ preventScroll: true }); }
   if (a === 'edit') { T.edit = id; draw(); return document.getElementById('toIdea')?.focus({ preventScroll: true }); }
   if (a === 'pick') { T.pick = `${id}/${el.dataset.rep}`; draw(); return document.getElementById('toBrief')?.focus({ preventScroll: true }); }
   if (a === 'redo') { T.redo = id; draw(); return document.getElementById('toRedo')?.focus({ preventScroll: true }); }
   if (a === 'cnote') { T.note = id; draw(); return document.getElementById('toNote')?.focus({ preventScroll: true }); }
   if (T.busy) return;
   T.busy = id || 'x'; let ok = true;
-  if (a === 'signup') ok = await rpc('collabist_takeover_signup', { tid: id, want: true, note: val('toIdea') || null }, "You're signed up.");
+  if (a === 'planOk' || a === 'planSend') { const n = a === 'planSend' ? val('toAsk') : null; if (a === 'planSend' && !n) { toast('Say what to change first.'); ok = false; } else { const x = await rpc('collabist_takeover_plan_answer', { tid: id, ok: a === 'planOk', note: n }, a === 'planOk' ? 'Thanks! The brand can see that.' : 'Sent. The brand gets your note.'); ok = !!x; if (x && typeof x === 'object') { T.plans[id] = x; T.ask = null; } } }
+  else if (a === 'signup') ok = await rpc('collabist_takeover_signup', { tid: id, want: true, note: val('toIdea') || null }, "You're signed up.");
   else if (a === 'unsign') ok = await rpc('collabist_takeover_signup', { tid: id, want: false, note: null }, 'Your name is off that date.');
   else if (a === 'cnoteSave') ok = await rpc('collabist_takeover_clip_edit', { cid: T.note, caption: val('toNote'), sort: null }, 'Saved.');
   else if (a === 'crm') { const p = await rpc('collabist_takeover_clip_remove', { cid: id }); if (p && typeof p === 'string') await sb.storage.from('takeovers').remove([p]); ok = !!p; }
