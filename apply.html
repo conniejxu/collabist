@@ -86,7 +86,7 @@ try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); }
 let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {}, cards = [], dirNames = [];
 // Teams: the link's forms plus sister brands' open forms. A sister team with requirements needs "I commit" first.
 let linkForms = [], sisters = [], linkOptins = [], picked = new Set(), committed = new Set();
-const brandOfId = id => (dirNames.find(b => b.id === id) || {}).name || (sisters.find(x => x.program_id === id) || {}).brand || 'the brand';
+const brandOfId = id => (dirNames.find(b => b.id === id) || {}).name || ([...sisters, ...linkOptins].find(x => x.program_id === id) || {}).brand || 'the brand';
 const names = l => l.length < 3 ? l.join(' and ') : l.slice(0, -1).join(', ') + ', and ' + l[l.length - 1];
 // Whether each brand's reps have pets (Dec 21). The server answers with the brand's own setting, else the same guess as the app.
 // Until that server function is live, we guess from the brand's name and handle, like the app's brand list does.
@@ -162,6 +162,8 @@ function setForms() {
   $('#sub').textContent = brand + ' · ' + (forms.length > 1 ? 'Rep application' : (form ? form.name : ''));
   render();
 }
+/** Pet questions show only when a brand on this application is about pets (settings.optin.pets is false when it isn't). */
+const forPets = () => forms.some(x => optinFor(x.program_id)?.pets !== false);
 const optinFor = pid => ([...sisters, ...linkOptins].find(x => x.program_id === pid) || {}).optin;
 function teamsBlock() {
   if (!sisters.length) return linkOptins.filter(x => picked.has(x.form_id)).map(x => reqBox(x.program_id, x.optin)).join('');
@@ -169,10 +171,12 @@ function teamsBlock() {
   return `<div class="q">Which teams are you applying to?</div><div class="teams">${all.map(({ id, pid }) => { const o = optinFor(pid), on = picked.has(id);
     return `<label class="pick"><input type="checkbox" class="team" data-f="${h(id)}" ${on ? 'checked' : ''}><span>${h(brandOfId(pid))}</span></label>${o && on ? reqBox(pid, o) : ''}`; }).join('')}</div>`;
 }
+/** "the Fur Elise", but "The Hourist" on its own. */
+const theirs = (b, word = 'the') => /^the /i.test(b) ? b : `${word} ${b}`;
 function reqBox(pid, o) {
   const li = a => `<ul style="margin:0;padding:0 0 0 2px">${(a || []).map(x => `<li>${h(kept(x))}</li>`).join('')}</ul>`;
-  return `<div class="req">${o.intro ? `<p style="margin:0 0 12px">${h(kept(o.intro))}</p>` : ''}<h4>${h(o.title || 'What reps do')}</h4>${li(o.items)}${(o.gives || []).length ? `<h4 style="margin-top:12px">What you get back</h4>${li(o.gives)}` : ''}
-    <label class="pick" style="margin:14px 0 0"><input type="checkbox" class="commit" data-p="${h(pid)}" ${committed.has(pid) ? 'checked' : ''}><span>${h(kept(`I commit to these ${brandOfId(pid)} requirements.`))}</span></label></div>`;
+  return `<div class="req">${o.intro ? `<p style="margin:0 0 12px">${h(kept(o.intro))}</p>` : ''}<h4>${h(o.title || 'What reps do')}${o.info ? `<details class="info"><summary aria-label="About ${h(brandOfId(pid))}">i</summary><p class="meta">${h(kept(o.info))}</p></details>` : ''}</h4>${li(o.items)}${(o.gives || []).length ? `<h4 style="margin-top:12px">What you get back</h4>${li(o.gives)}` : ''}
+    <label class="pick" style="margin:14px 0 0"><input type="checkbox" class="commit" data-p="${h(pid)}" ${committed.has(pid) ? 'checked' : ''}><span>${h(kept(`I commit to ${theirs(brandOfId(pid), 'these')} requirements.`))}</span></label></div>`;
 }
 document.addEventListener('change', e => {
   if (e.target.classList?.contains('team')) { const id = e.target.dataset.f; e.target.checked ? picked.add(id) : picked.delete(id); setForms(); }
@@ -215,7 +219,7 @@ function render() {
   const basics = rep ? '' : `<div class="f2"><label>First name<input id="fn" required autocomplete="given-name"></label><label>Last initial<input id="li" maxlength="1"></label>
     <label>Instagram handle<input id="ig" autocapitalize="none" placeholder="${askDog() ? '@yourdog' : '@yourhandle'}"></label>${askDog() ? '<label>Dog\'s name<input id="dn"></label><label>Breed<input id="br"></label>' : ''}</div>`;
   const multi = forms.length > 1, intro = multi ? 'One application, sent to each brand. They each review it on their own.' : form.intro;
-  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}${profileCards()}
+  $('#view').innerHTML = `<section class="panel"><p class="meta">${h(brand)}</p><h2>${multi ? forms.length > 2 ? 'Apply to <em>all three</em>' : 'Apply to <em>both</em>' : h(form.name)}</h2>${intro ? `<p class="lead">${h(kept(intro))}</p>` : ''}${profileCards()}
   <form id="af">${basics}${teamsBlock()}${questions.map(q => `<div class="q">${h(kept(q.text))}</div>${q.type === 'text' ? `<textarea data-t="${h(q.id)}">${h((answers[q.id] || [])[0] || '')}</textarea>` : opts(q)}`).join('')}
   <p class="meta mt">${kept('Skip anything you\'d rather not answer. Your answers go only to ' + brand + '.')}</p><button class="b mt">Send application</button></form></section>`;
 }
@@ -228,7 +232,7 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
   const btn = e.target.querySelector('button.b');
   if (!forms.length) return toast('Pick at least one team');
   const need = forms.map(x => x.program_id).filter(pid => optinFor(pid) && !committed.has(pid));
-  if (need.length) return toast(`Tick the box to commit to the ${brandOfId(need[0])} requirements`);
+  if (need.length) return toast(`Tick the box to commit to ${theirs(brandOfId(need[0]))} requirements`);
   btn.disabled = true;
   try {
     for (const x of forms) { const o = optinFor(x.program_id); if (!o) continue;
@@ -245,7 +249,7 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
     for (const x of [...forms]) {
       const a = { handle, dog, breed };
       for (const q of x.questions || []) { const id = 't:' + String(q.text || '').trim().toLowerCase(); const v = (answers[id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
-      { const o = optinFor(x.program_id); if (o) a['Commitment'] = `Committed to the ${brandOfId(x.program_id)} requirements (version ${o.version}).`; }
+      { const o = optinFor(x.program_id); if (o) a['Commitment'] = `Committed to ${theirs(brandOfId(x.program_id))} requirements (version ${o.version}).`; }
       for (const k of Object.keys(a)) if (!a[k]) delete a[k];
       const row = { program_id: x.program_id, email: user.email, name, answers: a, form_id: x.id };
       if (ref && ref !== user.id) row.referred_by = ref;
@@ -254,7 +258,7 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
       if (r.error) throw r.error;
       forms = forms.filter(y => y !== x);   // sent: a retry won't send it twice
     }
-    msg('You\'re on <em>the list</em>', `Thanks for applying to ${brand}. Once you're approved, sign in to the Collabist app with this same email to join the team.`);
+    msg('You\'re on <em>the list</em>', `Thanks for applying to ${brand}. Once you're approved, sign in to The Collabist app with this same email to join the team.`);
   } catch (err) { btn.disabled = false; toast("Couldn't send: " + (err.message || 'try again')); }
 });
 sb.auth.onAuthStateChange((ev, session) => { if (ev === 'SIGNED_IN' && !user) start(session); });
