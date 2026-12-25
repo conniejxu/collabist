@@ -1294,7 +1294,7 @@ function famPick(p) { const others = S.programs.filter(o => o.id !== p.id && o.a
 function vSettings() {
   return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
   <section class="panel" style="margin-bottom:18px"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
-  <div class="brandrow">${S.programs.map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
+  <div class="brandrow">${[...S.programs].sort((a, b) => (b.id === S.brand) - (a.id === S.brand)).map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
     <label>Name reps see on messages<input name="cn" maxlength="60" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
     ${S.ownerName ? `<div class="chips" role="group" aria-label="Quick fill" style="margin:-4px 0 6px">${[p.name, S.ownerName, S.ownerName + ' at ' + p.name].map(v => `<button type="button" class="chip" data-act="cnFill" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>` : ''}
