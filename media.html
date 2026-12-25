@@ -116,6 +116,7 @@ function render() {
     <p class="meta">${kept('Photos (JPG, PNG, WebP, or HEIC) and videos (MP4 or MOV), up to 500 MB each and 30 at a time. Videos work best as you filmed them, with no text on top.')}</p>
     <label class="drop" id="drop" style="margin-top:14px"><input type="file" id="pick" class="sr" multiple accept="image/jpeg,image/png,image/webp,image/heic,video/mp4,video/quicktime">
       <b>Choose photos and videos</b><span class="meta" style="margin:0">or drag them here</span></label>
+    ${skipped.length ? `<p class="err" role="status" id="skipped">${skipped.map(m => h(kept(m + '.'))).join('<br>')}</p>` : ''}
     <ul class="files" id="picked">${picked.map((p, i) => `<li><div class="th">${p.kind === 'video' ? `<video src="${p.url}#t=0.1" muted playsinline preload="metadata"></video><span class="tag">Video</span>` : `<img src="${p.url}" alt="">`}<span class="bar" style="width:${p.pct || 0}%"></span></div>
       <span class="nm" title="${h(p.file.name)}">${h(p.file.name)}</span><span class="row" style="justify-content:space-between"><span class="meta" style="margin:0">${size(p.file.size)}</span>${busy ? '' : `<button type="button" class="lnk" data-rm="${i}" aria-label="Remove ${h(p.file.name)}">Remove</button>`}</span></li>`).join('')}</ul>
     <label>Or a folder link <span class="meta" style="display:inline">(Google Drive, Dropbox, Box, iCloud, or WeTransfer)</span><input type="url" name="folder_url" placeholder="https://drive.google.com/drive/folders/…" inputmode="url"></label>
@@ -136,6 +137,7 @@ function render() {
   </section>`;
 }
 
+let skipped = [];
 function addFiles(list) {
   const bad = [];
   for (const file of list) {
@@ -145,8 +147,8 @@ function addFiles(list) {
     if (picked.length >= 30) { bad.push('30 files at a time'); break; }
     picked.push({ file, ext, kind: ['mp4', 'mov'].includes(ext) ? 'video' : 'image', url: URL.createObjectURL(file) });
   }
+  skipped = bad;
   keepForm(); render(); restoreForm();
-  if (bad.length) toast(kept(bad[0] + '.'));
 }
 let saved = null;
 const keepForm = () => { const f = $('#up'); if (!f) return; saved = {}; for (const el of f.elements) if (el.name) saved[el.name] = el.type === 'checkbox' ? el.checked : el.value; };
@@ -179,16 +181,16 @@ async function share(f) {
   }
   const c = await sb.rpc('partner_media_commit', { k: key, items, r });
   if (c.error) { done(); return showErr(say(c.error, "That didn't save. Try again in a minute.")); }
-  picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; saved = null; busy = false; fresh = true;
+  picked.forEach(p => URL.revokeObjectURL(p.url)); picked = []; skipped = []; saved = null; busy = false; fresh = true;
   toast(`Thank you! ${D.brand} has your ${c.data === 1 ? 'file' : c.data + ' files'}.`); load();
 }
 
-document.addEventListener('change', e => { if (e.target.id === 'pick' && e.target.files.length) addFiles([...e.target.files]); });
+document.addEventListener('change', e => { if (e.target.id === 'pick' && e.target.files.length) addFiles([...e.target.files]); if (e.target.name === 'agreed' && e.target.checked) { const er = $('#err'); if (er && er.textContent.includes('permission')) er.hidden = true; } });
 document.addEventListener('dragover', e => { if (e.target.closest?.('#drop')) { e.preventDefault(); $('#drop').classList.add('on'); } });
 document.addEventListener('dragleave', e => { if (e.target.closest?.('#drop')) $('#drop').classList.remove('on'); });
 document.addEventListener('drop', e => { if (!e.target.closest?.('#drop')) return; e.preventDefault(); addFiles([...e.dataTransfer.files]); });
 document.addEventListener('click', async e => {
-  const rm = e.target.closest('[data-rm]'); if (rm) { const [p] = picked.splice(+rm.dataset.rm, 1); URL.revokeObjectURL(p.url); keepForm(); render(); restoreForm(); return; }
+  const rm = e.target.closest('[data-rm]'); if (rm) { const [p] = picked.splice(+rm.dataset.rm, 1); URL.revokeObjectURL(p.url); skipped = []; keepForm(); render(); restoreForm(); return; }
   const ed = e.target.closest('[data-edit]'); if (ed) { keepForm(); editing = ed.dataset.edit; render(); restoreForm(); return; }
   if (e.target.closest('[data-cancel]')) { keepForm(); editing = null; render(); restoreForm(); return; }
   const wd = e.target.closest('[data-wd]'); if (wd) {
