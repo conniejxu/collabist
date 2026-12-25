@@ -158,7 +158,14 @@ const oneSize = it => (it.variants || []).length === 1;
 const label = v => v.title === 'Default Title' ? 'One size' : v.title;
 const fixed = () => (gift.items || []).filter(it => !it.group);
 const groups = () => { const m = new Map(); for (const it of gift.items || []) if (it.group) m.set(it.group, [...(m.get(it.group) || []), it]); return [...m]; };
-const open = () => gifts.filter(g => g.status === 'offered');
+const open = () => gifts.filter(g => g.status === 'offered' && !ended(g));
+// Time to pick: a gift offered with a pick-by date ends then, and can't be claimed after.
+const pickBy = g => g?.rules?.pick_by || null;
+const ended = g => g.status === 'expired' || (g.status === 'offered' && !!pickBy(g) && Date.parse(pickBy(g)) <= Date.now());
+const longDay = v => new Date(v).toLocaleDateString('en-US', { weekday: 'long', month: 'short', day: 'numeric' });
+const pickLine = g => { const v = pickBy(g); if (!v || ended(g)) return ''; const left = Date.parse(v) - Date.now(), close = left <= 2 * 86400_000;
+  return `<p class="meta"><span class="pill ${close ? 'warn' : ''}">Pick by ${h(longDay(v))}</span> ${h(kept(close ? `Your gift ends ${left <= 86400_000 ? 'tomorrow' : 'soon'}, so choose before then.` : `After that, this gift ends.`))}</p>`; };
+const endedView = list => list.length ? `<section class="panel mt"><h3>Ended</h3><ul class="list">${list.map(g => `<li><div><div class="who">From ${h(g.brand)}</div><div class="meta">${h(kept(`This gift ended on ${longDay(pickBy(g) || g.expired_at || Date.now())} before it was picked. Message ${g.brand} if you have questions.`))}</div></div><span class="pill">Ended</span></li>`).join('')}</ul></section>` : '';
 // Prices show in the store's own currency.
 const inCur = (v, cur) => { const n = Math.round(v * 100) / 100, c = /^[A-Z]{3}$/.test(cur || '') ? cur : 'USD'; return c === 'USD' ? '$' + n.toFixed(n % 1 ? 2 : 0) : new Intl.NumberFormat('en-US', { style: 'currency', currency: c, ...(n % 1 ? {} : { minimumFractionDigits: 0, maximumFractionDigits: 0 }) }).format(n); };
 const money = v => inCur(v, gift?.rules?.currency);
@@ -604,7 +611,7 @@ function render() {
   if (ex) return exView();
   if (rw) return rvView();
   const sent = preview || change ? [] : gifts.filter(g => ['chosen', 'ordered', 'shipped'].includes(g.status));
-  const done = sent.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${sent.map(status).join('')}</ul></section>` : '';
+  const done = (sent.length ? `<section class="panel mt"><h3>Your gifts</h3><ul class="list">${sent.map(status).join('')}</ul></section>` : '') + (preview || change ? '' : endedView(gifts.filter(ended)));
   if (!gift) {
     $('#view').innerHTML = `${rvPanel()}${done}<section class="panel${done ? ' mt' : ''}"><h2>Be gift <em>ready</em></h2><p class="lead">${h(kept(asks('pets') ? 'No gift is waiting right now. Add your pets and where to ship, and your next one takes a minute.' : 'No gift is waiting right now. Add where to ship, and your next one takes a minute.'))}</p>${petsView()}${shipView()}<button class="b" id="save" style="width:100%" ${busy ? 'disabled' : ''}>${busy ? 'Saving…' : 'Save'}</button></section>`; return; }
   const many = !change && open().length > 1 ? `<section class="panel" style="margin-bottom:18px"><label style="margin:0">You have ${open().length} gifts to choose<select id="which">${open().map((g, i) => `<option value="${h(g.id)}" ${g.id === gift.id ? 'selected' : ''}>${h(g.brand)}${open().filter(x => x.brand === g.brand).length > 1 ? ` (gift ${i + 1})` : ''}</option>`).join('')}</select></label></section>` : '';
@@ -612,7 +619,7 @@ function render() {
   const below = it => petPick(it) + sizes(it) + sizeNote(it) + extrasView(it);
   const need = missing(), ask = extras().length;
   $('#view').innerHTML = (preview ? `<section class="hint" style="margin-bottom:18px"><b>This is a preview.</b> ${h(kept("It's what a rep sees. Try every pick. Nothing here is sent, ordered, or saved."))}</section>` : rvPanel() + many) + `<section class="panel">${change ? `<h2>${swap ? `${h(gift.rep_name)}'s <em>picks</em>` : 'Change your <em>picks</em>'}</h2><p class="lead">${h(kept(swap ? `Swap anything below. We'll place a new $0 order and let ${gift.rep_name} know what changed.` : `Swap anything below. Your new picks replace the old ones${gift.order_name ? ' in ' + gift.order_name : ''}.`))}</p>` : `<h2>A gift from <em>${h(gift.brand)}</em></h2>`}
-    ${gift.note && !change ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}${cap}
+    ${gift.note && !change ? `<p class="lead">&ldquo;${h(gift.note)}&rdquo;</p>` : ''}${change || preview ? '' : pickLine(gift)}${cap}
     ${whereView()}
     ${!preview && addr.country && !reaches(addr.country) ? '</section>' + done : `${petsView()}
     ${fixed().map(it => `<div class="sec"><div class="item">${img(it.image)}<div><div class="who">${h(kept(it.title))}</div>${shop(it.url, it.title)}${itGone(it) ? `<p class="meta" style="margin:4px 0 0;color:var(--warn)">${h(kept(`This one just ran out. Message ${gift.brand}, and they can swap it.`))}</p>` : ''}</div></div>${asksPet(it) && !itGone(it) ? below(it) : ''}</div>`).join('')}
@@ -739,6 +746,8 @@ async function load() {
   gifts = preview ? (g.data?.boxes || []).map(b => ({ ...b, status: 'offered', options_left: {} })) : g.data || [];
   const due = preview ? [] : gifts.filter(x => x.hold_until && Date.parse(x.hold_until) <= Date.now());
   if (due.length) { await Promise.all(due.map(x => sb.functions.invoke('collabist-gifts', { body: { action: 'release', gift_id: x.id } }))); const again = await sb.rpc('collabist_my_gifts'); if (!again.error) gifts = again.data || []; }
+  const late = preview ? [] : gifts.filter(x => x.status === 'offered' && ended(x));
+  if (late.length) { const r = await Promise.all(late.map(x => sb.functions.invoke('collabist-gifts', { body: { action: 'expire', gift_id: x.id } }))); if (r.some(x => !x.error)) { const again = await sb.rpc('collabist_my_gifts'); if (!again.error) gifts = again.data || []; } }
   clearTimeout(holdTimer); const soonest = Math.min(...gifts.filter(x => x.hold_until).map(x => Date.parse(x.hold_until)));
   if (Number.isFinite(soonest)) holdTimer = setTimeout(() => { if (!change && !ex && !rw && !busy && !open().length) load(); }, Math.min(Math.max(0, soonest - Date.now()) + 5000, 2e9));
   pets = (d.data || []).map(x => ({ ...newPet(), ...Object.fromEntries(Object.entries(x).filter(([k, v]) => v != null && ['id', 'name', 'kind', 'sex', 'size', 'neck_in', 'chest_in', 'back_in'].includes(k))) })); if (!pets.length) pets = [newPet()];
