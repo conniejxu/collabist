@@ -183,6 +183,7 @@ function vHome() {
   const ships = S.gifts.filter(x => x.status !== 'offered' && x.program_id === S.brand && (x.tracking_url || x.order_name));
   return `<h2>Hi, <em>${h(S.me.first_name)}</em></h2><p class="lead">${h(S.season ? `${S.season.name} with ${brand()}, through ${fmt(S.season.ends_on)}.` : `Your ${brand()} page.`)}</p>
   ${g.map(x => `<section class="panel brief mb"><h3>A gift from <em>${h(x.brand)}</em></h3><p>Pick what you'd like and tell us where to send it.</p><a class="b" href="gift.html">Choose your gift</a></section>`).join('')}
+  ${CB.kitCard ? CB.kitCard() : ''}
   ${CB.checkinCard ? CB.checkinCard() : ''}
   ${gd && !accepted(prog()) ? `<section class="panel mb"><h3>How the program <em>works</em></h3><p class="meta">See how ${h(brand())} counts points, rewards, and codes, then tap I accept.</p><button class="b" data-tab="guide">Read and accept</button></section>` : ''}
   <div class="kpis"><div class="kpi"><b>${num(myPts())}</b><span>points this season</span></div>${st ? `<div class="kpi"><b>${h(st.tier)}</b><span>${st.next_tier ? `${num(st.points_to_next)} points to ${h(st.next_tier)}` : 'your tier, the top one'}</span></div>` : ''}${myRank() ? `<div class="kpi"><b>#${myRank()}</b><span>of ${plural(S.members.length, 'rep')} on the team</span></div>` : ''}</div>
