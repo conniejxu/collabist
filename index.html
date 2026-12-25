@@ -389,7 +389,7 @@ const icon = l => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" st
 const cnt = n => n ? ` <span class="cnt" aria-label="${n} new">${n}</span>` : '';
 function renderChrome() {
   $('#tabs').hidden = false;
-  const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length, tabC = k => k === 'applications' ? newApps : k === 'messages' ? (S.msgUnread || 0) : k === 'updates' ? (S.updUnread || 0) : k === 'giftsets' ? (S.gs ? S.gs.partners.filter(x => ['offered', 'requested'].includes(x.status) && inBrand(S.gs.list.find(g => g.id === x.set_id)?.program_id)).length + S.gs.mine.reduce((n, m) => n + (inBrand(m.program_id) ? m.to_ship : 0), 0) : 0) : 0;
+  const newApps = S.apps.filter(a => a.status === 'new' && inBrand(a.program_id)).length, tabC = k => k === 'applications' ? newApps : k === 'messages' ? (S.msgUnread || 0) : k === 'updates' ? (S.updUnread || 0) : k === 'giftsets' ? (S.gs ? S.gs.partners.filter(x => ['offered', 'requested'].includes(x.status) && inBrand(S.gs.list.find(g => g.id === x.set_id)?.program_id)).length + S.gs.mine.reduce((n, m) => n + (inBrand(m.program_id) ? m.to_ship + (m.approval === 'waiting' ? 1 : 0) : 0), 0) : 0) : 0;
   const grp = TAB_GROUPS.find(([, ks]) => ks.includes(S.tab)) || TAB_GROUPS[0];
   $('#tabs').innerHTML = TAB_GROUPS.map(([l, ks]) => `<button data-tab="${ks[0]}" aria-current="${grp[0] === l}">${icon(l)}<span class="lbl">${l}</span>${cnt(ks.reduce((n, k) => n + tabC(k), 0))}</button>`).join('');
   { const nav = $('#tabs'), cur = nav.querySelector('[aria-current="true"]'); if (cur && nav.scrollWidth > nav.clientWidth + 1) nav.scrollLeft = Math.max(0, cur.offsetLeft - 40); } // the open tab is never scrolled out of sight
@@ -2327,7 +2327,7 @@ sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_desc
 })();
 </script>
 <script src="giveaways.js?v=5"></script>
-<script src="giftsets.js?v=1"></script>
+<script src="giftsets.js?v=2"></script>
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>
 <script src="reviews.js?v=1"></script>
