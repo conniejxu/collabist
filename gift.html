@@ -491,7 +491,7 @@ const exWant = x => (x.want?.kind === 'return' ? 'sending it back' : x.want?.kin
 const exAlso = x => x.want?.also?.length ? ` You're also sending back ${exAnd(x.want.also.map(exName))}, unused and in new condition.` : '';
 function exLines(g) {
   const mine = xs.list.filter(x => x.gift_id === g.id && x.status !== 'canceled');
-  const sendBack = x => x.back_by === 'brand' ? `${g.brand} pays up to ${inCur(+x.back_max || 0, g.rules?.currency)} for the return, and will message you where to send it.` : `${g.brand} will message you where to send it.`;
+  const sendBack = x => x.back_by === 'brand' ? `${g.brand} covers the return shipping and will message you where to send it.` : `${g.brand} will message you where to send it.`;
   return mine.map(x => { const r = x.want?.kind === 'return', s = x.want?.kind === 'swap';
     return `<div class="meta" style="margin-top:8px">${h(kept(x.status === 'approved' ? (r ? `${g.brand} said yes to sending back ${exName(x.was)}. ${sendBack(x)}` : `Your ${s ? 'swap' : 'exchange'} for ${exWant(x)} was approved.${x.want?.also?.length ? ` Please send back ${exAnd([...(x.old === 'back' ? [exName(x.was)] : []), ...x.want.also.map(exName)])}, unused and in new condition. ${sendBack(x)}` : x.old !== 'back' ? '' : ` Please send the first one back. ${sendBack(x)}`}`)
       : x.status === 'declined' ? `${g.brand} couldn't ${r ? 'take back' : s ? 'swap' : 'exchange'} ${exName(x.was)}: ${String(x.reason || '').replace(/[.\s]+$/, '')}.`
