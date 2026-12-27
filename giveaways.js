@@ -482,7 +482,12 @@ document.addEventListener('click', e => {
   if (a === 'setupSave') { const f = t.closest('form'), x = G.edit?.id ? gwOf(G.edit.id) : null; const name = prompt('Name this setup', (f.title?.value || 'My giveaway setup').slice(0, 80)); if (!name) return;
     const prog = f.prog ? f.prog.value : x?.program_id || (S.brand !== 'all' ? S.brand : S.programs[0].id);
     const settings = { kind: f.querySelector('[name=kind]:checked')?.value || 'single', eligibility: f.elig?.value || 'us', min_age: +(f.age?.value) || 18, timezone: x?.timezone || 'America/Chicago', entry_rules: rulesFrom(f, x?.entry_rules), how_to_enter: (f.how?.value || '').trim() || null, runner_up: x?.runner_up || null };
-    return sb.from('giveaway_setups').insert({ program_id: prog, name: name.trim().slice(0, 80), settings }).then(async r => { if (r.error) return toast(r.error.message); toast('Setup saved. Start your next giveaway from it.'); await load(); redraw(); }); }
+    return sb.from('giveaway_setups').insert({ program_id: prog, name: name.trim().slice(0, 80), settings }).then(async r => { if (r.error) return toast(r.error.message); toast('Setup saved. Start your next giveaway from it.');
+      // Keep what's typed in the form: the redraw only adds the setup to the list.
+      const keep = [...f.elements].filter(e => e.name).map(e => [e.name, e.type, e.value, e.checked]);
+      await load(); redraw();
+      const f2 = document.querySelector('#view form'); if (f2) for (const [n, ty, v, c] of keep) { const els = [...f2.elements].filter(e => e.name === n);
+        for (const e of els) { if (ty === 'radio') { if (e.value === v && c) e.checked = true; } else if (ty === 'checkbox') e.checked = c; else e.value = v; e.dispatchEvent(new Event('change', { bubbles: true })); } } }); }
   if (a === 'setupDel') { if (!confirm('Remove this saved setup? Giveaways made from it stay as they are.')) return; return run(() => sb.from('giveaway_setups').delete().eq('id', id), 'Removed'); }
 });
 
