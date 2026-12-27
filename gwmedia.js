@@ -130,7 +130,7 @@ async function video(d, onProgress) {
   return new Blob(chunks, { type: type.split(';')[0] });
 }
 function download(b, name) { const a = document.createElement('a'); a.href = URL.createObjectURL(b); a.download = name; document.body.appendChild(a); a.click(); setTimeout(() => { URL.revokeObjectURL(a.href); a.remove(); }, 1500); }
-const slug = s => String(s || 'giveaway').toLowerCase().replace(/[^a-z0-9]+/g, '-').replace(/^-|-$/g, '').slice(0, 40) || 'giveaway';
+const slug = s => String(s || 'giveaway').toLowerCase().replace(/[^a-z0-9]+/g, '-').slice(0, 60).replace(/^-+|-+$/g, '') || 'giveaway';
 
 /** Card and video data from gw_results for one day (index i). link: the results page; code: GWR.verifyCode. */
 function fromResults(res, i, link, code) {

@@ -413,9 +413,9 @@ document.addEventListener('click', e => {
     const blob = new Blob([rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
     const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'giveaway-emails.csv'; l.click(); return; }
   if (a === 'entriesCsv' || a === 'dlCsv') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), ent = G.entries[id];
-    const go = rows => M.download(M.csv(rows, W.rules(x.entry_rules)), M.slug(x.title + ' ' + d.title) + '-entries.csv');
+    const go = rows => M.download(M.csv(rows, W.rules(x.entry_rules)), M.slug(x.title + (x.kind === 'multi_day' && d.title !== x.title ? ' ' + d.title : '')) + '-entries.csv');
     if (ent) return go(ent.rows); return loadEntries(id).then(() => go(G.entries[id].rows)); }
-  if (a === 'dlCard' || a === 'dlPdf' || a === 'dlVideo') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), name = M.slug(x.title + ' ' + d.title);
+  if (a === 'dlCard' || a === 'dlPdf' || a === 'dlVideo') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), name = M.slug(x.title + (x.kind === 'multi_day' && d.title !== x.title ? ' ' + d.title : ''));
     return (async () => { try { const rd = await resultsData(d); const card = M.fromResults(rd.res, rd.i, SITE + 'gw.html?r=' + x.report_key, rd.code);
       if (a === 'dlCard') return M.download(await M.png(card), name + '-results.png');
       if (a === 'dlPdf') return M.download(await M.pdf(card), name + '-results.pdf');
