@@ -10,6 +10,7 @@
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
 <style>
+.tipi{display:inline-block;position:relative;vertical-align:middle;margin-left:4px;font-size:14px}.tipi summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px/1 Georgia,serif;color:var(--red);background:var(--card,#fff)}.tipi summary::-webkit-details-marker{display:none}.tipi[open] p{position:absolute;left:0;top:28px;z-index:5;width:min(280px,70vw);margin:0;padding:12px 14px;background:var(--card,#fff);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgb(78 10 14/.12);font-weight:400}
 :root{color-scheme:light;--red:#6a0d12;--deep:#4e0a0e;--ivory:#fcf6f1;--card:#fffdfb;--card2:#f8f0eb;--text:#3a1e1e;--mute:#8e7272;--line:#eee1db;--blush:#f5e1e2;--pink:#ecc9cb;--ok:#3d6050;--sage:#e6ece3;--warn:#8a3a2a}
 *{box-sizing:border-box;min-width:0}
 html,body{margin:0;background:var(--ivory);color:var(--text);font:16px/1.55 -apple-system,BlinkMacSystemFont,"SF Pro Text",Inter,system-ui,sans-serif;-webkit-font-smoothing:antialiased}
@@ -57,6 +58,8 @@ footer{color:var(--mute);font-size:13px;text-align:center;padding:0 16px 40px}
 <footer>Run on <a href="https://thecollabist.app/">The Collabist</a>, the home for brand reps and brand collabs.</footer>
 <div id="toast" hidden></div>
 <script src="/vendor/supabase-2.45.4.js" integrity="sha384-0w2KAL2YHP6wKOkUDzkCDGgVvfmHnj02DHeQ6XcHOgTfFsGyonKOpShMH1x6nk9o"></script>
+<script src="/gwrules.js?v=1"></script>
+<script src="/gwmedia.js?v=1"></script>
 <script>
 (() => {
 const URL_ = 'https://bkrhwgffmqufqlpgsssj.supabase.co';
@@ -106,19 +109,23 @@ async function partner(k) {
   $('#lede').textContent = `Hosted by ${host.name}${host.instagram ? ' (' + at(host.instagram) + ')' : ''}. Here's your prize, the draft to approve, and the results once the winner is drawn. No account needed.`;
   const st = { invited: ['Waiting for you', ''], joined: ['Joined', ''], approved: ['Approved', 'ok'], changes: ['Changes requested', ''], declined: ['Declined', ''] }[P.status] || [P.status, ''];
   const others = data.partners.filter(x => x.name !== P.name);
+  // Several winners (or one per prize) come from gw_partner_winners; older setups have just the one on the day.
+  const more = await sb.rpc('gw_partner_winners', { k }).then(r => r.error ? null : r.data || [], () => null);
+  const winBlock = (w, label) => { const ord = w && P.ships_prize ? w.tracking : null; return `<h3>${h(label)}: <a href="${h(ig(w.username))}" target="_blank" rel="noopener">${h(at(w.username))}</a></h3>
+        ${w.expires_at && !w.claimed && !w.ship_to ? `<p class="meta">Has until ${h(dt(w.expires_at))} to send their details.</p>` : ''}
+        ${P.ships_prize ? (w.ship_to ? `<p class="meta"><b>Ship to</b></p><div class="cap">${h(w.ship_to.name)}\n${h(w.ship_to.address)}\n${h(w.ship_to.email)}</div>
+          ${w.ship_to.choice ? `<p class="meta"><b>Their picks:</b> ${h([...(w.ship_to.choice.variants || []).map(v => v.label), w.ship_to.choice.text].filter(Boolean).join(' · '))}</p>` : ''}${w.ship_to.swap ? `<p class="meta"><b>Swaps or notes:</b> ${h(w.ship_to.swap)}</p>` : ''}
+          ${P.shop_linked && (P.shop_items || []).length ? (ord?.order_name ? `<p><span class="pill ok">Order ${h(ord.order_name)} is in your Shopify</span>${ord.tracking ? ' · tracking ' + h(ord.tracking) : ''}</p>` : `<p><button class="b" data-a="order" data-w="${w.id}">Approve: create the $0 order in my Shopify</button></p><p class="meta">Tagged “Collabist giveaway”. It ships like any other order and tracking comes back here.</p>`)
+            : ord?.tracking ? `<p><span class="pill ok">Shipped · ${h(ord.tracking)}</span></p>` : `<form class="row shipF" data-w="${w.id}"><input name="t" placeholder="Tracking number" style="flex:1;margin:0" maxlength="120"><button class="b">Mark shipped</button></form>`}`
+          : '<p class="meta">The winner\'s shipping details show here once they send them.</p>') : ''}`; };
   const dayCard = d => {
-    const w = d.winner, ord = w && P.ships_prize ? w.tracking : null;
+    const list = more ? more.filter(x => x.day_id === d.id) : d.winner ? [d.winner] : [], w = null, ord = null;
     return `<div class="card"><div class="row sp"><div><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no + ' · ' : ''}${d.opens_at ? 'Opens ' + h(dt(d.opens_at)) : 'Dates coming'}${d.closes_at ? ' · closes ' + h(dt(d.closes_at)) : ''} · ${d.eligibility === 'us' ? 'U.S. only' : 'Worldwide'}</p><h2>${h(d.title)}</h2></div>${d.review_by ? `<span class="pill">Review by ${h(day(d.review_by))}</span>` : ''}</div>
       ${d.caption ? `<h3>Draft caption</h3><div class="cap">${h(d.caption)}</div>` : '<p class="meta">The draft caption shows here once the host adds it.</p>'}
       ${d.assets_url ? `<p class="mt"><a href="${hu(d.assets_url)}" target="_blank" rel="noopener">See the carousel and assets ↗</a></p>` : ''}
       ${d.post_url ? `<p><a href="${hu(d.post_url)}" target="_blank" rel="noopener">The live post ↗</a></p>` : ''}
       ${d.entrants ? `<div class="kpis"><div class="kpi"><b>${d.entrants}</b><span>entrants</span></div><div class="kpi"><b>${d.entries}</b><span>entries</span></div>${d.emails ? `<div class="kpi"><b>${d.emails}</b><span>email sign-ups</span></div>` : ''}</div>` : ''}
-      ${w ? `<h3>Winner: <a href="${h(ig(w.username))}" target="_blank" rel="noopener">${h(at(w.username))}</a></h3>
-        ${P.ships_prize ? (w.ship_to ? `<p class="meta"><b>Ship to</b></p><div class="cap">${h(w.ship_to.name)}\n${h(w.ship_to.address)}\n${h(w.ship_to.email)}</div>
-          ${w.ship_to.choice ? `<p class="meta"><b>Their picks:</b> ${h([...(w.ship_to.choice.variants || []).map(v => v.label), w.ship_to.choice.text].filter(Boolean).join(' · '))}</p>` : ''}${w.ship_to.swap ? `<p class="meta"><b>Swaps or notes:</b> ${h(w.ship_to.swap)}</p>` : ''}
-          ${P.shop_linked && (P.shop_items || []).length ? (ord?.order_name ? `<p><span class="pill ok">Order ${h(ord.order_name)} is in your Shopify</span>${ord.tracking ? ' · tracking ' + h(ord.tracking) : ''}</p>` : `<p><button class="b" data-a="order" data-w="${w.id}">Approve: create the $0 order in my Shopify</button></p><p class="meta">Tagged “Collabist giveaway”. It ships like any other order and tracking comes back here.</p>`)
-            : ord?.tracking ? `<p><span class="pill ok">Shipped · ${h(ord.tracking)}</span></p>` : `<form id="shipF" class="row" data-w="${w.id}"><input name="t" placeholder="Tracking number" style="flex:1;margin:0" maxlength="120"><button class="b">Mark shipped</button></form>`}`
-          : '<p class="meta">The winner\'s shipping details show here once they send them.</p>') : ''}` : ''}
+      ${list.map((x, i) => winBlock(x, list.length > 1 ? 'Winner ' + (i + 1) : 'Winner')).join('')}
     </div>`; };
   $('#view').innerHTML = `<div class="card"><div class="row sp"><div><p class="meta">Your prize</p><h2>${h(P.prize || 'Prize to confirm')}</h2>
       <p class="meta">${P.prize_value ? 'Retail value ' + money(P.prize_value) + ' · ' : ''}${P.prize_options ? 'Winner picks ' + h(P.prize_options) + ' · ' : ''}${P.ships_prize ? 'You ship it to the winner' : 'The host ships it'}</p></div><span class="pill ${st[1]}">${st[0]}</span></div>
@@ -164,7 +171,7 @@ async function partner(k) {
       if (badL) return toast('Each link starts with https://'); if (lines.length > 8) return toast('Add up to 8 product links');
       const r = await sb.rpc('gw_partner_links', { k, links: lines }); if (r.error) return toast(r.error.message); toast('Product links saved'); return partner(k); }
     if (f.id === 'chF') { const r = await sb.rpc('gw_partner_respond', { k, act: 'changes', msg: f.m.value.trim() }); if (r.error) return toast(r.error.message); toast('Sent to the host'); return partner(k); }
-    if (f.id === 'shipF') { if (!f.t.value.trim()) return toast('Add the tracking number'); const r = await sb.rpc('gw_partner_ship', { k, winner: f.dataset.w, tracking: f.t.value.trim() }); if (r.error || !r.data) return toast(r.error?.message || 'Couldn\'t save'); toast('Marked shipped. Thank you!'); return partner(k); }
+    if (f.classList.contains('shipF')) { if (!f.t.value.trim()) return toast('Add the tracking number'); const r = await sb.rpc('gw_partner_ship', { k, winner: f.dataset.w, tracking: f.t.value.trim() }); if (r.error || !r.data) return toast(r.error?.message || 'Couldn\'t save'); toast('Marked shipped. Thank you!'); return partner(k); }
   };
   if (P.status === 'invited') sb.rpc('gw_partner_respond', { k, act: 'join', msg: null });
 }
@@ -199,6 +206,10 @@ async function claim(k) {
   $('#lede').textContent = `Congratulations ${at(data.username)}! You won ${data.giveaway}${data.day !== data.giveaway ? ': ' + data.day : ''}, hosted by ${data.host}. Send your details below so your prize can ship.`;
   if (data.claimed) { $('#view').innerHTML = `<div class="card"><h2>Thank <em>you!</em></h2><p>Your details are in. You'll get tracking by email when your prize ships. Need to change something? Message ${h(data.host_instagram ? at(data.host_instagram) : data.host)} on Instagram.</p></div>`; return; }
   const usOnly = data.eligibility === 'us';
+  const more = await sb.rpc('gw_claim_more', { k }).then(r => r.error ? null : r.data, () => null);
+  // One winner per prize: this winner sees only the prize they won.
+  if (more?.prize_partner_id && data.prizes.some(p => p.id === more.prize_partner_id)) data.prizes = data.prizes.filter(p => p.id === more.prize_partner_id);
+  if (more?.expires_at) $('#lede').textContent += new Date(more.expires_at) > new Date() ? ` Please send them by ${dt(more.expires_at)}.` : '';
   let c = null;   // what the winner typed, kept while they read it back
   const form = () => {
     const a = c?.addr || { country: usOnly ? 'US' : '' }, us = !a.country || a.country === 'US', val = x => h(x || '');
@@ -269,8 +280,62 @@ async function claim(k) {
   form();
 }
 
-/* ---------- email entry ---------- */
+/* ---------- entry page: email entry, referral link, and bonus screenshots ---------- */
+const R = window.GWR;
+const devId = () => { try { let d = localStorage.getItem('gwdev'); if (!d) { d = crypto.randomUUID(); localStorage.setItem('gwdev', d); } return d; } catch { return null; } };
+const myIg = (v) => { try { if (v != null) localStorage.setItem('gwig', v); return localStorage.getItem('gwig') || ''; } catch { return v || ''; } };
+/** A phone photo can be 5 MB; this keeps screenshots under about 1 MB as JPEG. */
+const shrink = file => new Promise((res, rej) => { const img = new Image(); img.onload = () => { const s = Math.min(1, 1600 / Math.max(img.width, img.height)), cv = document.createElement('canvas');
+  cv.width = Math.round(img.width * s); cv.height = Math.round(img.height * s); cv.getContext('2d').drawImage(img, 0, 0, cv.width, cv.height); URL.revokeObjectURL(img.src); res(cv.toDataURL('image/jpeg', 0.82)); };
+  img.onerror = () => rej(new Error('Add a screenshot (JPEG or PNG).')); img.src = URL.createObjectURL(file); });
+const WORTH = b => b.worth + (b.worth === 1 ? ' entry' : ' entries') + (b.cap > b.worth ? ', up to ' + b.cap : '');
+const tipI = (what, txt) => `<details class="tipi"><summary aria-label="What ${h(what)} means">i</summary><p class="meta">${h(txt)}</p></details>`;
 async function enter(k) {
+  const ref = (q.get('ref') || '').replace(/[^A-Za-z0-9]/g, '').slice(0, 12) || null;
+  const { data, error } = await sb.rpc('gw_entry_page', { k, ref });
+  if (error && /gw_entry_page/.test(error.message || '')) return enterOld(k);
+  if (error || !data) return fail('Giveaway <em>closed</em>', 'This giveaway isn\'t taking entries.');
+  const B = data.bonuses || {}, on = x => B[x]?.on, shots = ['story', 'save', 'repost'].filter(on);
+  document.title = 'Bonus entries · ' + data.giveaway;
+  $('#title').innerHTML = h(data.title) + ' <em>bonus entries</em>';
+  $('#lede').textContent = `${data.host}${data.partners.length ? ' with ' + data.partners.join(', ') : ''}. ${data.require_comment ? 'Enter on the Instagram post first. Then add bonus entries here.' : 'Add your entries here.'}`;
+  if (!data.open) { $('#view').innerHTML = `<div class="card"><p>Entries are closed.</p></div>`; return; }
+  const LBL = { story: ['Share the post to your story', 'Tag the host in your story, then add a screenshot.'], save: ['Save the post', 'Tap the bookmark on the post.'], repost: ['Repost the post', 'Repost it to your profile.'] };
+  const draw = (done) => {
+    $('#view').innerHTML = `${data.referrer ? `<div class="card"><p>${h(at(data.referrer))} sent you here. When you enter, they get a bonus entry too.</p></div>` : ''}
+    <div class="card"><label>Your Instagram handle<input id="igIn" required maxlength="40" placeholder="@yourpup" autocapitalize="off" autocomplete="username" value="${h(myIg())}"></label></div>
+    ${on('email') || on('referral') ? (done ? `<div class="card"><h2>You're <em>in!</em></h2><p>${on('email') ? 'Your email entry counts once your Instagram entry is on the post.' : 'Your email is saved.'}</p>
+        ${on('referral') && done.ref_code ? `<h3>Your link for friends ${tipI('your link', 'Each friend who enters through it adds ' + WORTH(B.referral) + ' for you. Friends need their own Instagram entry too.')}</h3>
+          <div class="row"><input id="refLink" readonly value="${h(location.origin + location.pathname + '?e=' + k + '&ref=' + done.ref_code)}" style="flex:1;margin:0"><button class="b ghost sm" data-a="refCopy">Copy</button>${navigator.share ? '<button class="b ghost sm" data-a="refShare">Share</button>' : ''}</div>
+          <p class="meta">${WORTH(B.referral)} for each friend.</p>` : ''}</div>`
+      : `<form class="card" id="ef"><h2>${on('email') ? 'Email entry' : 'Get your link for friends'}</h2>${on('email') ? `<p class="meta">${WORTH(B.email)}.</p>` : ''}
+        <label>Email<input name="em" type="email" required maxlength="200" autocomplete="email"></label>
+        <label class="chk"><input type="checkbox" name="mk"> Yes, send me emails from ${h([data.host, ...data.partners].join(', '))}. (Optional. It doesn't change your chances.)</label>
+        <button class="b">${on('email') ? 'Add my email entry' : 'Get my link'}</button></form>`) : ''}
+    ${shots.length ? `<div class="card"><h2>More <em>bonus entries</em> ${tipI('bonus entries', 'Extra entries for sharing, saving, or reposting. The host checks each screenshot before it counts.')}</h2>
+      ${shots.map(x => { const honor = x !== 'story' && B[x].proof === 'honor'; return `<div class="row sp" style="padding:10px 0;border-top:1px solid var(--line)"><div><b>${LBL[x][0]}</b><div class="meta">${LBL[x][1]} ${WORTH(B[x])}.</div></div>
+        ${honor ? `<button class="b ghost sm" data-a="honor" data-k="${x}">I did this</button>` : `<label class="b ghost sm" style="cursor:pointer;margin:0"><span>Add screenshot</span><input type="file" accept="image/*" data-k="${x}" hidden></label>`}</div>`; }).join('')}
+      <p class="meta">Screenshots go only to the host, to check your bonus entry.</p></div>` : ''}
+    <p class="meta">${data.eligibility === 'us' ? 'U.S. residents' : 'Open worldwide'}, ${data.min_age}+. ${data.closes_at ? 'Closes ' + h(dt(data.closes_at)) + '.' : ''} No purchase necessary. Not sponsored or run by Instagram.${data.post_url ? ` <a href="${hu(data.post_url)}" target="_blank" rel="noopener">Go to the post ↗</a>` : ''}</p>`;
+  };
+  const igv = () => { const v = ($('#igIn')?.value || '').trim(); if (!v) { toast('Add your Instagram handle first'); $('#igIn')?.focus(); return null; } myIg(v); return v; };
+  draw(null);
+  $('#view').onsubmit = async e => { e.preventDefault(); const f = e.target, ig = igv(); if (!ig) return; const b = f.querySelector('button'); b.disabled = true;
+    const r = await sb.rpc('gw_entry_submit', { k, em: f.em.value.trim(), ig, marketing: f.mk.checked, ref, device: devId() }); b.disabled = false;
+    if (r.error) return toast(r.error.message); draw(r.data || { ok: true }); };
+  $('#view').onchange = async e => { const t = e.target; if (t.type !== 'file' || !t.files[0]) return; const ig = igv(); if (!ig) { t.value = ''; return; }
+    const lbl = t.previousElementSibling; lbl.textContent = 'Sending…';
+    try { const image = await shrink(t.files[0]); const r = await fn({ action: 'bonus_upload', key: k, ig, kind: t.dataset.k, image, device: devId() });
+      if (r.error) throw new Error(r.error); lbl.textContent = 'Sent ✓'; toast('Got it. It counts once the host checks it.'); }
+    catch (err) { lbl.textContent = 'Add screenshot'; toast(err.message); } t.value = ''; };
+  $('#view').onclick = async e => { const t = e.target.closest('[data-a]'); if (!t) return; const a = t.dataset.a;
+    if (a === 'refCopy') { const v = $('#refLink').value; try { await navigator.clipboard.writeText(v); toast('Link copied'); } catch { $('#refLink').select(); } return; }
+    if (a === 'refShare') return navigator.share({ title: data.giveaway, text: 'Enter ' + data.giveaway + ' with me', url: $('#refLink').value }).catch(() => {});
+    if (a === 'honor') { const ig = igv(); if (!ig) return; t.disabled = true; const r = await sb.rpc('gw_bonus_honor', { k, ig, kind: t.dataset.k, device: devId() });
+      if (r.error) { t.disabled = false; return toast(r.error.message); } t.textContent = 'Counted ✓'; toast(r.data?.already ? 'You already have this one.' : 'Counted. Thank you!'); }
+  };
+}
+async function enterOld(k) {
   const { data, error } = await sb.rpc('gw_enter_page', { k });
   if (error || !data) return fail('Giveaway <em>closed</em>', 'This giveaway isn\'t taking entries.');
   document.title = 'Enter · ' + data.giveaway;
@@ -288,7 +353,47 @@ async function enter(k) {
     $('#view').innerHTML = `<div class="card"><h2>You're <em>in!</em></h2><p>Your bonus entry counts once your Instagram entry is on the post. Good luck!</p></div>`; };
 }
 
-/* ---------- shareable results, with a re-run of every draw ---------- */
+/* ---------- shareable results: winners by slot, why each person had their entries, and downloads ---------- */
+const M = window.GWM;
+async function results(k) {
+  const { data, error } = await sb.rpc('gw_results', { k });
+  if (error && /gw_results/.test(error.message || '')) return report(k);
+  if (error || !data) return fail('Not <em>found</em>', 'Check the link with the host.');
+  const n = R.rules(data.rules), link = location.origin + location.pathname + '?r=' + k;
+  document.title = 'Results · ' + data.title;
+  $('#title').innerHTML = h(data.title) + ' <em>results</em>';
+  $('#lede').textContent = `Hosted by ${data.host}${data.partners.length ? ' with ' + data.partners.map(p => p.name).join(', ') : ''}. Every draw below can be checked: it runs again here from the saved seed and entry list.`;
+  const codes = await Promise.all(data.days.map(d => d.draw ? R.verifyCode(d.draw.seed, d.draw.pool) : null));
+  const pz = id => data.partners.find(p => p.id === id);
+  const slotsOf = d => { const ws = (d.winners || []).slice().sort((a, b) => a.slot - b.slot || a.backup_no - b.backup_no); return [...new Set(ws.map(w => w.slot))].map(s => ws.filter(w => w.slot === s)); };
+  const shown = {};
+  const whyList = (d, i) => { const f = (shown[i] || '').toLowerCase().replace(/^@/, ''), rows = (d.entrants || []).filter(e => !f || e.username.includes(f)).slice(0, 200);
+    return `<table style="margin-top:8px"><thead><tr><th>Account</th><th>Entries</th><th style="text-align:left">Why</th></tr></thead><tbody>${rows.map(e => `<tr><td>${h(at(e.username))}</td><td>${e.entries}</td><td class="meta" style="text-align:left">${h(R.explain(e, n))}</td></tr>`).join('') || '<tr><td colspan="3" class="meta">No match.</td></tr>'}</tbody></table>${(d.entrants || []).length > rows.length && !f ? `<p class="meta">Showing 200. Search for any account.</p>` : ''}`; };
+  $('#view').innerHTML = `<div class="card"><p class="meta">How entries counted</p><p>${h(R.entryText({ ...data, entry_rules: data.rules }, data.days, data.partners, { name: data.host, instagram: data.host_instagram }))}</p></div>
+  ${data.runner_up?.code && data.days.some(d => d.draw) && !(data.runner_up.ends_on && data.runner_up.ends_on < new Date().toLocaleDateString('en-CA')) ? `<div class="card"><p class="meta">For everyone who entered</p><h2>${data.runner_up.percent ? h(data.runner_up.percent) + '% off ' : ''}with code ${h(data.runner_up.code)}</h2>${data.runner_up.ends_on ? `<p class="meta">Good through ${h(day(data.runner_up.ends_on))}.</p>` : ''}</div>` : ''}
+  ${data.days.map((d, i) => { const sl = slotsOf(d); return `<div class="card"><p class="meta">${data.days.length > 1 ? 'Day ' + d.day_no : ''}</p><h2>${h(d.title)}</h2>
+    ${d.draw ? `<div class="kpis"><div class="kpi"><b>${d.draw.pool.length}</b><span>entrants</span></div><div class="kpi"><b>${d.draw.pool.reduce((s, [, e]) => s + e, 0)}</b><span>entries</span></div></div>
+      ${sl.map((list, j) => { const cur = list.find(w => w.status !== 'skipped'), p = pz(list[0].prize_partner_id);
+        return `<h3>${p ? h(p.name) + '\'s prize' : sl.length > 1 ? 'Winner ' + (j + 1) : 'Winner'}: ${cur ? `<a href="${h(ig(cur.username))}" target="_blank" rel="noopener">${h(at(cur.username))}</a>` : 'to be confirmed'}</h3>
+        ${list.length > 1 ? `<p class="meta">${list.map(w => (w.backup_no === 0 ? 'First pick ' : 'Backup ' + w.backup_no + ' ') + at(w.username) + (w.status === 'skipped' ? ' (passed)' : '')).map(h).join(' · ')}</p>` : ''}`; }).join('')}
+      <p class="meta">Drawn ${h(dt(d.draw.drawn_at))} · seed ${h(d.draw.seed)} · verify code <b>${h(codes[i])}</b> ${tipI('the verify code', 'A short code made from the seed and every entry. Run the draw again below and you get the same picks and the same code.')}</p>
+      <p><button class="b ghost sm" data-v="${i}">Check this draw</button> <span id="v${i}" class="meta"></span></p>
+      <div class="row" style="flex-wrap:wrap;gap:8px"><button class="b ghost sm" data-dl="png" data-i="${i}">Save results card</button><button class="b ghost sm" data-dl="pdf" data-i="${i}">PDF</button><button class="b ghost sm" data-dl="csv" data-i="${i}">Entries (CSV)</button>${M.videoType() ? `<button class="b ghost sm" data-dl="video" data-i="${i}">Drawing video</button>` : ''}</div>
+      <details style="margin-top:12px"><summary class="meta" style="cursor:pointer">Why each person had their entries (${(d.entrants || []).length})</summary>
+        <input data-q="${i}" placeholder="Find an account" autocapitalize="off" style="margin-top:8px"><div id="w${i}">${whyList(d, i)}</div></details>` : '<p class="meta">Not drawn yet.</p>'}</div>`; }).join('')}`;
+  $('#view').oninput = e => { const t = e.target.closest('[data-q]'); if (!t) return; shown[t.dataset.q] = t.value; $('#w' + t.dataset.q).innerHTML = whyList(data.days[+t.dataset.q], +t.dataset.q); };
+  $('#view').onclick = async e => { const v = e.target.closest('[data-v]'), dl = e.target.closest('[data-dl]');
+    if (v) { const d = data.days[+v.dataset.v], want = d.draw.picks, picks = weightedDraw(d.draw.pool, Number(d.draw.seed), want.length), same = picks.join() === want.join();
+      $('#v' + v.dataset.v).innerHTML = same ? `<span class="pill ok">Matches</span> Picks in order: ${picks.slice(0, 12).map(at).map(h).join(', ')}${picks.length > 12 ? '…' : ''}` : `<span class="pill">Doesn't match</span> This run gave ${picks.slice(0, 12).map(at).map(h).join(', ')}.`; return; }
+    if (!dl) return; const i = +dl.dataset.i, d = data.days[i], name = M.slug(data.title + (data.days.length > 1 ? ' ' + d.title : '')), card = M.fromResults(data, i, link, codes[i]), was = dl.textContent;
+    try { dl.disabled = true;
+      if (dl.dataset.dl === 'csv') return M.download(M.csv(d.entrants || [], n), name + '-entries.csv');
+      if (dl.dataset.dl === 'png') return M.download(await M.png(card), name + '-results.png');
+      if (dl.dataset.dl === 'pdf') return M.download(await M.pdf(card), name + '-results.pdf');
+      dl.textContent = 'Making the video…'; const vb = await M.video(card, p => { dl.textContent = 'Making the video… ' + Math.round(p * 100) + '%'; });
+      M.download(vb, name + '-drawing.' + (/mp4/.test(vb.type) ? 'mp4' : 'webm'));
+    } catch (err) { toast(err.message || 'Try again'); } finally { dl.disabled = false; dl.textContent = was; } };
+}
 async function report(k) {
   const { data, error } = await sb.rpc('gw_report', { k });
   if (error || !data) return fail('Not <em>found</em>', 'Check the link with the host.');
@@ -311,7 +416,7 @@ async function report(k) {
 }
 
 const p = uuid(q.get('p')), c = uuid(q.get('c')), e = uuid(q.get('e')), r = uuid(q.get('r'));
-if (p) partner(p); else if (c) claim(c); else if (e) enter(e); else if (r) report(r); else fail('Collab <em>giveaways</em>', 'Open the link the host sent you.');
+if (p) partner(p); else if (c) claim(c); else if (e) enter(e); else if (r) results(r); else fail('Collab <em>giveaways</em>', 'Open the link the host sent you.');
 })();
 </script>
 <script src="/tidy.js?v=1" defer></script>

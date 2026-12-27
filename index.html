@@ -2340,7 +2340,9 @@ Object.assign(CB, { sb, S, h, kept, toast, fmt, today, render, load, progName, i
 sb.auth.getSession().then(({ data }) => { if (location.hash.includes('error_description')) { const p = new URLSearchParams(location.hash.slice(1)); history.replaceState(null, '', location.pathname); return signInView(p.get('error_description')); } start(data.session); });
 })();
 </script>
-<script src="giveaways.js?v=5"></script>
+<script src="gwrules.js?v=1"></script>
+<script src="gwmedia.js?v=1"></script>
+<script src="giveaways.js?v=6"></script>
 <script src="giftsets.js?v=2"></script>
 <script src="collabs.js?v=1"></script>
 <script src="partnerships.js?v=1"></script>

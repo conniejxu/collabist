@@ -28,7 +28,7 @@ const copy = (txt, ok) => navigator.clipboard?.writeText(txt).then(() => toast(o
 const gwOf = id => G.list.find(x => x.id === id);
 const daysOf = gid => G.days.filter(d => d.giveaway_id === gid).sort((a, b) => a.day_no - b.day_no);
 const partnersOf = gid => G.partners.filter(p => p.giveaway_id === gid);
-const winnersOf = did => G.winners.filter(w => w.day_id === did).sort((a, b) => a.rank - b.rank);
+const winnersOf = did => G.winners.filter(w => w.day_id === did).sort((a, b) => (a.slot ?? 0) - (b.slot ?? 0) || (a.backup_no ?? a.rank) - (b.backup_no ?? b.rank));
 const linkLabel = (u, i) => { try { const x = new URL(u); const last = decodeURIComponent(x.pathname.split('/').filter(Boolean).pop() || '').replace(/[-_]+/g, ' ').trim(); return last ? last.slice(0, 40) : x.hostname; } catch { return 'Product ' + (i + 1); } };
 const ASSET_URL = path => CB.URL_ + '/storage/v1/object/public/giveaway-assets/' + path.split('/').map(encodeURIComponent).join('/');
 const assetsView = x => { const list = G.assets?.[x.id];
@@ -42,6 +42,26 @@ const shopOf = pid => { const p = S.programs.find(x => x.id === pid); return p?.
 const onStore = (u, t) => u && /^https:\/\//.test(u) ? `<a href="${h(u)}" target="_blank" rel="noopener" aria-label="See ${h(t)} on the store (opens a new tab)" style="display:inline-block;font-size:13px;font-weight:600;color:var(--ink);text-underline-offset:3px;padding:6px 0">See it on the store ↗</a>` : '';
 const repLabel = id => { const r = S.reps[id]; return r ? r.first_name + (r.last_initial ? ' ' + r.last_initial + '.' : '') + (r.handle ? ' (@' + handle(r.handle) + ')' : '') : 'A rep'; };
 const redraw = () => { if (S.tab === 'giveaways') { const y = scrollY; CB.render(); scrollTo(0, y); } };
+const W = window.GWR, M = window.GWM;
+/** A small "i" button that opens a plain explanation, for new words like bonus entries or verify code. */
+const tip = (what, txt) => `<details class="gwtip"><summary aria-label="What ${h(what)} means">i</summary><p class="meta">${kept(txt)}</p></details>`;
+const TIPS = {
+  bonus: 'Extra entries for doing more than the main entry: sharing to a story, saving, reposting, entering an email, or referring a friend. Each one has its own worth and a most per person.',
+  backups: 'People drawn in order right after each winner. If a winner doesn\'t claim in time or doesn\'t qualify, the next backup is offered the prize.',
+  window: 'How long a winner has to send their details. When it ends, we offer the prize to the next backup and send them the claim link.',
+  oneWin: 'Someone who already won on another day of this giveaway sits out later draws, so more people win.',
+  posts: 'For a multi-day giveaway: count only that day\'s post, require an entry on every day so far, or let a comment on any post count toward every draw.',
+  honor: 'Instagram doesn\'t share saves or reposts. With the honor system, people tell us they did it. With screenshots, you check each one before it counts.',
+  referral: 'After entering their email, each person gets their own link. Each friend who enters through it adds bonus entries for them, up to the most you set.',
+  verify: 'A short code made from the draw\'s seed and every entry. Anyone can re-run the draw on the results page and get the same code.',
+  setups: 'Save this giveaway\'s settings with a name, then start your next giveaway from it with everything filled in.',
+  scope: 'Each day: every day has its own winners. Whole giveaway: one draw after the last day, with entries from every day added together. One per prize: each partner\'s prize gets its own winner.'
+};
+const hostOf = x => { const p = S.programs.find(q => q.id === x.program_id); return { name: p?.name || '', instagram: p?.instagram_handle || '', rep: x.host_rep_id ? repLabel(x.host_rep_id) : null }; };
+const autoRules = x => W.rulesText(x, daysOf(x.id), partnersOf(x.id), hostOf(x));
+if (!document.getElementById('gwcss')) { const st = document.createElement('style'); st.id = 'gwcss'; st.textContent = `.gwtip{display:inline-block;position:relative;vertical-align:middle;margin-left:4px}.gwtip summary{list-style:none;cursor:pointer;width:22px;height:22px;border-radius:50%;border:1px solid var(--line);display:grid;place-items:center;font:600 12px/1 Georgia,serif;color:var(--red,#6a0d12);background:var(--card)}.gwtip summary::-webkit-details-marker{display:none}.gwtip[open] p{position:absolute;left:0;top:28px;z-index:5;width:min(300px,72vw);margin:0;padding:12px 14px;background:var(--card);border:1px solid var(--line);border-radius:14px;box-shadow:0 8px 24px rgb(78 10 14/.12)}
+.gwset{border:1px solid var(--line);border-radius:18px;padding:14px 16px;margin:12px 0}.gwset legend{font-weight:600;padding:0 6px}.gwbon{display:grid;grid-template-columns:minmax(140px,1.2fr) repeat(3,minmax(90px,1fr));gap:6px 12px;align-items:end}.gwbon>label{margin:0}@media (min-width:641px){.gwbon>label:nth-child(n+5) .bl{display:none}}.gwproofs{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:10px}.gwproofs figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}.gwproofs img{display:block;width:100%;aspect-ratio:9/16;object-fit:cover;background:var(--card2)}.gwproofs figcaption{padding:8px;font-size:13px}.gwwhy{font-size:12px;color:var(--mute);max-width:420px}
+@media (max-width:640px){.gwbon{grid-template-columns:1fr 1fr}.gwbon>.k{grid-column:1/-1}}`; document.head.appendChild(st); }
 
 async function fn(body) {
   const r = await sb.functions.invoke('giveaways', { body });
@@ -56,6 +76,7 @@ async function load() {
   const g = await sb.from('giveaways').select('*').in('program_id', ids).order('created_at', { ascending: false });
   if (g.error) { G.missing = /giveaways/.test(g.error.message || '') ; G.list = []; return; }
   G.missing = false; G.list = g.data || [];
+  sb.from('giveaway_setups').select('*').in('program_id', ids).order('created_at', { ascending: false }).then(r => { G.setups = r.error ? null : (r.data || []); });
   const gids = G.list.map(x => x.id);
   if (!gids.length) { G.days = []; G.partners = []; G.winners = []; return; }
   const [d, p] = await Promise.all([
@@ -71,17 +92,42 @@ async function loadEntries(did) {
   const all = async page => { const out = []; for (;;) { const r = await page(out.length, out.length + 999); if (!r.data?.length) return out; out.push(...r.data); } }; // 1,000 rows at a time
   const [rows, emails] = await Promise.all([
     all((a, b) => sb.from('giveaway_entries').select('*').eq('day_id', did).order('entries', { ascending: false }).order('username').range(a, b)),
-    all((a, b) => sb.from('giveaway_email_entries').select('email,instagram,marketing_ok,created_at').eq('day_id', did).order('created_at').order('email').range(a, b))
+    all((a, b) => sb.from('giveaway_email_entries').select('email,instagram,marketing_ok,created_at,flags,referred_by').eq('day_id', did).order('created_at').order('email').range(a, b))
   ]);
   G.entries[did] = { rows, emails };
 }
 async function refresh() { await load(); redraw(); }
+async function loadBonus(did) {
+  const r = await sb.from('giveaway_bonus_claims').select('*').eq('day_id', did).order('created_at', { ascending: false });
+  G.bonus = G.bonus || {}; G.bonus[did] = r.error ? null : (r.data || []);
+  const need = (G.bonus[did] || []).filter(c => c.status === 'pending' && c.proof_path && !(G.proofUrl || {})[c.id]).map(c => c.id);
+  if (need.length) { const u = await fn({ action: 'proof_urls', ids: need }); G.proofUrl = { ...(G.proofUrl || {}), ...(u.urls || {}) }; }
+  redraw();
+}
+/** Screenshots waiting for a yes or no, then email flags. */
+function bonusReview(x, d) {
+  const list = G.bonus?.[d.id]; if (!list) return '';
+  const pend = list.filter(c => c.status === 'pending'), flagged = (G.entries[d.id]?.emails || []).filter(m => (m.flags || []).length);
+  if (!pend.length && !flagged.length) return '';
+  const FL = { dup_email: 'same email as another entry', device: 'same phone or computer as other handles', network: 'many entries from one network' };
+  return `<div class="panel mt" style="background:var(--card2);box-shadow:none">${pend.length ? `<div class="row sp"><b>Bonus screenshots to check (${pend.length})</b>${tip('bonus entries', TIPS.bonus)}</div><p class="meta">${kept('Tap Count when the screenshot shows what they say. Each one adds its bonus entries, up to the most per person.')}</p>
+    <div class="gwproofs mt">${pend.map(c => `<figure>${(G.proofUrl || {})[c.id] ? `<a href="${h(G.proofUrl[c.id])}" target="_blank" rel="noopener"><img src="${h(G.proofUrl[c.id])}" alt="Screenshot from @${h(c.username)}"></a>` : '<img alt="">'}<figcaption><b>@${h(c.username)}</b> · ${h(W.KIND_LABEL[c.kind] || c.kind)}<div class="row mt"><button class="b sm" data-gw="bonusOk" data-id="${c.id}" data-d="${d.id}">Count</button><button class="b sm ghost" data-gw="bonusNo" data-id="${c.id}" data-d="${d.id}">Not this</button></div></figcaption></figure>`).join('')}</div>` : ''}
+    ${flagged.length ? `<p class="mt"><b>Entries to look at (${flagged.length})</b></p><p class="meta">${kept('These still count. They\'re here so you can exclude anything that looks like one person entering many times.')}</p><ul class="list">${flagged.map(m => `<li><div><div class="who">@${h(m.instagram || '')} <span class="meta">${h(m.email)}</span></div><div class="meta">${h(m.flags.map(f => FL[f] || f).join(' · '))}</div></div></li>`).join('')}</ul>` : ''}</div>`;
+}
+/** Everything the downloads need, from the same public feed the results page reads. */
+async function resultsData(d) {
+  const x = gwOf(d.giveaway_id), r = await sb.rpc('gw_results', { k: x.report_key }); if (r.error) throw r.error;
+  const res = r.data, i = Math.max(0, (res?.days || []).findIndex(y => y.id === d.id)); if (!res?.days?.[i]?.draw) throw new Error('draw first');
+  return { res, i, code: await W.verifyCode(res.days[i].draw.seed, res.days[i].draw.pool) };
+}
+/** Fills in each verify code after the page draws; the code is the same one the results page shows. */
+function fillCodes() { document.querySelectorAll('[data-gwcode]').forEach(async el => { const d = G.days.find(y => y.id === el.dataset.gwcode); if (d?.draw && el.textContent === '…') el.textContent = await W.verifyCode(d.draw.seed, d.draw.pool); }); }
 
 /* ---------- views ---------- */
 function view() {
   if (G.missing) return `<h2>Collab <em>giveaways</em></h2><div class="empty"><p>${kept('Giveaways switch on once the giveaways database update is run in Supabase (backend/giveaways.sql).')}</p></div>`;
   if (G.edit) return editView();
-  if (G.open && gwOf(G.open)) return detailView(gwOf(G.open));
+  if (G.open && gwOf(G.open)) { setTimeout(fillCodes); return detailView(gwOf(G.open)); }
   const list = G.list.filter(x => CB.inBrand(x.program_id));
   const asks = list.filter(x => x.status === 'requested');
   const active = list.filter(x => !['requested', 'declined', 'cancelled'].includes(x.status));
@@ -107,27 +153,68 @@ function perkPanel() {
 }
 
 function editView() {
-  const e = G.edit, x = e.id ? gwOf(e.id) : null, r = { tag_entries: true, max_tags: null, story_bonus: 1, email_bonus: 1, require_follow_host: true, require_like: true, backups: 4, exclude: [], ...(x?.entry_rules || {}) };
+  const e = G.edit, x0 = e.id ? gwOf(e.id) : null, pre = !x0 && e.setup ? (G.setups || []).find(z => z.id === e.setup)?.settings : null;
+  const x = x0 || (pre ? { kind: pre.kind, eligibility: pre.eligibility, min_age: pre.min_age, how_to_enter: pre.how_to_enter, entry_rules: pre.entry_rules, _new: true } : null);
+  const r = W.rules(x?.entry_rules);
   const progs = S.programs;
-  return `<section class="panel"><form data-gwform="basics"><div class="row sp"><h3>${x ? 'Edit giveaway' : 'New giveaway'}</h3><button type="button" class="b sm ghost" data-gw="cancelEdit">Cancel</button></div>
-  ${!x && progs.length > 1 ? `<label>Hosted by<select name="prog">${progs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}${p.instagram_handle ? ' · @' + h(handle(p.instagram_handle)) : ''}</option>`).join('')}</select></label>` : ''}
+  return `<section class="panel"><form data-gwform="basics"><div class="row sp"><h3>${x0 ? 'Edit giveaway' : 'New giveaway'}</h3><button type="button" class="b sm ghost" data-gw="cancelEdit">Cancel</button></div>
+  ${!x0 && (G.setups || []).length ? `<label>Start from a saved setup ${tip('saved setups', TIPS.setups)}<select data-gwsetup><option value="">Start fresh</option>${G.setups.map(z => `<option value="${z.id}" ${e.setup === z.id ? 'selected' : ''}>${h(z.name)}</option>`).join('')}</select></label>` : ''}
+  ${!x0 && progs.length > 1 ? `<label>Hosted by<select name="prog">${progs.map(p => `<option value="${p.id}" ${S.brand === p.id ? 'selected' : ''}>${h(p.name)}${p.instagram_handle ? ' · @' + h(handle(p.instagram_handle)) : ''}</option>`).join('')}</select></label>` : ''}
   <label>Name<input name="title" required maxlength="120" value="${h(x?.title || '')}" placeholder="12 Days of Giving"></label>
   <p class="meta">Type</p><div class="chips" style="margin-bottom:12px">${KINDS.map(([k, l]) => `<label class="chip" style="margin:0"><input type="radio" name="kind" value="${k}" ${(x?.kind || 'single') === k ? 'checked' : ''} style="width:auto;margin:0 6px 0 0">${l}</label>`).join('')}</div>
   <div class="f2"><label>Starts<input name="starts" type="date" value="${h(x?.starts_on || '')}"></label><label>Ends<input name="ends" type="date" value="${h(x?.ends_on || '')}"></label>
   <label>Open to<select name="elig"><option value="us" ${x?.eligibility !== 'worldwide' ? 'selected' : ''}>U.S. residents</option>${x?.eligibility === 'worldwide' ? '<option value="worldwide" selected>Worldwide (no longer offered for new giveaways)</option>' : ''}</select></label><p class="meta">${kept('Giveaways are open to U.S. residents only. Other countries have their own giveaway rules, and some require registration first.')}</p>
   <label>Minimum age<input name="age" type="number" min="13" max="21" value="${h(x?.min_age ?? 18)}"></label></div>
-  ${!x ? `<label>Number of posts<input name="ndays" type="number" min="1" max="31" value="1"><span class="meta">${kept('One post per day for a multi-day giveaway. You can add or remove days later.')}</span></label>` : ''}
-  <p class="meta mt"><b>How entries count</b></p>
-  <div class="f2"><label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="tags" ${r.tag_entries ? 'checked' : ''} style="width:auto;margin:0"> 1 entry per friend tagged</label>
-  <label>Most tags that count (blank = no limit)<input name="max" type="number" min="1" value="${h(r.max_tags ?? '')}"></label>
-  <label>Bonus for a story share<input name="story" type="number" min="0" max="10" value="${h(r.story_bonus)}"></label>
-  <label>Bonus for email entry<input name="email" type="number" min="0" max="10" value="${h(r.email_bonus)}"></label>
-  <label>Backup winners<input name="backups" type="number" min="0" max="10" value="${h(r.backups)}"></label></div>
-  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="follow" ${r.require_follow_host ? 'checked' : ''} style="width:auto;margin:0"> Winner must follow the host (checked when they message you)</label>
-  <label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="like" ${r.require_like ? 'checked' : ''} style="width:auto;margin:0"> Winner must like the post (you tick this off by hand: Instagram doesn't share likes)</label>
-  <label>Never count these accounts (comma separated)<input name="excl" value="${h((r.exclude || []).join(', '))}" placeholder="@yourotherbrand, @teammate"><span class="meta">${kept('The host, every partner, and your own brands are left out automatically.')}</span></label>
+  ${!x0 ? `<label>Number of posts<input name="ndays" type="number" min="1" max="31" value="1"><span class="meta">${kept('One post per day for a multi-day giveaway. You can add or remove days later.')}</span></label>` : ''}
+  ${settingsForm(r, x)}
   <label>How to enter (the steps in your caption)<textarea name="how" maxlength="2000" placeholder="1. Like this post&#10;2. Follow @host and every partner&#10;3. Tag friends in the comments (each tag is an entry)&#10;4. Share to your story and tag us for a bonus entry">${h(x?.how_to_enter || '')}</textarea></label>
-  <button class="b">${x ? 'Save' : 'Create giveaway'}</button></form></section>`;
+  <div class="row"><button class="b">${x0 ? 'Save' : 'Create giveaway'}</button><button type="button" class="b ghost" data-gw="setupSave">Save as a setup</button>${tip('saved setups', TIPS.setups)}</div></form>
+  ${(G.setups || []).length ? `<details class="mt"><summary class="meta">Your saved setups (${G.setups.length})</summary><ul class="list mt">${G.setups.map(z => `<li><div><div class="who">${h(z.name)}</div><div class="meta">${h(KINDS.find(k => k[0] === z.settings?.kind)?.[1] || '')} · saved ${h(CB.fmt(String(z.created_at).slice(0, 10)))}</div></div><button type="button" class="b sm ghost" data-gw="setupDel" data-id="${z.id}">Remove</button></li>`).join('')}</ul></details>` : ''}</section>`;
+}
+
+/** Winners, qualifying, and bonus settings (the same three sections as the app). */
+function settingsForm(r, x) {
+  const sel = (name, opts, cur) => `<select name="${name}">${opts.map(([v, l]) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${h(l)}</option>`).join('')}</select>`;
+  const chk = (name, on, label, extra = '') => `<label style="display:flex;gap:8px;align-items:center"><input type="checkbox" name="${name}" ${on ? 'checked' : ''} style="width:auto;margin:0"> ${label}${extra}</label>`;
+  const num = (name, v, lo, hi, ph = '') => `<input name="${name}" type="number" min="${lo}" max="${hi}" value="${h(v ?? '')}" placeholder="${h(ph)}">`;
+  const multi = (x?.kind || 'single') !== 'single';
+  const B = r.bonuses, KN = { story: 'Story share with a tag', save: 'Save the post', repost: 'Repost', email: 'Email entry', referral: 'Refer a friend' };
+  const bon = k => `<label class="k" style="display:flex;gap:8px;align-items:center;margin:0"><input type="checkbox" name="b_${k}_on" ${B[k].on ? 'checked' : ''} style="width:auto;margin:0"> ${KN[k]}${k === 'referral' ? tip('the referral link', TIPS.referral) : ''}</label>
+    <label><span class="bl">Entries each</span>${num('b_' + k + '_w', B[k].worth, 1, 10).replace('<input', `<input aria-label="${KN[k]}: entries each"`)}</label><label><span class="bl">Most per person</span>${num('b_' + k + '_cap', B[k].cap, 1, 50).replace('<input', `<input aria-label="${KN[k]}: most per person"`)}</label>
+    <label><span class="bl">How it's checked</span>${k === 'save' || k === 'repost' ? `${sel('b_' + k + '_proof', [['screenshot', 'Screenshot'], ['honor', 'Honor system']], B[k].proof)}` : k === 'story' ? `<input value="Screenshot" disabled>` : `<input value="Automatic" disabled>`}</label>`;
+  return `<fieldset class="gwset"><legend>Winners and backups</legend><div class="f2">
+    <label>Winners${num('w_n', r.winners, 1, 50)}</label>
+    <label>Winners are drawn ${tip('how winners are drawn', TIPS.scope)}${sel('w_scope', [['day', multi ? 'For each day' : 'For the giveaway'], ['giveaway', 'Once for the whole giveaway'], ['prize', 'One per prize']], r.winners_scope)}</label>
+    <label>Backups per winner ${tip('backups', TIPS.backups)}${num('backups', r.backups, 0, 10)}</label>
+    <label>Claim window, in hours ${tip('the claim window', TIPS.window)}${num('w_hours', r.claim_hours, 1, 336)}</label></div>
+    ${chk('w_next', r.auto_next, 'When the claim window ends, offer the prize to the next backup automatically')}
+    ${multi ? chk('w_one', r.one_win, 'One win per person across days', ' ' + tip('one win per person', TIPS.oneWin)) : ''}</fieldset>
+  <fieldset class="gwset"><legend>How people qualify</legend>
+    ${chk('q_comment', r.require_comment, 'A comment on the post is required')}
+    <div class="f2">${multi ? `<label>Which posts count ${tip('which posts count', TIPS.posts)}${sel('q_posts', [['own', 'That day\'s post'], ['every', 'Every day\'s post so far'], ['any', 'Any post in the giveaway']], r.posts)}</label>` : ''}
+    <label>Tags needed in a comment${num('q_treq', r.tags_required, 0, 10)}</label>
+    <label>Entries come from${sel('q_mode', [['per_tag', 'Each friend tagged'], ['per_comment', 'Each comment'], ['per_person', 'One per person']], r.tag_mode)}</label>
+    <label>Most tags counted per comment${num('q_tcap', r.max_tags_comment, 1, 50, 'No limit')}</label>
+    <label>Most tag entries per person${num('max', r.max_tags, 1, 1000, 'No limit')}</label>
+    <label>Most comments counted per person${num('q_ccap', r.max_comments, 1, 1000, 'No limit')}</label>
+    <label>Winner must follow${sel('q_follow', [['host', 'The host'], ['all', 'Host and all partners'], ['none', 'No one']], r.follow)}</label></div>
+    ${chk('q_unique', r.unique_tags, 'Tagging the same friend again counts once')}
+    ${chk('like', r.require_like, 'Winner must like the post (you tick this off by hand: Instagram doesn\'t share likes)')}
+    <p class="meta">${kept('Tags of the host, the partner brands, or the person themselves never count. Follows are checked after the draw.')}</p>
+    <label>Never count these accounts (comma separated)<input name="excl" value="${h((r.exclude || []).join(', '))}" placeholder="@yourotherbrand, @teammate"><span class="meta">${kept('The host, every partner, and your own brands are left out automatically.')}</span></label></fieldset>
+  <fieldset class="gwset"><legend>Bonus entries ${tip('bonus entries', TIPS.bonus)}</legend>
+    <div class="gwbon">${W.BONUS_KINDS.map(bon).join('')}</div>
+    <p class="meta mt">${kept('Screenshots are sent on the bonus page (the same link as the email entry page), and you count each one. Saves and reposts can use the honor system')}&nbsp;instead.${tip('the honor system', TIPS.honor)}</p></fieldset>`;
+}
+/** Settings from the form, in the shape GWR.rules() returns. */
+function rulesFrom(f, keep) {
+  const v = n => (f[n]?.value ?? '').trim(), on = n => !!f[n]?.checked, opt = n => v(n) === '' ? null : +v(n);
+  const n = W.rules({ ...(keep || {}),
+    winners: +v('w_n') || 1, winners_scope: v('w_scope') || 'day', backups: +v('backups') || 0, claim_hours: +v('w_hours') || 48, auto_next: on('w_next'), one_win: f.w_one ? on('w_one') : (keep?.one_win ?? true),
+    require_comment: on('q_comment'), posts: v('q_posts') || keep?.posts || 'own', tags_required: +v('q_treq') || 0, tag_mode: v('q_mode'), max_tags_comment: opt('q_tcap'), max_tags: opt('max'), max_comments: opt('q_ccap'),
+    unique_tags: on('q_unique'), follow: v('q_follow'), require_like: on('like'), exclude: v('excl').split(/[,\s]+/).map(handle).filter(Boolean),
+    bonuses: Object.fromEntries(W.BONUS_KINDS.map(k => [k, { on: on('b_' + k + '_on'), worth: +v('b_' + k + '_w') || 1, cap: +v('b_' + k + '_cap') || 1, proof: v('b_' + k + '_proof') || undefined }])) });
+  return W.toSaved(n, keep);
 }
 
 function detailView(x) {
@@ -199,8 +286,9 @@ function dayView(x, d, ps) {
     <div class="row"><button class="b sm ghost" data-gw="dayEdit" data-id="${d.id}">${G.dayEdit === d.id ? 'Close' : 'Edit'}</button>${d.post_url ? `<button class="b sm" data-gw="sync" data-id="${d.id}" ${G.busy === 'sync' + d.id ? 'disabled' : ''}>${G.busy === 'sync' + d.id ? 'Counting…' : 'Count entries'}</button>` : ''}<button class="b sm ghost" data-gw="dayOpen" data-id="${d.id}">${open ? 'Hide entries' : 'Entries'}</button></div></div>
   ${G.dayEdit === d.id ? dayForm(x, d) : ''}
   ${open ? `<div class="mt">${!ent ? '<p class="meta">Loading…</p>' : `<div class="kpis"><div class="kpi"><b>${kp.n}</b><span>eligible entrants</span></div><div class="kpi"><b>${kp.e}</b><span>entries</span></div><div class="kpi"><b>${kp.st}</b><span>story shares</span></div><div class="kpi"><b>${kp.em}</b><span>email entries</span></div></div>
-    <div class="row sp"><p class="meta">${kept('Entries are tags in comments before the close. Late comments, brand accounts, and self-tags are left out. Exclude or add a bonus by hand; a recount keeps your changes.')}</p><div class="row"><button class="b sm ghost" data-gw="entryLink" data-id="${d.id}">Copy email entry link</button>${ent.emails.length ? `<button class="b sm ghost" data-gw="emailCsv" data-id="${d.id}">Email list (CSV)</button>` : ''}</div></div>
-    <div style="overflow:auto;max-height:420px"><table><thead><tr><th style="text-align:left">Entrant</th><th>Tags</th><th>Story</th><th>Email</th><th>Bonus</th><th>Entries</th><th></th></tr></thead><tbody>${ent.rows.map(r => `<tr><td><a href="${h(igUrl(r.username))}" target="_blank" rel="noopener">@${h(r.username)}</a>${r.excluded ? ` <span class="pill warn">${h(r.excluded)}</span>` : ''}</td><td style="text-align:center">${r.tags}</td><td style="text-align:center">${r.story_share ? '✓' : ''}</td><td style="text-align:center">${r.email ? '✓' : ''}</td><td style="text-align:center">${r.bonus || ''}</td><td style="text-align:center"><b>${r.entries}</b></td>
+    <div class="row sp"><p class="meta">${kept('Entries are tags in comments before the close. Late comments, brand accounts, and self-tags are left out. Exclude or add a bonus by hand; a recount keeps your changes.')}</p><div class="row"><button class="b sm ghost" data-gw="entryLink" data-id="${d.id}">Copy entry and bonus link</button>${ent.emails.length ? `<button class="b sm ghost" data-gw="emailCsv" data-id="${d.id}">Email list (CSV)</button>` : ''}${ent.rows.length ? `<button class="b sm ghost" data-gw="entriesCsv" data-id="${d.id}">Entries (CSV)</button>` : ''}</div></div>
+    ${bonusReview(x, d)}
+    <div style="overflow:auto;max-height:420px"><table><thead><tr><th style="text-align:left">Entrant</th><th>Tags</th><th>Story</th><th>Email</th><th>Bonus</th><th>Entries</th><th></th></tr></thead><tbody>${ent.rows.map(r => `<tr><td><a href="${h(igUrl(r.username))}" target="_blank" rel="noopener">@${h(r.username)}</a>${r.excluded ? ` <span class="pill warn">${h(r.excluded)}</span>` : ''}<div class="gwwhy">${h(W.explain(r, W.rules(x.entry_rules)))}</div></td><td style="text-align:center">${r.tags}</td><td style="text-align:center">${r.story_share ? '✓' : ''}</td><td style="text-align:center">${r.email ? '✓' : ''}</td><td style="text-align:center">${r.bonus || ''}</td><td style="text-align:center"><b>${r.entries}</b></td>
       <td><div class="row" style="flex-wrap:nowrap">${r.excluded ? `<button class="b sm ghost" data-gw="incl" data-id="${d.id}" data-u="${h(r.username)}">Count</button>` : `<button class="b sm ghost" data-gw="excl" data-id="${d.id}" data-u="${h(r.username)}">Exclude</button><button class="b sm ghost" data-gw="bonus" data-id="${d.id}" data-u="${h(r.username)}">+1</button>`}</div></td></tr>`).join('') || `<tr><td colspan="7" class="meta">${d.post_url ? 'Tap Count entries to pull the comments.' : 'Add the post link first.'}</td></tr>`}</tbody></table></div>`}</div>` : ''}
   ${drawView(x, d, ws, dayPs)}</section>`;
 }
@@ -216,13 +304,19 @@ function dayForm(x, d) {
 }
 function drawView(x, d, ws, dayPs) {
   const closed = !d.closes_at || Date.now() > new Date(d.closes_at).getTime();
-  if (!d.draw) return `<div class="row sp mt"><p class="meta">${closed ? kept('Ready when you are: count the entries one last time, then draw.') : 'Draw after entries close.'}</p>${d.post_url ? `<button class="b sm" data-gw="draw" data-id="${d.id}" ${!closed || G.busy === 'draw' + d.id ? 'disabled' : ''}>${G.busy === 'draw' + d.id ? 'Drawing…' : 'Draw the winner'}</button>` : ''}</div>`;
+  if (!d.draw) return `<div class="row sp mt"><p class="meta">${closed ? kept('Ready when you are: count the entries one last time, then draw.') : 'Draw after entries close.'}</p>${d.post_url ? `<button class="b sm" data-gw="draw" data-id="${d.id}" ${!closed || G.busy === 'draw' + d.id ? 'disabled' : ''}>${G.busy === 'draw' + d.id ? 'Drawing…' : (W.rules(x.entry_rules).winners > 1 ? 'Draw the winners' : 'Draw the winner')}</button>` : ''}</div>`;
   const shopPs = dayPs.filter(p => (p.shop_items || []).length);
-  const msg = w => `Congratulations, you won ${x.title}${x.kind === 'multi_day' ? ': ' + d.title : ''}! 🎉 Please fill in your details here within 48 hours so we can send your prize: ${SITE}gw.html?c=${w.claim_key}`;
-  const wRow = w => { const c = w.claim, cur = w.rank === ws.find(y => y.status !== 'skipped')?.rank;
-    return `<li style="${w.status === 'skipped' ? 'opacity:.55' : ''}"><div><div class="who">${w.rank === 0 ? 'Winner' : 'Backup ' + w.rank}: <a href="${h(igUrl(w.username))}" target="_blank" rel="noopener">@${h(w.username)}</a> <span class="meta">· ${w.entries} entries</span></div>
+  const n = W.rules(x.entry_rules), slots = [...new Set(ws.map(w => w.slot ?? 0))].sort((a, b) => a - b), many = slots.length > 1;
+  const prizeOf = w => w.prize_partner_id ? dayPs.find(p => p.id === w.prize_partner_id) || partnersOf(x.id).find(p => p.id === w.prize_partner_id) : null;
+  const curOf = sl => ws.filter(y => (y.slot ?? 0) === sl).find(y => y.status !== 'skipped');
+  const msg = w => { const pz = prizeOf(w); return `Congratulations, you won ${x.title}${x.kind === 'multi_day' ? ': ' + d.title : ''}${pz ? ' (' + pz.name + ': ' + (pz.prize || 'their prize') + ')' : ''}! 🎉 Please fill in your details here within ${n.claim_hours} hours so we can send your prize: ${SITE}gw.html?c=${w.claim_key}`; };
+  const label = w => { const bn = w.backup_no ?? w.rank, pz = prizeOf(w); return (bn === 0 ? (pz ? 'Winner of ' + pz.name + '\'s prize' : many ? 'Winner ' + ((w.slot ?? 0) + 1) : 'Winner') : 'Backup ' + bn); };
+  const windowLine = w => { if (!w.expires_at || w.claim) return ''; const left = new Date(w.expires_at).getTime() - Date.now();
+    return `<div class="meta">${left > 0 ? 'Has until ' + h(dt(w.expires_at)) + ' to claim' + (n.auto_next ? ', then we offer it to the next backup' : '') : 'Claim window ended ' + h(dt(w.expires_at)) + (n.auto_next ? '. We offer it to the next backup at the next check.' : '. Skip to offer it to the next backup.')}</div>`; };
+  const wRow = w => { const c = w.claim, cur = curOf(w.slot ?? 0)?.id === w.id;
+    return `<li style="${w.status === 'skipped' ? 'opacity:.55' : ''}"><div><div class="who">${h(many ? ((w.backup_no ?? w.rank) === 0 ? 'First pick' : label(w)) : label(w))}: <a href="${h(igUrl(w.username))}" target="_blank" rel="noopener">@${h(w.username)}</a> <span class="meta">· ${w.entries} entries</span></div>
       <div class="meta">${h(WSTAT[w.status] || w.status)}${w.follows_host === true ? ' · follows the host ✓' : w.follows_host === false ? ' · <b style="color:var(--warn)">doesn\'t follow the host</b>' : ''}${w.skip_reason ? ' · ' + h(w.skip_reason) : ''}</div>
-      ${cur && !c && w.checks?.link_sent ? `<div class="meta">${h(linkLine(w.checks.link_sent))}</div>` : ''}
+      ${cur && !c && w.checks?.link_sent ? `<div class="meta">${h(linkLine(w.checks.link_sent))}</div>` : ''}${cur ? windowLine(w) : ''}
       ${c ? `<div class="meta">${h(c.name)} · ${h(c.email)} · ${h(c.address)}${c.us_resident ? ' · U.S. resident' : ''} · ${x.min_age}+ confirmed</div>${Object.entries(c.choices || {}).map(([pid, ch]) => { const p = dayPs.find(q => q.id === pid); return ch && (ch.text || (ch.variants || []).length) ? `<div class="meta">${h(p?.name || '')}: ${h([...(ch.variants || []).map(v => v.label), ch.text].filter(Boolean).join(' · '))}</div>` : ''; }).join('')}${c.note ? `<div class="meta">Swaps or notes: ${h(c.note)}</div>` : ''}` : ''}
       ${cur ? `<div class="chips mt">${[['liked', 'Liked the post'], ['follows_partners', 'Follows every partner'], ['story_ok', 'Entries look real']].map(([k, l]) => `<button class="chip" data-gw="check" data-id="${w.id}" data-k="${k}" aria-pressed="${!!w.checks?.[k]}">${l}</button>`).join('')}</div>` : ''}
       ${cur && shopPs.length && c ? `<div class="mt">${shopPs.map(p => { const s = w.shipping?.[p.id], sp = S.programs.find(q => q.id === p.shop_program_id);
@@ -232,7 +326,9 @@ function drawView(x, d, ws, dayPs) {
   G._msg = msg;
   return `<div class="mt"><div class="row sp"><p class="meta"><b>Drawn ${h(dt(d.draw.drawn_at))}</b> · ${d.draw.entrants} entrants, ${d.draw.entries} entries · seed ${h(d.draw.seed)}${(d.draw.history || []).length ? ` · redrawn ${d.draw.history.length}×` : ''}</p>
     <div class="row"><button class="b sm ghost" data-gw="dmCheck" data-id="${d.id}" ${G.busy === 'dm' + d.id ? 'disabled' : ''}>${G.busy === 'dm' + d.id ? 'Checking…' : 'Check DMs and follows'}</button>${shopPs.length ? `<button class="b sm ghost" data-gw="tracking" data-id="${x.id}">Check Shopify for tracking</button>` : ''}<button class="b sm ghost" data-gw="redraw" data-id="${d.id}">Redraw</button></div></div>
-    <ul class="list">${ws.map(wRow).join('')}</ul></div>`;
+    <p class="meta"><span style="white-space:nowrap">Verify code <b data-gwcode="${d.id}">…</b>${tip('the verify code', TIPS.verify)}</span> · <a href="${SITE}gw.html?r=${h(x.report_key)}" target="_blank" rel="noopener">Public results page</a></p>
+    <div class="row"><button class="b sm ghost" data-gw="dlCard" data-id="${d.id}">Results card (PNG)</button><button class="b sm ghost" data-gw="dlPdf" data-id="${d.id}">Results (PDF)</button><button class="b sm ghost" data-gw="dlCsv" data-id="${d.id}">Entries (CSV)</button>${M?.videoType() ? `<button class="b sm ghost" data-gw="dlVideo" data-id="${d.id}" ${G.busy === 'vid' + d.id ? 'disabled' : ''}>${G.busy === 'vid' + d.id ? h(G.vidPct || 'Making the video…') : 'Drawing video (9:16)'}</button>` : ''}</div>
+    ${slots.map(sl => `${many ? `<p class="eyebrow mt">${h(label(ws.find(w => (w.slot ?? 0) === sl && (w.backup_no ?? w.rank) === 0) || ws.find(w => (w.slot ?? 0) === sl)))}</p>` : ''}<ul class="list">${ws.filter(w => (w.slot ?? 0) === sl).map(wRow).join('')}</ul>`).join('')}</div>`;
 }
 function claimForm(x, d, w, dayPs) {
   const c = w.claim || {}, a = c.addr || {};
@@ -263,46 +359,10 @@ function claimFrom(f, ps) {
 }
 
 function rulesView(x, ds, ps, total) {
-  return `<section class="panel mt"><div class="row sp"><h3 style="margin:0">Official rules</h3><button class="b sm ghost" data-gw="rulesGen" data-id="${x.id}">${x.rules_text ? 'Write them again' : 'Write them for me'}</button></div>
-  <p class="meta">${kept('Filled in from this giveaway: sponsors, dates, who can enter, prizes and values, and “no purchase necessary.” Read them over, and have a lawyer check your template once.')}</p>
-  ${x.rules_text ? `<form data-gwform="rules" data-id="${x.id}"><textarea name="t" style="min-height:260px">${h(x.rules_text)}</textarea><div class="row"><button class="b sm">Save rules</button><button type="button" class="b sm ghost" data-gw="rulesCopy" data-id="${x.id}">Copy</button></div></form>` : ''}</section>`;
-}
-function rulesText(x) {
-  const ds = daysOf(x.id), ps = partnersOf(x.id).filter(p => p.status !== 'declined'), host = S.programs.find(p => p.id === x.program_id);
-  const hostName = x.host_rep_id ? repLabel(x.host_rep_id) + ' with ' + (host?.name || '') : host?.name || '';
-  const sponsors = [hostName, ...ps.map(p => p.name)].filter((v, i, a) => v && a.indexOf(v) === i);
-  const d0 = ds[0], dN = ds[ds.length - 1], tz = x.timezone === 'America/Chicago' ? 'CT' : x.timezone;
-  const when = d => d ? new Date(d).toLocaleString('en-US', { timeZone: x.timezone, month: 'long', day: 'numeric', year: 'numeric', hour: 'numeric', minute: '2-digit' }) + ' ' + tz : '[date]';
-  const total = ps.reduce((s, p) => s + Number(p.prize_value || 0) * (p.day_id ? 1 : Math.max(1, ds.length)), 0);
-  const elig = x.eligibility === 'us' ? `legal residents of the 50 United States and the District of Columbia who are ${x.min_age} or older` : `people ${x.min_age} or older (or the age of majority where they live, if older), where giveaways like this are allowed by law`;
-  const prizes = ds.map(d => { const dp = ps.filter(p => !p.day_id || p.day_id === d.id); return `${ds.length > 1 ? `Day ${d.day_no} (${d.title}): ` : ''}${dp.map(p => `${p.prize || 'a prize'} from ${p.name}${p.prize_value ? ` (approximate retail value ${money(p.prize_value)})` : ''}`).join('; ') || '[prize]'}.`; }).join('\n');
-  const r = x.entry_rules || {};
-  return `OFFICIAL RULES: ${x.title.toUpperCase()}
-
-NO PURCHASE NECESSARY TO ENTER OR WIN. A PURCHASE WILL NOT INCREASE YOUR CHANCES OF WINNING. VOID WHERE PROHIBITED.
-
-1. Sponsors. ${sponsors.join(', ')} (together, the "Sponsors"). This giveaway is in no way sponsored, endorsed, administered by, or associated with Instagram or Meta. By entering, you release Instagram and Meta from all liability.
-
-2. Who can enter. Open to ${elig}. Employees of the Sponsors and their immediate families and households are not eligible.
-
-3. Dates. ${ds.length > 1 ? `Each day is a separate giveaway with its own entries and winner. Day 1 opens ${when(d0?.opens_at)}; the last day closes ${when(dN?.closes_at)}. Each day's post states its own entry deadline.` : `Entries open ${when(d0?.opens_at)} and close ${when(d0?.closes_at)}.`} Our clock is the official clock.
-
-4. How to enter. ${x.how_to_enter ? x.how_to_enter.replace(/\n+/g, ' ') : 'Follow the steps in the giveaway post on Instagram.'} ${r.tag_entries !== false ? `Each unique friend tagged in a comment on the post counts as one entry${r.max_tags ? `, up to ${r.max_tags} entries per person` : ''}. Tagging brand accounts or yourself does not count.` : 'One entry per person.'}${Number(r.story_bonus) ? ` Sharing the post to your Instagram story and tagging the host before the deadline earns ${r.story_bonus} bonus entr${Number(r.story_bonus) === 1 ? 'y' : 'ies'}.` : ''}${Number(r.email_bonus) ? ` Entering your email on the entry page linked from the post earns ${r.email_bonus} bonus entr${Number(r.email_bonus) === 1 ? 'y' : 'ies'}; agreeing to marketing emails is separate and not required.` : ''} Entries from fake, duplicate, or automated accounts, and comments after the deadline, are void. Your Instagram account must be public so we can see your entry.
-
-5. Prizes. ${prizes}
-Total approximate retail value of all prizes: ${money(total) || '[value]'}. ${ps.some(p => p.prize_options) ? 'Where a prize comes in sizes or colors, the winner picks, while supplies last. ' : ''}No cash or other substitution except by the Sponsor that provides the prize, which may substitute a prize of equal or greater value. Each prize is provided and shipped by the Sponsor named with it.
-
-6. Winner selection. Within 3 days after entries close, the winner${ds.length > 1 ? ' for each day' : ''} is drawn at random from all eligible entries, weighted by the number of entries, by a computer draw with a recorded seed. ${r.backups ? `${r.backups} backup winners are drawn in order at the same time.` : ''} Odds of winning depend on the number of eligible entries received.
-
-7. Winner notification. The winner is announced on Instagram and contacted by direct message from the host's official account, or with a private claim link from The Collabist by email or in the app. We will never ask for payment or passwords. The winner must reply and send their details within 48 hours${r.require_follow_host ? `, and must follow ${x.host_rep_id ? 'the host' : host?.name || 'the host'} on Instagram` : ''}${r.require_like ? ' and have liked the post' : ''}; otherwise the prize goes to the next backup. Prizes ship to ${x.eligibility === 'us' ? 'U.S. addresses only' : 'the winner\'s address; the winner pays any customs duties'}.
-
-8. Taxes. The winner is responsible for any taxes on the prize. A winner of prizes worth $600 or more in a year from one Sponsor may be asked for tax information.
-
-9. General. By entering you agree to these rules. The Sponsors may disqualify anyone who tampers with entries or breaks these rules, and may cancel or change the giveaway if it can't run as planned. By accepting a prize, the winner agrees the Sponsors may share their Instagram handle as the winner, except where prohibited.
-
-10. Privacy. Winner details are used only to deliver the prize and are shared only with the Sponsor that ships it. Email entries are used as described on the entry page.
-
-11. Winner list. For the winner's Instagram handle, message ${x.host_rep_id ? 'the host' : '@' + handle(host?.instagram_handle || '')} within 30 days after the giveaway ends.`;
+  const auto = x.rules_auto !== false, text = x.rules_text || autoRules(x);
+  return `<section class="panel mt"><div class="row sp"><h3 style="margin:0">Official rules</h3>${auto ? '<span class="pill ok">Automatic</span>' : `<button class="b sm ghost" data-gw="rulesGen" data-id="${x.id}">Use automatic rules again</button>`}</div>
+  <p class="meta">${auto ? kept('Written from every setting above: sponsors, dates, who can enter, how entries and bonus entries count, winners and backups, the claim window, prizes, and “no purchase necessary.” They update by themselves when you change anything. Edit them here to take over.') : kept('You edited these by hand, so they no longer update by themselves.')} ${kept('Read them over, and have a lawyer check your template once.')}</p>
+  <form data-gwform="rules" data-id="${x.id}"><textarea name="t" style="min-height:260px">${h(text)}</textarea><div class="row"><button class="b sm">Save my edits</button><button type="button" class="b sm ghost" data-gw="rulesCopy" data-id="${x.id}">Copy</button></div></form></section>`;
 }
 function runnerUpView(x) {
   const r = x.runner_up || {};
@@ -312,7 +372,13 @@ function runnerUpView(x) {
 }
 
 /* ---------- actions ---------- */
-const run = async (fnc, ok) => { try { const r = await fnc(); if (r && r.error) throw (r.error.message ? r.error : new Error(r.error)); ok && toast(ok); await refresh(); return true; } catch (e) { toast(kept("Couldn't save: " + (e.message || 'try again'))); return false; } };
+const run = async (fnc, ok) => { try { const r = await fnc(); if (r && r.error) throw (r.error.message ? r.error : new Error(r.error)); ok && toast(ok); await refresh(); if (G.open) syncRules(G.open); return true; } catch (e) { toast(kept("Couldn't save: " + (e.message || 'try again'))); return false; } };
+/** Automatic rules: the text follows every setting, day, and partner until the host edits it by hand. */
+async function syncRules(gid) {
+  const x = gwOf(gid); if (!x || x.rules_auto === false || !isMine(x.program_id)) return;
+  const t = autoRules(x); if (t === x.rules_text) return;
+  const r = await sb.from('giveaways').update({ rules_text: t }).eq('id', gid); if (!r.error) { x.rules_text = t; redraw(); }
+}
 const log = (gid, kind, detail, day_id = null) => sb.from('giveaway_log').insert({ giveaway_id: gid, day_id, kind, detail }).then(() => {});
 
 document.addEventListener('click', e => {
@@ -323,7 +389,7 @@ document.addEventListener('click', e => {
   if (a === 'cancelEdit') { G.edit = null; return redraw(); }
   if (a === 'assetDel') { const gid = t.dataset.g, as = (G.assets?.[gid] || []).find(y => y.id === id); if (!as || !confirm('Remove this file for everyone?')) return;
     return (async () => { const r = await sb.storage.from('giveaway-assets').remove([as.path]); if (r.error) return toast(r.error.message); const d = await sb.from('giveaway_assets').delete().eq('id', id); if (d.error) return toast(d.error.message); toast('Removed'); loadAssets(gid); })(); }
-  if (a === 'open') { loadAssets(id); G.open = id; G.dayOpen = null; scrollTo(0, 0); CB.render(); if (!G.dir) sb.from('brand_directory').select('id,name,instagram_handle').order('name').then(r => { G.dir = r.data || []; }); return; }
+  if (a === 'open') { loadAssets(id); fn({ action: 'expire', giveaway_id: id }).then(r => { if (r.offered?.length) { toast(r.offered.map(o => '@' + o.username).join(', ') + (r.offered.length === 1 ? ' is' : ' are') + ' up next: the claim window ended for the last pick.'); refresh(); } }); G.open = id; G.dayOpen = null; scrollTo(0, 0); CB.render(); if (!G.dir) sb.from('brand_directory').select('id,name,instagram_handle').order('name').then(r => { G.dir = r.data || []; }); return; }
   if (a === 'back') { G.open = null; scrollTo(0, 0); return CB.render(); }
   if (a === 'status') return run(() => sb.from('giveaways').update({ status: t.dataset.s }).eq('id', id), { live: 'Live. Entries count from each post\'s open time.', done: 'Marked done', draft: 'Back to planning' }[t.dataset.s] || 'Saved');
   if (a === 'report') { const x = gwOf(id); return copy(SITE + 'gw.html?r=' + x.report_key, 'Results link copied. Partners can check every draw there.'); }
@@ -333,7 +399,7 @@ document.addEventListener('click', e => {
     return run(() => sb.from('giveaway_days').insert({ giveaway_id: id, day_no: n, title: 'Day ' + n }), 'Day added'); }
   if (a === 'dayEdit') { G.dayEdit = G.dayEdit === id ? null : id; return redraw(); }
   if (a === 'dayDel') { if (!confirm('Remove this day and its entries?')) return; return run(() => sb.from('giveaway_days').delete().eq('id', id), 'Day removed'); }
-  if (a === 'dayOpen') { G.dayOpen = G.dayOpen === id ? null : id; if (G.dayOpen && !G.entries[id]) loadEntries(id).then(redraw); return redraw(); }
+  if (a === 'dayOpen') { G.dayOpen = G.dayOpen === id ? null : id; if (G.dayOpen) { loadBonus(id); if (!G.entries[id]) loadEntries(id).then(redraw); } return redraw(); }
   if (a === 'sync') { G.busy = 'sync' + id; redraw();
     return fn({ action: 'sync', day_id: id }).then(async r => { G.busy = null; toast(kept(r.error || r.note || 'Counted')); await load(); await loadEntries(id); G.dayOpen = id; redraw(); }); }
   if (a === 'excl' || a === 'incl' || a === 'bonus') { const u = t.dataset.u, row = G.entries[id]?.rows.find(r => r.username === u); if (!row) return;
@@ -346,10 +412,24 @@ document.addEventListener('click', e => {
   if (a === 'emailCsv') { const ent = G.entries[id]; const rows = [['email', 'instagram', 'marketing_ok', 'entered_at'], ...ent.emails.map(m => [m.email, m.instagram, m.marketing_ok ? 'yes' : 'no', m.created_at])];
     const blob = new Blob([rows.map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n')], { type: 'text/csv' });
     const l = document.createElement('a'); l.href = URL.createObjectURL(blob); l.download = 'giveaway-emails.csv'; l.click(); return; }
+  if (a === 'entriesCsv' || a === 'dlCsv') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), ent = G.entries[id];
+    const go = rows => M.download(M.csv(rows, W.rules(x.entry_rules)), M.slug(x.title + ' ' + d.title) + '-entries.csv');
+    if (ent) return go(ent.rows); return loadEntries(id).then(() => go(G.entries[id].rows)); }
+  if (a === 'dlCard' || a === 'dlPdf' || a === 'dlVideo') { const d = G.days.find(y => y.id === id), x = gwOf(d.giveaway_id), name = M.slug(x.title + ' ' + d.title);
+    return (async () => { try { const rd = await resultsData(d); const card = M.fromResults(rd.res, rd.i, SITE + 'gw.html?r=' + x.report_key, rd.code);
+      if (a === 'dlCard') return M.download(await M.png(card), name + '-results.png');
+      if (a === 'dlPdf') return M.download(await M.pdf(card), name + '-results.pdf');
+      G.busy = 'vid' + id; G.vidPct = 'Making the video…'; redraw();
+      const v = await M.video(card, p => { G.vidPct = 'Making the video… ' + Math.round(p * 100) + '%'; const b = document.querySelector(`[data-gw="dlVideo"][data-id="${id}"]`); if (b) b.textContent = G.vidPct; });
+      G.busy = null; redraw(); M.download(v, name + '-drawing.' + (/mp4/.test(v.type) ? 'mp4' : 'webm')); toast('Saved. Post it to your story with the results link.');
+    } catch (e) { G.busy = null; redraw(); toast(kept("Couldn't make that: " + (e.message || 'try again'))); } })(); }
+  if (a === 'bonusOk' || a === 'bonusNo') { const note = a === 'bonusNo' ? prompt('What was missing? Only you and your team see this.', 'screenshot doesn\'t show it') : null; if (a === 'bonusNo' && note == null) return;
+    t.disabled = true; return sb.rpc('gw_bonus_decide', { c: id, ok: a === 'bonusOk', note }).then(async r => { if (r.error) return toast(r.error.message); toast(a === 'bonusOk' ? 'Counted.' : 'Marked as not counted.'); await loadEntries(t.dataset.d); loadBonus(t.dataset.d); }); }
   if (a === 'draw' || a === 'redraw') { const reason = a === 'redraw' ? prompt('Why redraw? This goes in the shared log, and the first draw stays visible.', 'winner didn\'t respond in 48 hours') : null;
     if (a === 'redraw' && reason == null) return;
     G.busy = 'draw' + id; redraw();
-    return fn({ action: 'draw', day_id: id, redo: a === 'redraw', reason }).then(async r => { G.busy = null; toast(r.error || `Winner: @${r.picks?.[0]}. Backups are lined up.` + linkToast(r.link_sent, r.picks?.[0])); await refresh(); }); }
+    return fn({ action: 'draw', day_id: id, redo: a === 'redraw', reason }).then(async r => { G.busy = null; const wn = r.winners || (r.picks ? [{ username: r.picks[0] }] : []);
+      toast(r.error || (wn.length > 1 ? `Winners: ${wn.map(w => '@' + w.username).join(', ')}. Backups are lined up.` : `Winner: @${wn[0]?.username}. Backups are lined up.`) + (wn.length === 1 ? linkToast(r.links?.[wn[0].id] ?? r.link_sent, wn[0]?.username) : Object.values(r.links || {}).some(l => l?.sent?.length) ? ' Claim links went out.' : '')); await refresh(); }); }
   if (a === 'dmCheck') { G.busy = 'dm' + id; redraw();
     return fn({ action: 'dm_check', day_id: id }).then(async r => { G.busy = null; const w = r.winners || [];
       toast(r.error || (w.some(x => x.messaged) ? w.filter(x => x.messaged).map(x => '@' + x.username + (x.follows_host === true ? ' follows you' : x.follows_host === false ? ' doesn\'t follow you' : ' messaged')).join(' · ') : 'No messages from the winners yet.')); await refresh(); }); }
@@ -367,14 +447,13 @@ document.addEventListener('click', e => {
     return fn({ action: 'send_link', winner_id: id }).then(async r => { toast(r.error || linkToast(r, w.username).trim()); await refresh(); }); }
   if (a === 'claimFor') { G.claimFor = G.claimFor === id ? null : id; return redraw(); }
   if (a === 'check') { const w = G.winners.find(x => x.id === id), k = t.dataset.k; return run(() => sb.from('giveaway_winners').update({ checks: { ...(w.checks || {}), [k]: !w.checks?.[k] } }).eq('id', id)); }
-  if (a === 'skip') { const w = G.winners.find(x => x.id === id), why = prompt('Why skip @' + w.username + '? The next backup becomes the winner.', 'no reply in 48 hours'); if (why == null) return;
-    const d = G.days.find(x => x.id === w.day_id); log(d.giveaway_id, 'skip', { username: w.username, reason: why }, d.id);
+  if (a === 'skip') { const w = G.winners.find(x => x.id === id), d = G.days.find(x => x.id === w.day_id), x = gwOf(d.giveaway_id), hrs = W.rules(x.entry_rules).claim_hours;
+    const why = prompt('Why skip @' + w.username + '? The next backup is offered the prize.', 'no reply in ' + hrs + ' hours'); if (why == null) return;
     return (async () => {
-    const ok = await run(() => sb.from('giveaway_winners').update({ status: 'skipped', skip_reason: why.slice(0, 120) }).eq('id', id));
-    if (!ok) return;
-    // The next backup hears right away, the same way the winner did.
-    const next = G.winners.filter(x => x.day_id === w.day_id && x.rank > w.rank && x.status !== 'skipped').sort((p, q) => p.rank - q.rank)[0];
-    const x = gwOf(d.giveaway_id);
+    // gw_skip marks the skip, logs it, and starts the next backup's claim window in one step.
+    const r0 = await sb.rpc('gw_skip', { wid: id, reason: why.slice(0, 120) }); if (r0.error) return toast(kept("Couldn't skip: " + r0.error.message));
+    await refresh();
+    const next = G.winners.find(y => y.id === r0.data);
     if (!next || x?.entry_rules?.auto_link === false) return toast('Skipped. The next backup is up.');
     const r = await fn({ action: 'send_link', winner_id: next.id });
     toast('Skipped. @' + next.username + ' is up.' + (r.error ? ' ' + r.error : linkToast(r, next.username))); await refresh(); })(); }
@@ -398,8 +477,13 @@ document.addEventListener('click', e => {
     if (i >= 0) pk.items.splice(i, 1); else if (pk.items.length < 8) pk.items.push({ product_id: x.product_id, title: x.title, image: x.image, ...(x.url ? { url: x.url } : {}), variants: x.variants.map(v => ({ id: v.id, title: v.title })) }); return redraw(); }
   if (a === 'pickSave') { const pk = G.pick; G.pick = null; return run(() => sb.from('giveaway_partners').update({ shop_items: pk.items }).eq('id', pk.pid), 'Store items saved. The winner picks sizes and colors from these.'); }
   if (a === 'pickClose') { G.pick = null; return redraw(); }
-  if (a === 'rulesGen') { const x = gwOf(id); return run(() => sb.from('giveaways').update({ rules_text: rulesText(x) }).eq('id', id), 'Rules written. Read them over before you post.'); }
-  if (a === 'rulesCopy') { const x = gwOf(id); return copy(x.rules_text || '', 'Rules copied'); }
+  if (a === 'rulesGen') { const x = gwOf(id); return run(() => sb.from('giveaways').update({ rules_text: autoRules(x), rules_auto: true }).eq('id', id), 'Automatic rules are back. They follow your settings again.'); }
+  if (a === 'rulesCopy') { const x = gwOf(id); return copy(x.rules_text || autoRules(x), 'Rules copied'); }
+  if (a === 'setupSave') { const f = t.closest('form'), x = G.edit?.id ? gwOf(G.edit.id) : null; const name = prompt('Name this setup', (f.title?.value || 'My giveaway setup').slice(0, 80)); if (!name) return;
+    const prog = f.prog ? f.prog.value : x?.program_id || (S.brand !== 'all' ? S.brand : S.programs[0].id);
+    const settings = { kind: f.querySelector('[name=kind]:checked')?.value || 'single', eligibility: f.elig?.value || 'us', min_age: +(f.age?.value) || 18, timezone: x?.timezone || 'America/Chicago', entry_rules: rulesFrom(f, x?.entry_rules), how_to_enter: (f.how?.value || '').trim() || null, runner_up: x?.runner_up || null };
+    return sb.from('giveaway_setups').insert({ program_id: prog, name: name.trim().slice(0, 80), settings }).then(async r => { if (r.error) return toast(r.error.message); toast('Setup saved. Start your next giveaway from it.'); await load(); redraw(); }); }
+  if (a === 'setupDel') { if (!confirm('Remove this saved setup? Giveaways made from it stay as they are.')) return; return run(() => sb.from('giveaway_setups').delete().eq('id', id), 'Removed'); }
 });
 
 document.addEventListener('submit', e => {
@@ -407,10 +491,10 @@ document.addEventListener('submit', e => {
   const id = f.dataset.id, v = n => (f[n]?.value ?? '').trim();
   if (k === 'basics') {
     const x = G.edit?.id ? gwOf(G.edit.id) : null;
-    const rules = { ...(x?.entry_rules || {}), tag_entries: f.tags.checked, max_tags: v('max') ? +v('max') : null, story_bonus: +v('story') || 0, email_bonus: +v('email') || 0, backups: Math.min(10, +v('backups') || 0),
-      require_follow_host: f.follow.checked, require_like: f.like.checked, exclude: v('excl').split(/[,\s]+/).map(handle).filter(Boolean) };
+    const rules = rulesFrom(f, x?.entry_rules);
     const row = { title: v('title'), kind: f.querySelector('[name=kind]:checked')?.value || 'single', starts_on: v('starts') || null, ends_on: v('ends') || null, eligibility: v('elig'), min_age: +v('age') || 18, entry_rules: rules, how_to_enter: v('how') || null };
-    if (x) return run(() => sb.from('giveaways').update(row).eq('id', x.id), 'Saved').then(ok => { if (ok) { G.edit = null; redraw(); } });
+    if (x) { if (x.rules_auto !== false) row.rules_text = autoRules({ ...x, ...row });
+      return run(() => sb.from('giveaways').update(row).eq('id', x.id), 'Saved').then(ok => { if (ok) { G.edit = null; redraw(); } }); }
     const prog = f.prog ? f.prog.value : (S.brand !== 'all' ? S.brand : S.programs[0].id), n = Math.max(1, Math.min(31, +v('ndays') || 1));
     return (async () => {
       const r = await sb.from('giveaways').insert({ ...row, program_id: prog }).select('id').single(); if (r.error) return toast(r.error.message);
@@ -418,7 +502,7 @@ document.addEventListener('submit', e => {
       const days = Array.from({ length: n }, (_, i) => { const o = base ? new Date(base.getTime() + i * 86400000) : null, c = o ? new Date(o.getTime() + 23 * 3600000) : null;
         return { giveaway_id: r.data.id, day_no: i + 1, title: n === 1 ? row.title : 'Day ' + (i + 1), opens_at: o ? o.toISOString() : null, closes_at: c ? c.toISOString() : null }; });
       const d = await sb.from('giveaway_days').insert(days); if (d.error) toast(d.error.message);
-      G.edit = null; G.open = r.data.id; toast('Created. Add your partners and their prizes.'); await refresh();
+      G.edit = null; G.open = r.data.id; toast('Created. Add your partners and their prizes.'); await refresh(); syncRules(r.data.id);
     })();
   }
   if (k === 'day') {
@@ -442,13 +526,15 @@ document.addEventListener('submit', e => {
     if (!c.name || !c.email || !c.addr.address1 || !c.addr.city) return toast('Name, email, and full address are needed');
     return run(() => sb.rpc('gw_host_claim', { wid: id, c }), 'Details saved').then(ok => { if (ok) { G.claimFor = null; redraw(); } });
   }
-  if (k === 'rules') return run(() => sb.from('giveaways').update({ rules_text: f.t.value }).eq('id', id), 'Rules saved');
+  if (k === 'rules') { const x = gwOf(id), same = f.t.value === autoRules(x);
+    return run(() => sb.from('giveaways').update({ rules_text: f.t.value, rules_auto: same }).eq('id', id), same ? 'Rules saved' : 'Saved. Your edits stay until you choose automatic rules again.'); }
   if (k === 'runner') return run(() => sb.from('giveaways').update({ runner_up: v('code') ? { code: v('code').toUpperCase(), percent: +v('pct') || null, ends_on: v('ends') || null } : null }).eq('id', id), 'Saved');
   if (k === 'perk') { const p = S.programs.find(x => x.id === id);
     const giveaways = { rep_perk: f.on.checked, min_tier: v('tier'), per_season: +v('per') || 0, host_points: +v('pts') || 0, prize_budget: +v('budget') || 0 };
     return run(() => sb.from('programs').update({ settings: { ...(p.settings || {}), giveaways } }).eq('id', id), 'Saved').then(() => CB.load().then(redraw)); }
 });
 
+document.addEventListener('change', e => { const s2 = e.target.closest?.('[data-gwsetup]'); if (!s2) return; G.edit = { id: null, setup: s2.value || null }; redraw(); });
 document.addEventListener('change', async e => {
   const inp = e.target.closest?.('[data-gwup]'); if (!inp || !inp.files?.length) return;
   const gid = inp.dataset.gwup, files = [...inp.files].slice(0, 20); let ok = 0, bad = '';
