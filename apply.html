@@ -81,8 +81,14 @@ const toast = m => { const t = $('#toast'); t.textContent = m; t.hidden = false;
 const qs = new URLSearchParams(location.search);
 // One form id, or several comma-separated (e.g. "both brands"): one application goes to each.
 const formIds = [...new Set((qs.get('form') || '').split(',').map(x => x.trim()).filter(x => /^[0-9a-f-]{36}$/i.test(x)))].slice(0, 4);
-const ref = /^[0-9a-f-]{36}$/i.test(qs.get('ref') || '') ? qs.get('ref') : (() => { try { return localStorage.getItem('collabist-ref') || null; } catch { return null; } })();
-try { if (qs.get('ref')) localStorage.setItem('collabist-ref', qs.get('ref')); } catch {}
+// Who invited them. Kept for 30 days and only for the form the link was for, so one rep's link never earns credit on another brand.
+const REF_KEY = 'collabist-ref', REF_DAYS = 30, isId = x => /^[0-9a-f-]{36}$/i.test(x || '');
+const ref = (() => {
+  if (isId(qs.get('ref'))) { try { localStorage.setItem(REF_KEY, JSON.stringify({ ref: qs.get('ref'), forms: formIds, at: Date.now() })); } catch {} return qs.get('ref'); }
+  try { const s = JSON.parse(localStorage.getItem(REF_KEY) || 'null');
+    if (s && isId(s.ref) && Date.now() - s.at < REF_DAYS * 864e5 && (s.forms || []).some(x => formIds.includes(x))) return s.ref; } catch {}
+  return null;
+})();
 let user = null, form = null, forms = [], questions = [], brand = '', rep = null, answers = {}, cards = [], dirNames = [];
 // Teams: the link's forms plus sister brands' open forms. A sister team with requirements needs "I commit" first.
 let linkForms = [], sisters = [], linkOptins = [], picked = new Set(), committed = new Set();
@@ -256,10 +262,12 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
       const row = { program_id: x.program_id, email: user.email, name, answers: a, form_id: x.id };
       if (ref && ref !== user.id) row.referred_by = ref;
       let r = await sb.from('applications').insert(row);
-      if (r.error && row.referred_by) { delete row.referred_by; r = await sb.from('applications').insert(row); }
+      // If the credit can't save, the application still goes through, with a note so the brand can add the points by hand.
+      if (r.error && row.referred_by) { delete row.referred_by; row.answers = { ...a, Referral: `Came from a rep's invite link, but the credit didn't save. Rep ID: ${ref}` }; r = await sb.from('applications').insert(row); }
       if (r.error) throw r.error;
       forms = forms.filter(y => y !== x);   // sent: a retry won't send it twice
     }
+    try { localStorage.removeItem(REF_KEY); } catch {}
     msg('You\'re on <em>the list</em>', `Thanks for applying to ${brand}. Once you're approved, sign in to The Collabist app with this same email to join the team.`);
   } catch (err) { btn.disabled = false; toast("Couldn't send: " + (err.message || 'try again')); }
 });
