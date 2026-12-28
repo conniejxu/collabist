@@ -235,8 +235,6 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
   if (need.length) return toast(`Tick the box to commit to ${theirs(brandOfId(need[0]))} requirements`);
   btn.disabled = true;
   try {
-    for (const x of forms) { const o = optinFor(x.program_id); if (!o) continue;
-      const r = await sb.rpc('collabist_apply_optin', { p: x.program_id, version: o.version }); if (r.error) throw r.error; }
     let name, handle = rep?.handle || '', dog = '', breed = '';
     if (!rep) {
       const fn = $('#fn').value.trim(); if (!fn) { btn.disabled = false; return toast('Add your first name'); }
@@ -245,7 +243,11 @@ document.addEventListener('submit', async e => { if (e.target.id !== 'af') retur
       await sb.from('rep_private').insert({ rep_id: user.id, email: user.email });
       if (dog) await sb.from('dogs').insert({ rep_id: user.id, name: dog, breed: breed || null });
       name = li ? `${fn} ${li}.` : fn;
+      rep = { id: user.id, first_name: fn, last_initial: li || null, handle: handle || null };   // a retry won't make the rep twice
     } else name = rep.last_initial ? `${rep.first_name} ${rep.last_initial}.` : rep.first_name;
+    // Commitments save against the rep, so they go after the rep exists (new applicants have no rep row before this).
+    for (const x of forms) { const o = optinFor(x.program_id); if (!o) continue;
+      const r = await sb.rpc('collabist_apply_optin', { p: x.program_id, version: o.version }); if (r.error) throw r.error; }
     for (const x of [...forms]) {
       const a = { handle, dog, breed };
       for (const q of x.questions || []) { const id = 't:' + String(q.text || '').trim().toLowerCase(); const v = (answers[id] || []).filter(Boolean).join(', '); if (v) a[q.text] = v; }
