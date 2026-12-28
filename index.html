@@ -28,7 +28,7 @@ h1 em,h2 em,h3 em{font-style:italic}
 .cardline{flex:1 1 100%;display:flex;justify-content:space-between;align-items:center;gap:12px;font-size:13px;color:var(--mute);border-top:1px solid var(--line);padding:10px 0 2px}.cardline b{color:var(--ink)}.cardline .b{flex:none}.rplink{all:unset;cursor:pointer;text-decoration:underline;text-decoration-color:var(--line);text-underline-offset:4px}.rplink:hover{text-decoration-color:currentColor}.rplink:focus-visible{outline:2px solid var(--ink);outline-offset:3px;border-radius:4px}
 .rpet{border-top:1px solid var(--line);padding:12px 0}.rpet:last-of-type{border-bottom:1px solid var(--line)}.rphead{display:flex;gap:14px;align-items:center}.rphead img{width:56px;height:56px;border-radius:50%;object-fit:cover;flex:none}
 #postDlg{max-width:520px;width:calc(100% - 32px);border:1px solid var(--line);border-radius:18px;padding:22px;background:var(--bg);color:var(--text);max-height:calc(100% - 32px);overflow:auto}#postDlg::backdrop{background:rgba(58,30,30,.45)}#postDlg h2{margin:0}#postDlg .row.sp{flex-wrap:nowrap;align-items:flex-start}
-.pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:14px 0}.pl{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.pl span{color:var(--mute)}.pl b{font-weight:500;text-align:right}.pcap{white-space:pre-wrap;overflow-wrap:anywhere}.pshot{display:block;width:100%;border-radius:14px;margin:12px 0}#postDlg .plink{display:flex;justify-content:center}.pans{margin-top:16px}.perr:empty{display:none}.perr{color:var(--warn)}
+.pbox{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:8px 14px;margin:14px 0}.pl{display:flex;justify-content:space-between;gap:12px;padding:6px 0}.pl span{color:var(--mute)}.pl b{font-weight:500;text-align:right}.chpick{display:flex;align-items:center;gap:8px;padding:6px 0;margin:0}.chpick select{flex:1;min-width:0;width:auto;margin:0}.pcap{white-space:pre-wrap;overflow-wrap:anywhere}.pshot{display:block;width:100%;border-radius:14px;margin:12px 0}#postDlg .plink{display:flex;justify-content:center}.pans{margin-top:16px}.perr:empty{display:none}.perr{color:var(--warn)}
 .sub{color:var(--mute);font-size:13px;margin:2px 0 0}.conn{display:flex;align-items:center;flex-wrap:wrap;gap:8px;margin:8px 0 4px;font-size:14px;color:var(--ink)}.conn b{font-weight:600;overflow-wrap:anywhere}.connsub{margin:0 0 12px}
 .gwassets{display:grid;grid-template-columns:repeat(auto-fill,minmax(130px,1fr));gap:10px;margin-top:10px}.gwassets figure{margin:0;border:1px solid var(--line);border-radius:14px;overflow:hidden;background:var(--card2)}.gwassets img{display:block;width:100%;aspect-ratio:4/5;object-fit:cover}.gwassets .vid{display:grid;place-items:center;aspect-ratio:4/5;font-weight:600}.gwassets figcaption{padding:6px 8px;font-size:12px;color:var(--mute);display:flex;justify-content:space-between;gap:6px;flex-wrap:wrap}
 .lnk{all:unset;cursor:pointer;text-decoration:underline;text-underline-offset:3px}.lnk:hover{color:var(--ink)}
@@ -507,10 +507,23 @@ function postUrl(raw) {
 }
 const isBonusRow = s => s.type === 'bonus' || s.type === 'review' || s.type === 'welcome';
 const postKind = s => s.type === 'share' ? 'Shared their code link' : (TYPE[s.type] || s.type);
+/* Dec 28: when approving a reel, carousel, or story, the brand picks which open challenge it counts for (same as the app).
+   challenge_id is saved in the same update as status = 'approved', so the server's approve trigger adds the challenge bonus once. */
+const CH_TYPES = ['reel', 'carousel', 'story'];
+const chChoices = s => CH_TYPES.includes(s.type) ? S.challenges.filter(c => c.program_id === s.program_id && !['survey', 'product_test', 'app'].includes(c.kind) && (c.status === 'open' || c.id === s.challenge_id)) : [];
+const chPicked = s => (S.chPicks ||= {})[s.id] ?? (s.challenge_id || '');
+function chPick(s, dlg) {
+  const list = chChoices(s); if (!list.length || s.status !== 'pending') return '';
+  const v = chPicked(s);
+  return `<label class="${dlg ? 'chpick' : 'chpick meta'}">Counts for <select data-chpick="${s.id}">${list.map(c => `<option value="${c.id}" ${c.id === v ? 'selected' : ''}>${h(c.title)}</option>`).join('')}<option value="" ${v ? '' : 'selected'}>Match it for me</option></select></label>`;
+}
+/** The approve patch: adds challenge_id only for posts a challenge can count for. */
+const approvePatch = s => CH_TYPES.includes(s?.type) && chChoices(s).length ? { status: 'approved', challenge_id: chPicked(s) || null } : { status: 'approved' };
+document.addEventListener('change', e => { const id = e.target.dataset?.chpick; if (id) (S.chPicks ||= {})[id] = e.target.value; });
 function subRow(s) {
   const text = `<span class="who">${h(repName(s.rep_id))} <span class="meta">· ${h(postKind(s))}${S.brand === 'all' ? ' · ' + h(progName(s.program_id)) : ''}</span></span><span class="meta">${h(fmt(s.posted_on))} · ${s.points} pts</span>`;
   const note = s.status === 'rejected' && s.review_note ? `<div class="meta">Your note: ${h(s.review_note)}</div>` : '';
-  return `<li class="post"><div>${isBonusRow(s) ? `<div class="seepost off">${text}</div>` : `<button type="button" class="seepost" data-act="seePost" data-id="${s.id}">${text}<span class="go">See post <span aria-hidden="true">›</span></span></button>`}${note}</div>
+  return `<li class="post"><div>${isBonusRow(s) ? `<div class="seepost off">${text}</div>` : `<button type="button" class="seepost" data-act="seePost" data-id="${s.id}">${text}<span class="go">See post <span aria-hidden="true">›</span></span></button>`}${note}${chPick(s)}</div>
   <div class="row">${s.status === 'pending' ? `<button class="b sm" data-act="approve" data-id="${s.id}">Approve</button><button class="b sm ghost" data-act="reject" data-id="${s.id}">Not this one</button>` : `<span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span>`}${msgBtn(s.rep_id, s.program_id)}</div></li>`;
 }
 /** What the rep posted, with Approve and Not this one right under it. Same as the iPhone app's post screen. */
@@ -529,7 +542,7 @@ async function postOpen(id) {
     const pic = shot || (/^https:\/\//.test(found?.thumbnail_url || '') ? found.thumbnail_url : null);
     const small = t => `<p class="meta">${h(kept(t))}</p>`;
     d.innerHTML = `<div class="row sp"><h2 id="postTitle">${h(share ? 'Shop link' : s.type === 'story' ? 'Story' : TYPE[s.type] || 'Post')} from <em>${h(name)}</em></h2><button type="button" class="b sm ghost" data-post="close">Close</button></div>
-      <div class="pbox">${line('Challenge', ch?.title)}${line('Posted', fmt(s.posted_on))}${line('Points', String(s.points))}</div>
+      <div class="pbox">${chPick(s, true) || line('Challenge', ch?.title)}${line('Posted', fmt(s.posted_on))}${line('Points', String(s.points))}</div>
       ${found?.caption ? `<p class="pcap">${h(found.caption)}</p>` : ''}${pic ? `<img class="pshot" src="${h(pic)}" alt="${shot ? 'Screenshot from ' + h(name) : "The post's picture"}">` : s.proof_path && !shotBad ? small('Loading the screenshot…') : ''}${shotBad ? small("The screenshot didn't open. Close this and try again.") : ''}
       ${url ? `<a class="b ghost plink" href="${h(url.href)}" target="_blank" rel="noopener">${share ? 'Open their shop link' : prof ? 'Open their profile' : ig ? 'Open in Instagram' : 'Open the post'}</a>${share ? small("They shared their code link, so there's no post to open.") : prof ? small(s.status === 'pending' ? 'They sent their profile instead of the post. You can ask for the post link with Not this one.' : 'They sent their profile instead of the post.') : ''}` : s.proof_path ? '' : small(s.link ? `The link they sent doesn't open: ${s.link}` : "They didn't add a link or a screenshot.")}
       ${s.status === 'pending' ? `<div class="row pans"><button type="button" class="b" data-act="postYes">Approve</button><button type="button" class="b ghost" data-act="postNo">Not this one</button></div>` : `<p><span class="pill ${s.status === 'approved' ? 'ok' : 'warn'}">${h(s.status === 'rejected' ? 'not approved' : s.status)}</span></p>${s.status === 'rejected' && s.review_note ? small('Your note: ' + s.review_note) : ''}`}<p class="meta perr" role="alert"></p>`;
@@ -2088,11 +2101,11 @@ document.addEventListener('click', e => {
   if (a === 'vendorSet') return act(() => sb.rpc('eg_vendor_set', { i: id, st: t.dataset.s }), { invited: 'Marked invited', declined: 'Declined', new: 'Moved back to new' }[t.dataset.s]);
   if (a === 'vendorLink') { const l = SELL_URL + '?from=dashboard'; return navigator.clipboard?.writeText(l).then(() => toast('Apply link copied'), () => toast(l)) ?? toast(l); }
   if (a === 'insReload') { S.ins = null; S.insKey = null; S.insErr = null; render(); return; }
-  if (a === 'approve') return act(() => sb.from('submissions').update({ status: 'approved' }).eq('id', id), 'Approved');
+  if (a === 'approve') return act(() => sb.from('submissions').update(approvePatch(S.subs.find(x => x.id === id))).eq('id', id), 'Approved');
   if (a === 'reject') { const note = prompt('Not approving this one. Add a note for the rep so they know what to change (optional):', ''); if (note === null) return; return act(() => sb.from('submissions').update({ status: 'rejected', review_note: note.trim() || null }).eq('id', id), 'Not approved. The rep has been told.'); }
   if (a === 'seePost') return void postOpen(id);
   if (/^post(Yes|No|Send|Back)$/.test(a || '')) { const d = $('#postDlg');
-    if (a === 'postYes') return void postAnswer(d, { status: 'approved' }, 'Approved');
+    if (a === 'postYes') return void postAnswer(d, approvePatch(S.subs.find(x => x.id === d.dataset.id)), 'Approved');
     if (a === 'postNo') return postAsk(d);
     if (a === 'postBack') return void postOpen(d.dataset.id);
     return void postAnswer(d, { status: 'rejected', review_note: ($('#postNote').value || '').trim() || null }, 'Not approved. The rep has been told.'); }
