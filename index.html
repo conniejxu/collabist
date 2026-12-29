@@ -1028,7 +1028,8 @@ async function sgLoad(force) {
   const due = (g.data || []).filter(x => x.hold_until && !x.order_name && Date.parse(x.hold_until) <= Date.now());
   if (due.length) { await Promise.all(due.map(x => giftsFn({ action: 'release', gift_id: x.id }))); const again = await sb.rpc('collabist_brand_gifts', { p: p.id }); if (S.sg !== at) return; if (!again.error) g.data = again.data; }
   if (CB.exp && await CB.exp.sweep(g.data, giftsFn)) { const again = await sb.rpc('collabist_brand_gifts', { p: p.id }); if (S.sg !== at) return; if (!again.error) g.data = again.data; }
-  S.sg.gifts = g.data || []; if (S.sgWait) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null; S.sg.cur = bx.currency || keep?.cur;
+  // A failed load keeps the last good list and says so, instead of showing no gifts.
+  S.sg.giftErr = !!g.error; if (!g.error) S.sg.gifts = g.data || []; else S.sg.gifts = S.sg.gifts || []; if (S.sgWait && !g.error) S.sgWait[p.id] = sgNeeds(S.sg.gifts); S.sg.people = Object.fromEntries((ppl.data || []).map(x => [x.rep_id, x])); S.sg.boxes = bx.boxes || []; S.sg.boxErr = bx.error || null; S.sg.cur = bx.currency || keep?.cur;
   { const x = await giftsFn({ action: 'exchanges', program_id: p.id }); if (S.sg !== at) return; S.sg.ex = x.exchanges ? x : null; if (S.sgWait) S.sgWait[p.id] += exOpen(S.sg.ex).length; }
   if (!S.sg.products) { const r = await giftsFn({ action: 'products', program_id: p.id, q: S.sg.q }); if (S.sg !== at) return; S.sg.products = r.products || []; S.sg.cur = r.currency || S.sg.cur; S.sg.err = r.error || null; }
   S.sg.petSet = progOf(p.id)?.settings?.pets;
@@ -1175,6 +1176,7 @@ ${editing ? `<div class="row mt"><button class="b" data-act="sgSave" ${!has || s
           return `<li style="flex-wrap:nowrap"><div class="row" style="gap:10px;align-items:center;flex-wrap:nowrap;flex:1">${img(x.image)}<div style="flex:1"><div class="who">${h(kept(x.title))}</div><div class="meta">${h(kept(`${money(priceOf(x))} · ${sizes(x)}`))}</div>${x.hold ? `<div class="meta" style="color:var(--warn)">${h(kept(x.hold))}</div>` : ''}${onStore(x.url, x.title)}</div></div>
           <button class="b sm ${on ? '' : 'ghost'}" data-act="sgProd" data-id="${h(x.id)}" ${!on && (x.hold || sg.picked.length >= SG_MAX) ? 'disabled' : ''}>${on ? 'Added' : 'Add'}</button></li>`; }).join('') || `<li><span class="meta">${sg.products ? 'No products matched.' : 'Loading…'}</span></li>`}</ul></div>
     </div>
+    ${sg.giftErr ? `<div class="empty mt"><p>${kept(gifts.length ? "We couldn't refresh your gifts. This is the last list we had." : "We couldn't load your gifts.")}</p><button class="b sm" data-act="sgRetry">Try again</button></div>` : ''}
     ${gifts.length ? `<div class="row sp mt"><h3 style="margin:0">Gifts</h3>${gifts.some(g => g.status === 'ordered') ? `<button class="b sm ghost" data-act="sgRefresh">Check Shopify for tracking</button>` : ''}</div>${changeTime}` : ''}${exSettings(sg, p)}${exDone(sg)}
     ${counts ? `<p class="meta mt"><b>What's been chosen</b></p><ul class="list">${counts}</ul>` : ''}
     ${group('Going in soon', gifts.filter(g => g.status === 'ordered' && !g.order_name && g.hold_until))}${gifts.some(g => g.status === 'ordered' && !g.order_name && g.hold_until) ? `<p class="meta">${kept('Reps can change their picks for an hour. Each order goes to Shopify when its hour is up.')}</p>` : ''}${group('To pack in Shopify', gifts.filter(g => g.status === 'ordered' && !(!g.order_name && g.hold_until)))}${gifts.some(g => g.status === 'ordered') ? `<p class="meta">${kept("If a supplier packs your orders, don't edit a gift order in Shopify. Suppliers can't take edits once they have it.")}</p>` : ''}${group('Waiting for the rep to pick', gifts.filter(g => g.status === 'offered' && !CB.exp?.giftExpired(g)))}${group('Shipped', gifts.filter(g => g.status === 'shipped'))}${group('Ended before they picked', gifts.filter(g => CB.exp?.giftExpired(g)))}${group('Cancelled', gifts.filter(g => g.status === 'declined' && g.old_order_done !== false))}`}
@@ -1254,6 +1256,7 @@ async function sgClick(a, id) {
     if (!confirm(`Offer this gift to ${who} again?${pb ? ` They'll have until ${CB.exp.date(pb)} to pick.` : ''} They'll be told right away.`)) return true;
     sg.busy = true; sgRedraw(); const r = await giftsFn({ action: 'offer', program_id: sg.pid, rep_ids: [g.rep_id], items: g.items || [], rules: pb ? { ...rules, pick_by: pb } : rules, pick_days: pd, note: g.note || null }); sg.busy = false;
     toast(r.error || `Offered to ${who} again.`); await sgLoad(true); return true; }
+  if (a === 'sgRetry') { await sgLoad(true); return true; }
   if (a === 'sgRefresh') { const r = await giftsFn({ action: 'refresh', program_id: sg.pid }); toast(r.error || (r.shipped ? `${r.shipped} marked shipped. Those reps were notified.` : r.declined ? `${r.declined} declined by the supplier. See what to fix below.` : r.cancelled ? `${r.cancelled} cancelled in Shopify.` : 'Nothing new has shipped yet.')); await sgLoad(true); return true; }
   return false;
 }
