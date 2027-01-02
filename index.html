@@ -102,6 +102,7 @@ main{padding-block:26px 72px}
 .brandrow{display:grid;grid-auto-flow:column;grid-auto-columns:minmax(320px,1fr);gap:16px;align-items:start;overflow-x:auto;scroll-snap-type:x proximity;padding-bottom:6px}.brandrow>section{scroll-snap-align:start;min-width:0}
 @media(max-width:700px){.brandrow{grid-auto-flow:row;grid-auto-columns:auto;overflow-x:visible}}
 .panel{background:var(--card);border:1px solid var(--line);border-radius:22px;padding:20px;box-shadow:var(--shadow)}
+form[data-form=payRemind] [hidden]{display:none!important}.paygroup{margin-top:14px}.paygroup h4{margin:0;font-size:15px}.payrow .paywho{flex:1 1 220px;min-width:0}.payhandle{display:flex;gap:8px;align-items:center;flex-wrap:wrap;color:var(--mute);font-size:13px}.payhandle span{overflow-wrap:anywhere}
 .list{list-style:none;margin:0;padding:0}.list li{display:flex;flex-wrap:wrap;gap:10px;justify-content:space-between;align-items:center;padding:12px 0;border-top:1px solid var(--line)}.list li:first-child{border-top:0;padding-top:2px}
 .who{font-weight:600;color:var(--ink)}.meta{color:var(--mute);font-size:13px}.meta a{color:var(--ink)}button.b+p.meta,a.b+p.meta{margin-top:10px}
 .pill{display:inline-block;padding:3px 10px;border-radius:99px;font-size:12px;font-weight:600;background:var(--blush);color:var(--ink);white-space:nowrap}
@@ -211,7 +212,7 @@ const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
 // Same owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages, and Settings as its own tab (Jan 2, 2027: it was hard to find inside Brand).
 const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'takeovers', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'checkins', 'brand']], ['Brand', ['plan', 'email', 'kits', 'media', 'drops', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']], ['Settings', ['settings']]];
-(() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
+(() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '') + location.hash); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
 const progName = id => S.programs.find(p => p.id === id)?.name || '';
@@ -356,6 +357,12 @@ async function load() {
   const rwAll = await Promise.all(ids.map(async id => { const x = await sb.rpc('program_rewards', { p: id }); return [id, x.error ? null : x.data]; }));
   S.rw = Object.fromEntries(rwAll);
   S.payouts = (await sb.from('payouts').select('id,program_id,rep_id,month,points,amount,status,detail').in('program_id', ids).eq('status', 'ready').order('month')).data || [];
+  // Jan 2, 2027: Send rewards and the payment reminder. One of each per account, since brands on one account share the monthly cap.
+  const sendAccs = [...new Map(S.programs.map(p => [p.account_id, p.id])).entries()];
+  S.send = Object.fromEntries(await Promise.all(sendAccs.map(async ([acc, pid]) => {
+    const [l, r] = await Promise.all([sb.rpc('collabist_send_list', { p: pid }), sb.rpc('collabist_payment_reminder', { p: pid })]);
+    return [acc, { pid, list: l.error ? null : (l.data || []), remind: r.error ? null : r.data, err: l.error?.message || r.error?.message || null }];
+  })));
   S.track = Object.fromEntries((rt.data || []).map(t => [t.rep_id + '|' + t.program_id, t]));
   S.ownerName = (await sb.rpc('my_owner_name')).data || null;
   if (S.programs.some(p => /^elise galleria/i.test(p.name))) { const v = await sb.rpc('eg_vendor_list'); S.vendors = v.error ? null : (v.data || []); } else S.vendors = null;
@@ -499,7 +506,7 @@ function vPlan() {
     ${PLAN_ROWS.map(([g, rows]) => `<tr><th colspan="4" class="grp">${h(g)}</th></tr>` + rows.map(r => `<tr><td>${h(r[0])}${r[4] ? `<div class="meta">${h(r[4])}</div>` : ''}</td>${[1, 2, 3].map(t => `<td class="c${t === 2 ? ' feat' : ''}">${cell(r[t])}</td>`).join('')}</tr>`).join('')).join('')}
   </tbody></table></div><p class="meta" style="margin-top:8px">${kept('Reps never pay for anything.')}</p></section>`;
 }
-function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + (planLapsed() && S.tab !== 'plan' ? vPlan : { plan: vPlan, today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: () => planGated('insights', vInsights), network: vNetwork, brand: vBrand, giveaways: () => planGated('giveaways', CB.views.giveaways || (() => '<p class="lead">Loading…</p>')), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), checkins: CB.views.checkins || (() => '<p class="lead">Loading…</p>'), kits: CB.views.kits || (() => '<p class="lead">Loading…</p>'), media: CB.views.media || (() => '<p class="lead">Loading…</p>'), drops: CB.views.drops || (() => '<p class="lead">Loading…</p>'), takeovers: CB.views.takeovers || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>'), requests: BRAND_SEARCH && CB.views.requests || vToday }[S.tab] || vToday)(); }
+function render() { if (S.tour === undefined) { let seen = false; try { seen = !!localStorage.getItem('collabist-brand-tour'); } catch {} S.tour = (seen || S.fresh) ? null : 0; if (!seen && !S.fresh) S.tab = BTOUR[0].tab; } renderChrome(); setTimeout(renderTour, 0); $('#view').innerHTML = nameAsk() + (planLapsed() && S.tab !== 'plan' ? vPlan : { plan: vPlan, today: vToday, challenges: vChallenges, reps: vReps, applications: vApps, activity: vActivity, board: vBoard, settings: vSettings, gifting: vGifting, insights: () => planGated('insights', vInsights), network: vNetwork, brand: vBrand, giveaways: () => planGated('giveaways', CB.views.giveaways || (() => '<p class="lead">Loading…</p>')), giftsets: CB.views.giftsets || (() => '<p class="lead">Loading…</p>'), messages: CB.views.messages || (() => '<p class="lead">Loading…</p>'), notify: CB.views.notify || (() => '<p class="lead">Loading…</p>'), email: CB.views.email || (() => '<p class="lead">Loading…</p>'), updates: CB.views.updates || (() => '<p class="lead">Loading…</p>'), reviews: CB.views.reviews || (() => '<p class="lead">Loading…</p>'), checkins: CB.views.checkins || (() => '<p class="lead">Loading…</p>'), kits: CB.views.kits || (() => '<p class="lead">Loading…</p>'), media: CB.views.media || (() => '<p class="lead">Loading…</p>'), drops: CB.views.drops || (() => '<p class="lead">Loading…</p>'), takeovers: CB.views.takeovers || (() => '<p class="lead">Loading…</p>'), partnerships: CB.views.partnerships || (() => '<p class="lead">Loading…</p>'), requests: BRAND_SEARCH && CB.views.requests || vToday }[S.tab] || vToday)(); if (location.hash === '#send-rewards' && $('#send-rewards')) { $('#send-rewards').scrollIntoView({ block: 'start' }); history.replaceState(null, '', location.pathname + location.search); } }
 
 const activeMembers = () => S.members.filter(m => m.status === 'active' && inBrand(m.program_id));
 /** The link a rep sent, as something we can open. Reps sometimes leave off "https://". */
@@ -583,6 +590,7 @@ function vToday() {
   ${codeAsks ? `<h3 class="mt">Code requests</h3><p class="meta">${codeAsks} waiting. <button class="b sm ghost" data-tab="reps">Review</button></p>` : ''}
   ${invWait ? `<h3 class="mt">Invited, not signed in</h3><p class="meta">${invWait} waiting. <button class="b sm ghost" data-tab="reps">See who</button></p>` : ''}</section></div>
   ${creditPanel()}
+  ${sendPanel()}
   <section class="panel mt"><div class="row sp"><h3>Season standings</h3><button class="b sm ghost" data-tab="board">Full leaderboard</button></div>${bars(5)}</section>`;
 }
 function vChallenges() {
@@ -629,13 +637,44 @@ function creditPanel() {
   if (!progs.length) return '';
   const total = progs.reduce((a, p) => a + Number(S.rw[p.id].month_credit || 0), 0);
   const budget = progs.reduce((a, p) => a + Number(S.rw[p.id].budget || 0), 0);
-  const ready = (S.payouts || []).filter(x => inBrand(x.program_id));
   const pct = budget ? Math.min(100, Math.round(total / budget * 100)) : 0;
   return `<section class="panel mt"><div class="row sp"><h3>Store credit this month</h3><span class="meta">${money(total)} of your ${money(budget)} budget</span></div>
     <div class="track" style="height:8px;border-radius:99px;background:var(--card2);overflow:hidden"><div style="height:100%;width:${pct}%;background:${total > budget ? 'var(--warn)' : 'var(--ink)'}"></div></div>
     <p class="meta">${kept('Projected from approved points so far, after the one-post unlock, the stories cap, and tier multipliers. Credit is worked out on the 1st.')}</p>
-    ${ready.length ? `<h3 class="mt">Ready to send</h3><ul class="list">${ready.map(x => `<li><div><div class="who">${h(repName(x.rep_id))} <span class="meta">· ${h(progName(x.program_id))} · ${x.detail?.kind === 'tier_reward' ? h(x.detail.tier) + ' reward' : h(x.month.slice(0, 7))}</span></div><div class="meta">${x.detail?.kind === 'tier_reward' ? 'Store credit for reaching ' + h(x.detail.tier) + (x.detail.expires_days ? ', good for ' + Math.round(x.detail.expires_days / 30) + ' months' : '') : num(x.points) + ' points' + (x.detail?.tier ? ' · ' + h(x.detail.tier) + (x.detail.multiplier > 1 ? ' ' + x.detail.multiplier + '×' : '') : '')}</div></div>
-      <div class="row"><b>${money(x.amount)}</b><button class="b sm" data-act="creditSent" data-id="${x.id}">Mark sent</button></div></li>`).join('')}</ul>` : ''}</section>`;
+  </section>`;
+}
+/* ---------- Send rewards (Jan 2, 2027): what each rep is owed, how to pay them, and Mark sent. Never sends money. ---------- */
+const PAY_METHODS = [['paypal', 'PayPal'], ['venmo', 'Venmo'], ['store_credit', 'Store credit']];
+const WEEKDAYS = ['Sunday', 'Monday', 'Tuesday', 'Wednesday', 'Thursday', 'Friday', 'Saturday'];
+const ordinal = n => n + (n % 10 === 1 && n !== 11 ? 'st' : n % 10 === 2 && n !== 12 ? 'nd' : n % 10 === 3 && n !== 13 ? 'rd' : 'th');
+const clock = hm => { const [H, M] = String(hm || '09:00').split(':').map(Number); return `${H % 12 || 12}:${String(M).padStart(2, '0')} ${H < 12 ? 'AM' : 'PM'}`; };
+const payMonth = m => String(m).startsWith('tier:') ? String(m).split(':')[1] + ' reward' : new Date(String(m).slice(0, 7) + '-15T12:00:00').toLocaleString('en-US', { month: 'long' });
+const listAnd = xs => xs.length < 3 ? xs.join(' and ') : xs.slice(0, -1).join(', ') + ', and ' + xs.at(-1);
+function remindWords(r) {
+  if (!r || r.cadence === 'off') return 'No payment reminder yet.';
+  const when = r.cadence === 'monthly' ? `monthly on the ${r.day_of_month === 0 ? 'last day' : ordinal(r.day_of_month)}` : `every other ${WEEKDAYS[r.weekday]}`;
+  return `Payment reminder: ${when} at ${clock(r.send_time)}.`;
+}
+function sendPanel() {
+  const accs = Object.entries(S.send || {}).filter(([acc]) => S.programs.some(p => p.account_id === acc && inBrand(p.id)));
+  return accs.map(([acc, x]) => {
+    if (!x.list) return `<section class="panel mt" id="send-rewards"><h3>Send rewards</h3><p class="meta">${kept("We couldn't load what reps are owed.")}</p><button class="b sm ghost" data-act="payReload">Try again</button></section>`;
+    const waiting = x.list.filter(p => p.status !== 'paid'), done = x.list.filter(p => p.status === 'paid');
+    const total = waiting.reduce((a, p) => a + Number(p.amount), 0);
+    const row = p => { const sent = p.status === 'paid';
+      return `<li class="payrow"><div class="paywho"><div class="who">${h(p.name)} <span class="meta">· ${h(p.brand)} · ${h(payMonth(p.month))}</span></div>${p.method === 'store_credit' ? '' : p.handle
+        ? `<div class="payhandle"><span>${h(p.handle)}</span><button class="b sm ghost" data-act="payCopy" data-v="${h(p.handle)}" aria-label="Copy ${h(p.name)}'s ${p.method === 'venmo' ? 'Venmo' : 'PayPal'}">Copy</button></div>`
+        : `<div class="meta" style="color:var(--warn)">${kept('No handle on file yet. Message them for it.')}</div>`}</div>
+        <div class="row" style="flex-wrap:nowrap"><b class="n">${money(p.amount)}</b>${sent ? `<span class="pill ok">Sent ${h(new Date(p.sent_at).toLocaleDateString('en-US', { month: 'short', day: 'numeric' }))}</span><button class="b sm ghost" data-act="payUndo" data-id="${h(p.id)}">Undo</button>` : `<button class="b sm" data-act="paySent" data-id="${h(p.id)}">Mark sent</button>`}</div></li>`; };
+    const groups = PAY_METHODS.map(([k, label]) => { const all = x.list.filter(p => p.method === k); if (!all.length) return '';
+      const w = all.filter(p => p.status !== 'paid'), sum = w.reduce((a, p) => a + Number(p.amount), 0);
+      return `<div class="paygroup"><div class="row sp"><h4>${label}</h4><div class="row"><span class="meta">${w.length ? `${money(sum)} to send` : 'All sent'}</span>${w.length > 1 ? `<button class="b sm ghost" data-act="payAll" data-id="${w.map(p => p.id).join(',')}">Mark all ${w.length} sent</button>` : ''}</div></div><ul class="list">${all.map(row).join('')}</ul></div>`; }).join('');
+    const brands = S.programs.filter(p => p.account_id === acc).map(p => p.name);
+    return `<section class="panel mt" id="send-rewards"><div class="row sp"><h3>Send rewards</h3><span class="meta">${waiting.length ? `${waiting.length} to send · ${money(total)}` : 'Nothing waiting'}</span></div>
+      <p class="meta">${kept(`We never send money for you. Pay each rep, then tap Mark sent.${brands.length > 1 ? ` ${listAnd(brands)} share one monthly cap, so their rewards are on one list.` : ''}`)}</p>
+      ${x.list.length ? groups : `<p class="meta">${kept("This month's rewards land here on the 1st.")}</p>`}
+      <p class="meta" style="margin-top:10px">${h(remindWords(x.remind))} <button class="b sm ghost" data-tab="settings" style="margin-left:4px">${x.remind?.cadence && x.remind.cadence !== 'off' ? 'Change' : 'Set one up'}</button></p></section>`;
+  }).join('');
 }
 const tierNames = pid => (S.programs.find(p => p.id === pid)?.settings?.tiers || []).map(t => t.name).filter(Boolean);
 const curTier = (pid, rep) => rwRep(pid, rep)?.tier || S.members.find(m => m.rep_id === rep && m.program_id === pid)?.tier || '';
@@ -1355,9 +1394,34 @@ function vSettings() {
     ${cardSettings(p)}
     ${rewardsSettings(p)}
     <button class="b">Save</button></form>${programSettings(p)}</section>`; }).join('')}</div>
+  ${remindPanels()}
   <section class="panel" style="margin:18px 0"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
   ${connectorSettings()}`;
 }
+/* ---------- Payment reminder (Jan 2, 2027): one per account, shared by brands that share the monthly cap. ---------- */
+const FOLLOW_DAYS = [0, 1, 2, 3, 4, 5, 7, 10, 14];
+function remindPanels() {
+  return Object.entries(S.send || {}).map(([acc, x]) => { const r = x.remind; if (!r) return '';
+    const brands = S.programs.filter(p => p.account_id === acc).map(p => p.name), cad = r.cadence, id = 'pr_' + acc.slice(0, 8);
+    const tz = Intl.DateTimeFormat().resolvedOptions().timeZone;
+    const opt = (v, cur, t) => `<option value="${v}" ${String(cur) === String(v) ? 'selected' : ''}>${t}</option>`;
+    return `<section class="panel" style="margin:18px 0" id="${id}"><h3>Payment reminder</h3>
+    <p class="meta" style="margin:0 0 12px">${kept(`We remind you when rewards are ready to send, with a list of what each rep is owed.${brands.length > 1 ? ` One reminder covers ${listAnd(brands)}.` : ''} We never send money for you.`)}</p>
+    <form data-form="payRemind" data-id="${h(x.pid)}">
+      <div class="f2"><label>How often<select name="pr_cad" data-prcad>${opt('monthly', cad, 'Monthly')}${opt('biweekly', cad, 'Every 2 weeks')}${opt('off', cad, 'Off')}</select></label>
+      <label data-prday ${cad === 'monthly' ? '' : 'hidden'}>Day of the month<select name="pr_day">${[...Array(28)].map((_, i) => opt(i + 1, r.day_of_month, ordinal(i + 1))).join('')}${opt(0, r.day_of_month, 'Last day')}</select></label>
+      <label data-prweek ${cad === 'biweekly' ? '' : 'hidden'}>Day of the week<select name="pr_wd">${WEEKDAYS.map((d, i) => opt(i, r.weekday, d)).join('')}</select></label>
+      <label data-pron ${cad === 'off' ? 'hidden' : ''}>Time<input name="pr_time" type="time" step="900" value="${h(r.send_time)}" required></label></div>
+      <div data-pron ${cad === 'off' ? 'hidden' : ''}>
+      <fieldset style="border:0;margin:0 0 10px;padding:0"><legend style="margin-bottom:4px;color:var(--text)">Send it by</legend>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin:0 0 4px"><input name="pr_push" type="checkbox" style="width:auto" ${r.push ? 'checked' : ''}> Push notification in the app</label>
+        <label style="display:flex;gap:8px;align-items:center;color:var(--text);margin:0"><input name="pr_email" type="checkbox" style="width:auto" ${r.email ? 'checked' : ''}> Email</label></fieldset>
+      <label>If anything is still not marked sent<select name="pr_follow">${FOLLOW_DAYS.map(d => opt(d, r.follow_up_days, d === 0 ? "Don't follow up" : `Follow up after ${d} day${d === 1 ? '' : 's'}`)).join('')}</select></label>
+      <p class="meta" style="margin:-4px 0 12px">${kept(`Times are in ${tz.replace(/_/g, ' ')}, the time zone of this device.`)}</p></div>
+      <button class="b">Save reminder</button></form></section>`; }).join('');
+}
+document.addEventListener('change', e => { if (!e.target.matches?.('[data-prcad]')) return; const f = e.target.form, v = e.target.value;
+  f.querySelector('[data-prday]').hidden = v !== 'monthly'; f.querySelector('[data-prweek]').hidden = v !== 'biweekly'; f.querySelectorAll('[data-pron]').forEach(x => x.hidden = v === 'off'); });
 const PP_NOTE = { yes: ['What creators should know (optional)', 'Budgets start at $150 per Reel. We look for dog lovers with an engaged local audience.'],
   no: ['Why not, in a sentence or two (optional)', 'As a small, independent brand, we put our budget into our whole community instead of one-off posts.'] };
 function cardSettings(p) { const c = (p.settings || {}).profile_card || {}, on = c.show || {}, pv = c.paid_open === true ? 'yes' : c.paid_open === false ? 'no' : '';
@@ -2150,7 +2214,11 @@ document.addEventListener('click', e => {
   if (a === 'giftClose' || a === 'giftOpen') return act(() => sb.from('gift_offers').update({ status: a === 'giftClose' ? 'closed' : 'open' }).eq('id', id), a === 'giftClose' ? 'Gift closed' : 'Gift reopened');
   if (a === 'partnerLink') { const pa = S.partners.find(p => p.id === id); if (!pa) return; const link = partnerLink(pa);
     return navigator.clipboard.writeText(link).then(() => toast('Link copied. Send it to ' + pa.name + '.'), () => prompt('Copy this link', link)); }
-  if (a === 'creditSent') return act(() => sb.from('payouts').update({ status: 'paid' }).eq('id', id), 'Marked sent');
+  if (a === 'payCopy') { const v = t.dataset.v; return navigator.clipboard?.writeText(v).then(() => toast('Copied ' + v), () => prompt('Copy this', v)) ?? prompt('Copy this', v); }
+  if (a === 'payReload') return (async () => { await load(); render(); })();
+  if (a === 'paySent' || a === 'payAll' || a === 'payUndo') { const ids = id.split(',').filter(Boolean), y = scrollY;
+    return (async () => { const r = await sb.rpc('collabist_mark_payouts_sent', { ids, sent: a !== 'payUndo' }); if (r.error) return toast("Couldn't save: " + r.error.message);
+      toast(a === 'payUndo' ? 'Moved back to the list' : ids.length > 1 ? `Marked ${ids.length} sent` : 'Marked sent'); await load(); render(); scrollTo(0, y); })(); }
   if (a === 'igConnect') { t.disabled = true; t.textContent = 'Opening Facebook…';
     return (async () => { const { data: { session } } = await sb.auth.getSession();
       const r = await fetch(URL_ + '/functions/v1/instagram-auth', { method: 'POST', headers: { 'Content-Type': 'application/json', Authorization: 'Bearer ' + (session?.access_token || ''), apikey: KEY }, body: JSON.stringify({ program_id: t.dataset.id }) }).catch(() => null);
@@ -2278,6 +2346,11 @@ document.addEventListener('submit', e => {
       const patch = { settings: { ...st, about: f.pg_about.value.trim().slice(0, 600) || null, optin } };
       if (f.pg_open) patch.open_to_sister_reps = f.pg_open.checked;
       return sb.from('programs').update(patch).eq('id', p.id); }, 'Rep program saved'); }
+  if (e.target.dataset.form === 'payRemind') { e.preventDefault(); const f = e.target, cad = f.pr_cad.value;
+    if (cad !== 'off' && !f.pr_push.checked && !f.pr_email.checked) return toast('Turn on push, email, or both, so the reminder reaches you.');
+    const s = { cadence: cad, day_of_month: +f.pr_day.value, weekday: +f.pr_wd.value, send_time: f.pr_time.value || '09:00', push: f.pr_push.checked, email: f.pr_email.checked,
+      follow_up_days: +f.pr_follow.value, time_zone: Intl.DateTimeFormat().resolvedOptions().timeZone };
+    return act(() => sb.rpc('collabist_save_payment_reminder', { p: f.dataset.id, s }), cad === 'off' ? 'Reminder off' : 'Reminder saved'); }
   if (e.target.dataset.form === 'settings') { e.preventDefault(); const f = e.target, p = S.programs.find(x => x.id === f.dataset.id), st = p.settings || {};
     const web = f.web.value.trim().replace(/\/$/, ''); if (web && !/^https:\/\//.test(web)) return toast('Website starts with https://');
     const tv = (st.tiers_v2 || [{name:'Rising',min:0,multiplier:1},{name:'Insider',min:1000,multiplier:1.25},{name:'Icon',min:1600,multiplier:1.5}]).map(x => ({ ...x }));
