@@ -13,7 +13,7 @@ const today = () => ymd(new Date());
 const day = d => new Date(String(d).slice(0, 10) + 'T12:00:00');
 const fmt = d => { if (!d) return ''; const x = String(d).length > 10 ? new Date(d) : day(d); return isNaN(x) ? '' : x.toLocaleDateString('en-US', { month: 'short', day: 'numeric' }); };
 const num = n => Number(n || 0).toLocaleString('en-US'), plural = (n, a, b = a + 's') => `${num(n)} ${n === 1 ? a : b}`;
-const info = (what, text) => `<details class="tip"><summary aria-label="${h(what)}">i</summary><p>${h(text)}</p></details>`;
+const info = (what, text, title) => `<details class="tip"><summary aria-label="${h(what)}">i</summary><p>${title ? `<b class="tipT">${h(title)}</b>` : ''}${h(text)}</p></details>`;
 const REVIEW_EMAILS = ['review.rep@thecollabist.app'];
 const store = { get: k => { try { return localStorage.getItem(k) || ''; } catch { return ''; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch {} } };
 
@@ -171,7 +171,7 @@ function renderChrome() {
   $('#side').innerHTML = `<p class="sideh">${g[0]}</p>` + g[1].map(one).join(''); topRight(true);
   $('#acct').textContent = S.programs.length > 1 ? 'Rep page' : `${brand()} rep`;
 }
-function render() { if (!S.user || !S.programs.length) return; renderChrome(); const v = { home: vHome, team: vTeam, post: vPost, library: vLibrary, sent: vSent, points: vPoints, code: vCode, page: vPage, history: vHistory, invite: vInvite, profile: vProfile, gifts: vGifts, guide: vGuide, season: vSeason, notify: vNotify, account: vAccount, ...CB.views }[S.tab]; $('#view').innerHTML = oneDot(v ? v() : loading); after(); }
+function render() { if (!S.user || !S.programs.length) return; renderChrome(); const v = { home: vHome, team: vTeam, post: vPost, library: vLibrary, sent: vSent, points: vPoints, code: vCode, page: vPage, history: vHistory, invite: vInvite, profile: vProfile, gifts: vGifts, guide: vGuide, season: vSeason, notify: vNotify, account: vAccount, ...CB.views }[S.tab]; $('#view').innerHTML = oneDot(v ? v() : loading); after(); maybeAsk(); }
 function goTab(k) { S.tab = k; store.set('collabist-rep-tab', k); render(); scrollTo(0, 0); }
 const loading = '<p class="lead">Loading…</p>';
 function after() { const l = { library: loadLib, page: loadPage, history: loadPay, invite: loadRefs }[S.tab]; if (l) l(); if (S.tab === 'notify' && S.notes.some(n => !n.read)) sb.from('notifications').update({ read: true }).eq('user_id', S.user.id).eq('read', false).then(r => { if (!r.error) { S.notes.forEach(n => n.read = true); renderChrome(); } }); }
@@ -184,6 +184,64 @@ const myRank = () => { const a = board(); return a.findIndex(x => x.id === S.use
 const board = () => S.members.filter(m => S.reps[m.rep_id]).map(m => { const p = S.points.find(x => x.rep_id === m.rep_id); return { id: m.rep_id, points: p?.points || 0, posts: p?.posts || 0 }; }).sort((a, b) => b.points - a.points || repName(a.id).localeCompare(repName(b.id)));
 const myPts = () => S.points.find(p => p.rep_id === S.user.id)?.points || 0;
 const chRow = c => `<li><div class="grow"><div class="who">${h(c.title)}</div><div class="meta">${h(due(c.due_on))} · ${plural(c.points, 'point')}</div></div><button class="b sm" data-go="${isSurvey(c) ? 'survey' : 'forCh'}" data-id="${c.id}">${isSurvey(c) ? 'Answer' : 'Open'}</button></li>`;
+/* ---------- sharing nudge (Jan 1, 2027): the same card and sheet as ContentSharing.swift in the app ---------- */
+// Shown only when the rep's choice has loaded and is off. "Not now" hides it for 14 days on this browser.
+const SHARE_SNOOZE = 'collabist-sharing-snooze', SHARE_DAYS = 14;
+const TAKEOVER_TIP = "On the first Sunday of each month, one rep shares their day on the brand's Instagram Stories. The brand reviews every clip first and posts them from its own account, so no one shares a login.";
+const UNLOCKS = [
+  ['repost', 'Your posts on their page', 'Your brands can share the posts you make for them on their own accounts.'],
+  ['sun', 'Sunday Takeovers', "You can sign up to take over a brand's Stories for a Sunday and earn points if you're picked."],
+  ['star', 'Your reviews, featured', 'Your brands can feature the product reviews you write for their shop.']];
+const UICON = { repost: '<path d="M4 7h10l-3-3M16 13H6l3 3"/>', sun: '<circle cx="10" cy="10" r="3.2"/><path d="M10 2.5v2M10 15.5v2M2.5 10h2M15.5 10h2M4.7 4.7l1.4 1.4M13.9 13.9l1.4 1.4M4.7 15.3l1.4-1.4M13.9 6.1l1.4-1.4"/>', star: '<path d="M10 3l2.1 4.3 4.7.7-3.4 3.3.8 4.7L10 13.8 5.8 16l.8-4.7L3.2 8l4.7-.7z"/>' };
+const uicon = k => `<span class="uico" aria-hidden="true"><svg viewBox="0 0 20 20" width="18" height="18" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round">${UICON[k]}</svg></span>`;
+const shareSnoozed = () => Date.now() < (+store.get(SHARE_SNOOZE) || 0);
+// Jan 1, 2027 (later): the agreement page asks first, so the card and pop-up wait until every brand's agreement is accepted.
+const shareReady = () => !!S.priv && !S.priv.content_consent && S.programs.every(p => accepted(p));
+const SHARE_BODY = () => kept(`Turn on sharing so ${brand()} can share what you make, feature your reviews, and pick you for a Sunday Takeover.`);
+const askedKey = () => 'collabist-sharing-asked.' + (S.user?.id || '');
+async function saveConsent() { const at = new Date().toISOString(), r = await sb.from('rep_private').update({ content_consent: true, consent_at: at }).eq('rep_id', S.user.id);
+  if (r.error) return false; Object.assign(S.priv, { content_consent: true, consent_at: at }); if (S.form) S.form.consent = true; store.set(askedKey(), '1'); return true; }
+/* The one-time pop-up for reps who already accepted and still have sharing off: on Home, once nothing else is open. */
+let askTried = false;
+async function maybeAsk() {
+  if (askTried || S.tab !== 'home' || !shareReady() || store.get(askedKey())) return; askTried = true;
+  await new Promise(r => setTimeout(r, 1500));
+  for (let i = 0; i < 40 && document.querySelector('dialog[open]'); i++) await new Promise(r => setTimeout(r, 1500));
+  if (S.tab !== 'home' || !shareReady() || document.querySelector('dialog[open]')) { askTried = false; return; }
+  store.set(askedKey(), '1');
+  const d = document.createElement('dialog'); d.className = 'sheet shareAsk'; d.setAttribute('aria-labelledby', 'shareAskT');
+  d.innerHTML = `<form method="dialog">${uicon('repost')}<span class="eyebrow">Sharing</span><h3 id="shareAskT">Let your brands <em>share your posts</em></h3><p class="meta">${h(SHARE_BODY())}</p>
+  <p class="shareErr" role="alert" hidden>${kept("Couldn't save. Check your connection and try again.")}</p><button type="button" class="b wide" data-askon>Turn on sharing</button>
+  <button class="b ghost wide" value="later">Not now</button><p class="meta small">${kept('You can turn it off anytime in Edit profile.')}</p></form>`;
+  d.querySelector('[data-askon]').onclick = async e => { const b = e.currentTarget; b.disabled = true; b.textContent = 'Turning on'; d.querySelector('.shareErr').hidden = true;
+    if (!await saveConsent()) { b.disabled = false; b.textContent = 'Turn on sharing'; d.querySelector('.shareErr').hidden = false; return; }
+    await Promise.all(CB.loaders.map(f => f().catch(() => {}))); d.close(); render(); shareSheet(); };
+  d.addEventListener('close', () => { if (d.returnValue === 'later') store.set(SHARE_SNOOZE, String(Date.now() + SHARE_DAYS * 864e5)); d.remove(); if (d.returnValue === 'later') render(); });
+  document.body.appendChild(d); d.showModal();
+}
+function shareCard() {
+  if (!shareReady() || shareSnoozed()) return '';
+  return `<section class="panel mb shareCard" aria-labelledby="shareH"><div class="row sp"><span class="eyebrow">Sharing</span><button type="button" class="notnow" data-go="shareLater">Not now</button></div>
+  <h3 id="shareH">Let your brands <em>share your posts</em></h3><p class="meta">${h(SHARE_BODY())}</p>
+  ${S.shareErr ? `<p class="shareErr" role="alert">${kept("Couldn't save. Check your connection and try again.")}</p>` : ''}<button type="button" class="b" data-go="shareOn">Turn on sharing</button><p class="meta small">${kept('You can turn it off anytime in Edit profile.')}</p></section>`;
+}
+async function shareOn(t) {
+  t.disabled = true; t.textContent = 'Turning on'; S.shareErr = false;
+  if (!await saveConsent()) { S.shareErr = true; return render(); }
+  await Promise.all(CB.loaders.map(f => f().catch(() => {}))); // takeovers.js shows the Sunday Takeover tab once sharing is on
+  render(); shareSheet();
+}
+function shareSheet() {
+  const d = document.createElement('dialog'); d.className = 'sheet shareSheet'; d.setAttribute('aria-labelledby', 'shareOnT');
+  const canTakeover = CB.takeoverVisible && CB.takeoverVisible();
+  d.innerHTML = `<form method="dialog"><svg class="shareTick" viewBox="0 0 24 24" width="34" height="34" aria-hidden="true"><circle cx="12" cy="12" r="11" fill="currentColor"/><path d="M7 12.5l3.2 3.2L17 9" fill="none" stroke="#fffdfb" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
+  <h3 id="shareOnT">Sharing <em>is on</em></h3><p class="meta">${kept("Here's what it opens up for you.")}</p>
+  <ul class="unlocks">${UNLOCKS.map(([k, ti, li]) => `<li>${uicon(k)}<div><div class="who">${h(ti)}${ti === 'Sunday Takeovers' ? info('What is a Sunday Takeover?', TAKEOVER_TIP, 'Sunday Takeover') : ''}</div><p class="meta">${h(kept(li))}</p></div></li>`).join('')}</ul>
+  ${canTakeover ? '<button type="button" class="b wide" data-sharego="takeover">See Sunday Takeover dates</button>' : ''}
+  <p class="meta small">${kept('You can turn sharing off anytime in Edit profile.')}</p><div class="row end"><button class="b ghost" value="">Done</button></div></form>`;
+  d.addEventListener('click', e => { if (e.target.closest('[data-sharego]')) { d.close(); goTab('takeover'); } });
+  document.body.appendChild(d); d.showModal(); d.addEventListener('close', () => d.remove());
+}
 function vHome() {
   const st = S.status, t = todo(), g = S.gifts.filter(giftOpen), gd = guide(prog()), m = st?.month;
   const ships = S.gifts.filter(x => x.status !== 'offered' && !giftEnded(x) && x.program_id === S.brand && (x.tracking_url || x.order_name));
@@ -193,6 +251,7 @@ function vHome() {
   ${CB.dropsCard ? CB.dropsCard() : ''}
   ${CB.checkinCard ? CB.checkinCard() : ''}
   ${gd && !accepted(prog()) ? `<section class="panel mb"><h3>How the program <em>works</em></h3><p class="meta">See how ${h(brand())} counts points, rewards, and codes, then tap I accept.</p><button class="b" data-tab="guide">Read and accept</button></section>` : ''}
+  ${shareCard()}
   <div class="kpis"><div class="kpi"><b>${num(myPts())}</b><span>points this season</span></div>${st ? `<div class="kpi"><b>${h(st.tier)}</b><span>${st.next_tier ? `${num(st.points_to_next)} points to ${h(st.next_tier)}` : 'your tier, the top one'}</span></div>` : ''}${myRank() ? `<div class="kpi"><b>#${myRank()}</b><span>of ${plural(S.members.length, 'rep')} on the team</span></div>` : ''}</div>
   <div class="grid2"><section class="panel"><h3>What's <em>next</em></h3>${t.length ? `<ul class="list">${t.map(chRow).join('')}</ul>` : `<p class="meta">No open challenges right now. New ones from ${h(brand())} show up here.</p>`}<button class="b ghost mt" data-tab="post">Send a post</button></section>
   <section class="panel"><h3>This <em>month</em></h3>${m ? `<ul class="list"><li><span>${m.unlocked ? 'Credit unlocked' : 'Post once to unlock credit'}</span><b class="who">${m.unlocked ? '✓' : ''}</b></li><li><span>Reels and carousels</span><b class="who">${num(m.posts)}</b></li><li><span>Stories, shares, and comments</span><b class="who">${num(m.low_used)} of ${num(m.low_cap)}</b></li></ul>` : '<p class="meta">Your month shows up here once your numbers are ready.</p>'}</section>
@@ -334,7 +393,7 @@ function vProfile() { const F = form(), a = F.addr, inp = (k, l, v, x = '') => `
   <section class="panel mb"><h3>Where gifts <em>go</em></h3><div class="f2">${ad('first_name', 'First name', 'autocomplete="shipping given-name"')}${ad('last_name', 'Last name', 'autocomplete="shipping family-name"')}</div><label>Country<select data-ad="country"><option value="">Choose your country</option>${CC.map(c => `<option value="${c}" ${a.country === c ? 'selected' : ''}>${h(names.of(c))}</option>`).join('')}</select></label>${ad('address1', 'Street address', 'autocomplete="shipping address-line1"')}${ad('address2', 'Apartment or unit (optional)', 'autocomplete="shipping address-line2"')}
   <div class="f2">${ad('city', 'City', 'autocomplete="shipping address-level2"')}${reg ? `<label>${a.country === 'CA' ? 'Province' : 'State'}<select data-ad="province"><option value="">Choose</option>${reg.map(([k, n]) => `<option value="${k}" ${a.province === k ? 'selected' : ''}>${n}</option>`).join('')}</select></label>` : ad('province', 'Region (optional)')}${ad('zip', a.country === 'US' ? 'ZIP' : 'Postal code', 'maxlength="12" autocomplete="shipping postal-code"')}</div>
   <label>Colors you love<input id="colors" maxlength="200" value="${h(F.colors)}" placeholder="Blush, cream"></label></section>
-  <section class="panel mb"><label class="opt"><input type="checkbox" id="consent" ${F.consent ? 'checked' : ''}><span><b class="who">My brands may share my content</b><br><span class="meta">They can repost what you send, with credit to you.</span></span></label></section>
+  <section class="panel mb"><label class="opt"><input type="checkbox" id="consent" ${F.consent ? 'checked' : ''}><span><b class="who">My brands may share my content</b><br><span class="meta">They can repost what you send, with credit to you.</span></span></label><p class="meta small consentFoot">${kept('On lets your brands share your posts, feature your reviews, and pick you for a Sunday Takeover.')}</p></section>
   <div class="savebar"><button class="b">Save changes</button><p class="meta perr" role="alert"></p></div></form>`; }
 const petHtml = (p, i) => { const f = (k, l, x = '') => `<label>${l}<input data-pet="${i}" data-k="${k}" value="${h(p[k] ?? '')}" ${x}></label>`, n = 'inputmode="decimal"'; return `<fieldset class="pet"><legend class="who">${h(p.name || 'New pet')}</legend><div class="f2">${f('name', 'Name', 'required maxlength="40"')}<label>Dog or cat<select data-pet="${i}" data-k="kind">${KINDS.map(([k, l]) => `<option value="${k}" ${(p.kind || 'dog') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label>${f('breed', 'Breed', 'maxlength="60"')}<label>Boy or girl (optional)<select data-pet="${i}" data-k="sex">${[['', 'Not saying'], ['boy', 'Boy'], ['girl', 'Girl']].map(([k, l]) => `<option value="${k}" ${(p.sex || '') === k ? 'selected' : ''}>${l}</option>`).join('')}</select></label><label>Usual size<select data-pet="${i}" data-k="size"><option value="">Not sure yet</option>${[...new Set([...SIZES, ...(p.size ? [p.size] : [])])].map(s => `<option ${p.size === s ? 'selected' : ''}>${h(s)}</option>`).join('')}</select></label></div><div class="f3">${f('neck_in', 'Neck (in)', n)}${f('chest_in', 'Chest (in)', n)}${f('back_in', 'Back (in)', n)}</div><button type="button" class="lnk" data-go="dropPet" data-i="${i}">Remove ${h(p.name || 'this pet')}</button></fieldset>`; };
 async function saveProfile(f) { const F = form(), e = f.querySelector('.perr'), b = f.querySelector('.savebar .b'), uid = S.user.id, a = F.addr; e.textContent = '';
@@ -366,7 +425,10 @@ function guide(p) { if (!p) return null; const s = p.settings || {}, hd = (p.ins
   const q = []; if (s.optin?.trial_days > 0) q.push(`Your first ${s.optin.trial_days} days are a trial.`); if (s.pause_after_days > 0) q.push(`After ${s.pause_after_days} days without a post, your perks pause. Your next post turns them back on.`); if (s.rotate_after_days > 0) q.push(`After ${s.rotate_after_days} days without a post, your spot moves to alumni. You're welcome to reapply, and your badges stay.`); add('quiet', 'Trial and quiet months', q);
   const all = [p.name, hd, ...out.flatMap(x => [x.title, x.intro || '', ...x.lines])].join('\n'); return { parts: out, version: (s.optin?.version ?? 'auto') + '.' + digest(all), about: s.about, shop: s.storefront_url }; }
 const accepted = p => { const g = guide(p), o = S.optins.find(x => x.program_id === p?.id && x.terms_version === g?.version); return o || null; };
-function vGuide() { const g = guide(prog()), o = accepted(prog()); return `<h2>How it <em>works</em></h2><p class="lead">${h(g.about || `What ${brand()} asks, and what you get back.`)}</p><div class="grid2">${g.parts.map(x => `<section class="panel"><h3>${h(x.title)}</h3>${x.intro ? `<p class="meta">${h(x.intro)}</p>` : ''}<ul class="plain">${x.lines.map(l => `<li>${h(l)}</li>`).join('')}</ul></section>`).join('')}</div><section class="panel mt">${o ? `<p class="who">You accepted this on ${h(fmt(o.committed_at))}.</p><p class="meta">If ${h(brand())} changes something, we'll ask you to read it again.</p>` : `<p>Read it through, then tap I accept. ${h(brand())} sees that you did.</p><button class="b" data-go="accept">I accept</button>`}</section>`; }
+function vGuide() { const g = guide(prog()), o = accepted(prog()); return `<h2>How it <em>works</em></h2><p class="lead">${h(g.about || `What ${brand()} asks, and what you get back.`)}</p><div class="grid2">${g.parts.map(x => `<section class="panel"><h3>${h(x.title)}</h3>${x.intro ? `<p class="meta">${h(x.intro)}</p>` : ''}<ul class="plain">${x.lines.map(l => `<li>${h(l)}</li>`).join('')}</ul></section>`).join('')}</div><section class="panel mt">${o ? `<p class="who">You accepted this on ${h(fmt(o.committed_at))}.</p><p class="meta">If ${h(brand())} changes something, we'll ask you to read it again.</p>` : `${S.priv && !S.priv.content_consent ? guideShare() : ''}<p>Read it through, then tap I accept. ${h(brand())} sees that you did.</p><button class="b" data-go="accept">I accept</button>`}</section>`; }
+// Jan 1, 2027: the sharing choice on the agreement page. Optional and off until the rep turns it on; saved only when on.
+const guideShare = () => `<div class="guideShare"><span class="eyebrow">Sharing</span><h3>Let your brands <em>share your posts</em></h3><p class="meta">${h(SHARE_BODY())}</p>
+  <label class="sw"><span><b class="who">Turn on sharing</b></span><input type="checkbox" role="switch" id="guideShare"></label><p class="meta small">${kept('Optional. You can join without it, and turn it on or off anytime in Edit profile.')}</p></div>`;
 
 /* ---------- me: season, notifications, account ---------- */
 function vSeason() { const s = S.season, by = s?.renew_by || s?.ends_on, last = by ? new Date(day(by) - 864e5) : null, away = S.mine[S.brand].status === 'away', r = S.mine[S.brand].renewal, left = by ? (day(by) - day(today())) / 864e5 : -1;
@@ -391,6 +453,7 @@ async function wipe() { const uid = S.user.id, rm = async (b, l) => { for (let i
 
 /* ---------- taps ---------- */
 const GO = {
+  shareLater: () => { store.set(SHARE_SNOOZE, String(Date.now() + SHARE_DAYS * 864e5)); render(); }, shareOn: t => shareOn(t),
   out: signOut, check: () => go(), again: () => reload(), forCh: t => { S.draft = { type: 'reel', ch: t.dataset.id, link: '' }; goTab('post'); }, survey: t => survey(t.dataset.id), copy: t => copy(t.dataset.t, t.dataset.w), brand: t => pickBrand(t.dataset.id),
   idea: t => { $('#codeForm').code.value = t.dataset.t; }, makeCode: async t => { t.disabled = true; try { await fn('shopify', { action: 'sync_code', program_id: S.brand }); await remine(); render(); toast('Your code is ready.'); } catch (x) { t.disabled = false; toast(say(x, "We couldn't make your code just now. Try again.")); } },
   unsend: async t => { if (!await ask('Remove this post?', `It comes off ${brand()}'s list. You can send it again.`, 'Remove')) return; const r = await sb.rpc('collabist_remove_submission', { s: t.dataset.id }); if (r.error) return toast(say(r.error)); if (r.data) sb.storage.from('proofs').remove([r.data]); reload('Removed.'); },
@@ -399,7 +462,8 @@ const GO = {
   pIn: t => { keepPage(); const l = S.page.row.products; if (l.length >= 24) return toast('A page holds 24 products. Remove one first.'); const x = S.page.found[+t.dataset.i]; l.push({ handle: x.handle, title: x.title, image: x.image || null, price: x.price || null }); render(); },
   addPet: () => { form().pets.push({ name: '', kind: 'dog' }); render(); const l = $$('[data-k=name]'); l.at(-1)?.focus(); }, dropPet: async t => { const p = form().pets[+t.dataset.i]; if (p.id) { if (!await ask(`Remove ${p.name}?`, 'Their sizes and photo go too.', 'Remove')) return; const r = await sb.from('dogs').delete().eq('id', p.id).eq('rep_id', S.user.id); if (r.error) return toast(say(r.error)); S.pets = S.pets.filter(x => x.id !== p.id); } form().pets.splice(form().pets.indexOf(p), 1); render(); },
   giftRetry: () => reload(), hand: t => hand(t.dataset.id), handDown: async t => { const r = await sb.rpc('set_gift_interest', { p_offer: t.dataset.id, p_interested: false }); r.error ? toast(say(r.error)) : reload('Your hand is down.'); }, giftPost: async t => { const l = prompt('Paste the link to your post'); if (!l) return; const r = await sb.rpc('set_gift_interest', { p_offer: t.dataset.id, p_interested: true, p_post: l.trim() }); r.error ? toast(say(r.error)) : reload('Thanks. Your link is in.'); },
-  accept: async t => { const g = guide(prog()); t.disabled = true; const r = await sb.rpc('collabist_accept_terms', { p: S.brand, version: g.version, terms: Object.fromEntries(g.parts.map(x => [x.id, [...(x.intro ? [x.intro] : []), ...x.lines]])) }); if (r.error) { t.disabled = false; return toast(say(r.error)); } reload('Thanks. You\'re all set.'); },
+  accept: async t => { const g = guide(prog()), share = !!$('#guideShare')?.checked; t.disabled = true; const r = await sb.rpc('collabist_accept_terms', { p: S.brand, version: g.version, terms: Object.fromEntries(g.parts.map(x => [x.id, [...(x.intro ? [x.intro] : []), ...x.lines]])) }); if (r.error) { t.disabled = false; return toast(say(r.error)); }
+    const shared = share && await saveConsent(); await reload(shared ? '' : share ? "You're all set. Sharing didn't save, so we'll ask again on Home." : 'Thanks. You\'re all set.'); if (shared) shareSheet(); },
   away: async () => { if (await ask('Take a break this season?', 'Your tier is saved. Come back any time.', 'Take a break')) step(true); }, back: () => step(false), renew: async t => { const r = await sb.rpc('set_renewal', { p: S.brand, choice: t.dataset.v || null }); if (r.error) return toast(say(r.error)); await remine(); render(); },
   join: async t => { const o = S.offers.find(x => x.program_id === t.dataset.id); t.disabled = true; const r = await sb.rpc('collabist_optin', { p: o.program_id, version: o.optin.version }); if (r.error) { t.disabled = false; return toast(say(r.error)); } S.brand = o.program_id; S.tab = 'home'; await go(); toast(`Welcome to ${o.brand}.`); },
   pwCode: async t => { t.disabled = true; const r = await sb.auth.reauthenticate(); if (r.error) { t.disabled = false; return toast("We couldn't send the code. Try again in a minute."); } S.pwCode = true; render(); toast('Check your email for a code.'); },
