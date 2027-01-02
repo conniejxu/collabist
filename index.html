@@ -45,6 +45,8 @@ nav{display:flex;gap:26px;margin:16px 0 0;overflow-x:auto;scrollbar-width:none}n
 nav button{all:unset;cursor:pointer;display:flex;align-items:center;gap:7px;padding:10px 0 12px;color:var(--mute);font-weight:500;font-size:14.5px;white-space:nowrap;box-shadow:inset 0 -2px 0 transparent;transition:color .15s,box-shadow .15s}
 nav button:hover{color:var(--ink)}nav button[aria-current=true]{color:var(--ink);font-weight:600;box-shadow:inset 0 -2px 0 var(--ink)}
 nav button svg{display:none;width:22px;height:22px;flex:none}nav .lbl{display:block}
+/* Settings, Jan 2, 2027: its own tab at the end, with its gear showing, so it's easy to find */
+@media(min-width:601px){nav button[data-tab=settings]{margin-left:auto}nav button[data-tab=settings] svg{display:block;width:17px;height:17px}}
 .cnt{display:inline-grid;place-items:center;min-width:18px;height:18px;padding:0 5px;border-radius:99px;background:var(--blush);color:var(--ink);font-size:11px;font-weight:600;line-height:1}
 .subtabs{display:flex;flex-wrap:wrap;gap:4px 22px;align-items:center;padding:10px 0 12px;border-top:1px solid var(--line)}.subtabs[hidden]{display:none}
 .subtabs button{all:unset;cursor:pointer;display:inline-flex;align-items:center;gap:6px;color:var(--mute);font-weight:500;font-size:13.5px;white-space:nowrap;padding:2px 0}
@@ -75,7 +77,8 @@ nav button svg{display:none;width:22px;height:22px;flex:none}nav .lbl{display:bl
   header{position:relative;padding-top:calc(env(safe-area-inset-top) + 14px)}
   .top{flex-wrap:nowrap}.top:has(#brandForm){flex-wrap:wrap}.top:has(#brandForm)>#topRight{width:100%}.brand .mark{width:36px;height:36px;border-radius:11px}
   #brandBox{display:none}
-  nav{display:grid;grid-template-columns:repeat(5,1fr);gap:0;margin:14px -4px 0;overflow:visible}
+  nav{display:grid;grid-template-columns:repeat(6,1fr);gap:0;margin:14px -6px 0;overflow:visible}
+  @media(max-width:360px){nav button{font-size:10.5px}}
   nav button{flex-direction:column;gap:3px;padding:6px 0 9px;font-size:11px;font-weight:500;justify-content:center;position:relative;text-align:center}
   nav button[aria-current=true]{font-weight:600}
   nav button svg{display:block}nav .cnt{position:absolute;top:0;left:calc(50% + 6px);min-width:16px;height:16px;font-size:10px;padding:0 4px;background:var(--ink);color:#fffdfb}
@@ -206,8 +209,8 @@ const TABS = [['today','Today'],['brand','Your Instagram'],['insights','Your pro
 
 const S = { user:null, tab:'today', brand:'all', programs:[], members:[], reps:{}, priv:{}, dogs:[], subs:[], points:[], challenges:[], apps:[], seasons:[], forms:[], invites:[], importRows:null, partners:[], offers:[], matches:[] };
 try { S.tab = localStorage.getItem('collabist-web-tab') || 'today'; S.brand = localStorage.getItem('collabist-web-brand') || 'all'; } catch {}
-// Same four owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages.
-const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'takeovers', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'checkins', 'brand']], ['Brand', ['settings', 'plan', 'email', 'kits', 'media', 'drops', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']]];
+// Same owner tabs as the iPhone app (Today, Team, Results, Brand), plus Messages, and Settings as its own tab (Jan 2, 2027: it was hard to find inside Brand).
+const TAB_GROUPS = [['Today', ['today']], ['Team', ['reps', 'applications', 'challenges', 'takeovers', 'board', 'activity', 'network', ...(BRAND_SEARCH ? ['requests'] : [])]], ['Results', ['insights', 'checkins', 'brand']], ['Brand', ['plan', 'email', 'kits', 'media', 'drops', 'gifting', 'reviews', 'giftsets', 'giveaways', 'partnerships', 'notify']], ['Messages', ['messages', 'updates']], ['Settings', ['settings']]];
 (() => { const t = new URLSearchParams(location.search).get('tab'); if (t && TABS.some(([k]) => k === t)) { S.tab = t; const q = new URLSearchParams(location.search); q.delete('tab'); history.replaceState(null, '', location.pathname + (q.toString() ? '?' + q : '')); } })();
 
 function toast(m) { const t = $('#toast'); t.textContent = m; t.hidden = false; clearTimeout(toast.t); toast.t = setTimeout(() => t.hidden = true, 3200); }
@@ -384,7 +387,8 @@ const ICONS = { // 22px line icons for the phone tab row
   Campaigns: '<path d="M4 10v4a1 1 0 0 0 1 1h2l5 4V5L7 9H5a1 1 0 0 0-1 1z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a7.5 7.5 0 0 1 0 11"/>',
   Results: '<path d="M4 20h16"/><path d="M7 16v-4M12 16V7M17 16v-7"/>',
   Messages: '<path d="M4.5 6.5A2.5 2.5 0 0 1 7 4h10a2.5 2.5 0 0 1 2.5 2.5v7A2.5 2.5 0 0 1 17 16h-6l-4.5 3.5V16H7a2.5 2.5 0 0 1-2.5-2.5z"/>',
-  Brand: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.4 2.3 2.6-.6.6 2.6 2.3 1.4-1.2 2.3 1.2 2.3-2.3 1.4-.6 2.6-2.6-.6L12 20.5l-1.4-2.3-2.6.6-.6-2.6-2.3-1.4L6.3 12 5.1 9.7l2.3-1.4.6-2.6 2.6.6z"/>' };
+  Brand: '<path d="M3.8 12.6l8.4-8.4h7.6v7.6l-8.4 8.4a1.5 1.5 0 0 1-2.1 0l-5.5-5.5a1.5 1.5 0 0 1 0-2.1z"/><circle cx="15.6" cy="8.4" r="1.4"/>',
+  Settings: '<circle cx="12" cy="12" r="3"/><path d="M12 3.5l1.4 2.3 2.6-.6.6 2.6 2.3 1.4-1.2 2.3 1.2 2.3-2.3 1.4-.6 2.6-2.6-.6L12 20.5l-1.4-2.3-2.6.6-.6-2.6-2.3-1.4L6.3 12 5.1 9.7l2.3-1.4.6-2.6 2.6.6z"/>' };
 const icon = l => `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICONS[l] || ''}</svg>`;
 const cnt = n => n ? ` <span class="cnt" aria-label="${n} new">${n}</span>` : '';
 function renderChrome() {
@@ -1317,10 +1321,17 @@ function famPick(p) { const others = S.programs.filter(o => o.id !== p.id && o.a
   return `<label>Brand family <select name="fam" aria-describedby="fm_${p.id}"><option value="">On its own</option>${others.map(o => `<option value="${o.id}" ${mate?.id === o.id ? 'selected' : ''}>With ${h(o.name)}</option>`).join('')}</select></label>
     <p class="meta" id="fm_${p.id}" style="margin:-4px 0 12px">${kept('Brands in one family share reps more easily: their reps see each other\'s brand under Add another brand, and one list of what\'s due. Different families share nothing, even with the same owner. Points, tiers, codes, and challenges stay with each brand.')}</p>`; }
 function vSettings() {
-  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Your name, the name reps see, rep codes, invite rewards, Instagram, and Shopify for each brand.')}</p>
-  <section class="panel" style="margin-bottom:18px"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
+  return `<h2>Brand <em>settings</em></h2><p class="lead">${kept('Instagram and Shopify connections, the name reps see, rep codes, and invite rewards for each brand.')}</p>
   <div class="brandrow">${[...S.programs].sort((a, b) => (b.id === S.brand) - (a.id === S.brand)).map(p => { const st = p.settings || {}, cr = st.code_rules || {}, rw = st.rewards || {}; 
     return `<section class="panel"><h3>${h(p.name)}</h3><form data-form="settings" data-id="${p.id}">
+    <!-- Connections first (Jan 2, 2027), so Reconnect is near the top. -->
+    <div id="ig_${p.id}">${igSettings(p)}</div>
+    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<div class="conn"><span class="pill ok">Connected</span><b>${h(st.shop_domain)}</b></div><p class="meta connsub">${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
+    ${st.shop_domain
+      ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
+      : S.plans?.[p.account_id] === 'house' ? `<label>Your store's Shopify address<input id="dom_${p.id}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="yourstore.myshopify.com"></label><p><button type="button" class="b" data-act="shopConnect" data-id="${p.id}">Connect Shopify</button></p>`
+      : `<p><b>Shopify connection opens soon</b></p><p class="meta">${kept('You can still invite reps, set challenges and tiers, approve posts, share updates, and chat with your team.')}</p><p class="meta">${kept('Live rep codes, sales, and gifts from your store start once your store is connected.')}</p>`}
+    <h3 class="mt">Messages and gifts</h3>
     <label>Name reps see on messages<input name="cn" maxlength="60" value="${h(st.contact_name || '')}" placeholder="${h(p.name)}"></label>
     ${S.ownerName ? `<div class="chips" role="group" aria-label="Quick fill" style="margin:-4px 0 6px">${[p.name, S.ownerName, S.ownerName + ' at ' + p.name].map(v => `<button type="button" class="chip" data-act="cnFill" data-v="${h(v)}">${h(v)}</button>`).join('')}</div>` : ''}
     <p class="meta" style="margin:0 0 12px">${kept(`Shows as the sender in ${st.team_chat === false ? 'private chats' : 'the team chat, private chats,'} and notes to reps. Leave it blank to use ${p.name}.`)}</p>
@@ -1343,13 +1354,9 @@ function vSettings() {
     <label>Website<input name="web" value="${h(st.storefront_url || '')}" placeholder="https://yourbrand.com"></label>
     ${cardSettings(p)}
     ${rewardsSettings(p)}
-    ${igSettings(p)}
-    <h3 class="mt">Shopify</h3>${st.shop_domain ? `<div class="conn"><span class="pill ok">Connected</span><b>${h(st.shop_domain)}</b></div><p class="meta connsub">${h(kept('Codes, short links, and shop pages go live on this store.'))}</p>` : `<p class="meta">${kept('Connect your store so rep codes, short links, and shop pages go live automatically.')}</p>`}
-    ${st.shop_domain
-      ? (st.source === 'shopify_app' ? '' : `<input type="hidden" id="dom_${p.id}" value="${h(st.shop_domain)}"><p><button type="button" class="b ghost" data-act="shopConnect" data-id="${p.id}">Reconnect</button></p>`)
-      : S.plans?.[p.account_id] === 'house' ? `<label>Your store's Shopify address<input id="dom_${p.id}" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="yourstore.myshopify.com"></label><p><button type="button" class="b" data-act="shopConnect" data-id="${p.id}">Connect Shopify</button></p>`
-      : `<p><b>Shopify connection opens soon</b></p><p class="meta">${kept('You can still invite reps, set challenges and tiers, approve posts, share updates, and chat with your team.')}</p><p class="meta">${kept('Live rep codes, sales, and gifts from your store start once your store is connected.')}</p>`}
-    <button class="b">Save</button></form>${programSettings(p)}</section>`; }).join('')}</div>${connectorSettings()}`;
+    <button class="b">Save</button></form>${programSettings(p)}</section>`; }).join('')}</div>
+  <section class="panel" style="margin:18px 0"><h3>You</h3><form id="nameForm" class="row" style="align-items:flex-end"><label style="flex:0 1 280px;margin:0">Your name<input id="ownerFirst" autocomplete="given-name" maxlength="40" required value="${h(S.ownerName || '')}"></label><button class="b">Save</button></form><p class="meta" style="margin:8px 0 0">${kept('Used when The Collabist writes to you. Each brand below chooses the name reps see on messages.')}</p></section>
+  ${connectorSettings()}`;
 }
 const PP_NOTE = { yes: ['What creators should know (optional)', 'Budgets start at $150 per Reel. We look for dog lovers with an engaged local audience.'],
   no: ['Why not, in a sentence or two (optional)', 'As a small, independent brand, we put our budget into our whole community instead of one-off posts.'] };
